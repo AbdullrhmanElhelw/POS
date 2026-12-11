@@ -1,6 +1,5 @@
 @page "/users/new"
 @page "/users/{Id:guid}/edit"
-@rendermode InteractiveServer
 @attribute [Authorize(Policy = Permissions.UsersManage)]
 @inherits ScopedComponentBase
 

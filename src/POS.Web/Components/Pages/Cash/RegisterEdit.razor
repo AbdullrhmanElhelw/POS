@@ -1,7 +1,6 @@
 @page "/cash/registers/new"
 @page "/cash/registers/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.CashManage)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@Title</PageTitle>

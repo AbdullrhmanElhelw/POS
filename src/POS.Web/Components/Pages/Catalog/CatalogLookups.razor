@@ -1,7 +1,6 @@
 @using POS.Application.Modules.Catalog.Lookups.Management
 @page "/catalog/lookups"
 @attribute [Authorize(Policy = Permissions.ProductsView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Lookups.Title"]</PageTitle>

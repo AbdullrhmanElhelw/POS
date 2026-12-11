@@ -1,7 +1,6 @@
 @page "/settings"
 @attribute [Authorize(Policy = Permissions.SettingsManage)]
 @using POS.Domain.Settings
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Settings.Title"]</PageTitle>

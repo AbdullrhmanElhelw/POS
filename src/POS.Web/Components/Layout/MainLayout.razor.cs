@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Routing;
+using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 
 namespace POS.Web.Components.Layout;
@@ -21,17 +22,27 @@ public partial class MainLayout
 
     private void ToggleSidebar() => _sidebarCollapsed = !_sidebarCollapsed;
 
+    private void ToggleMobileNavigation() => _mobileNavigationOpen = !_mobileNavigationOpen;
+
+    private void CloseMobileNavigation() => _mobileNavigationOpen = false;
+
+    private void HandleLayoutKeyDown(KeyboardEventArgs args)
+    {
+        if (args.Key == "Escape")
+        {
+            CloseMobileNavigation();
+        }
+    }
+
     private void OnLocationChanged(object? sender, LocationChangedEventArgs args)
     {
-        if (!_mobileNavigationOpen)
-        {
-            return;
-        }
-
         _ = InvokeAsync(() =>
         {
-            _mobileNavigationOpen = false;
-            StateHasChanged();
+            if (_mobileNavigationOpen)
+            {
+                _mobileNavigationOpen = false;
+                StateHasChanged();
+            }
         });
     }
 

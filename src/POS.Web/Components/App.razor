@@ -10,14 +10,13 @@
     <link rel="stylesheet" href="@Assets["POS.Web.styles.css"]" />
     <ImportMap />
     <link rel="icon" type="image/svg+xml" href="favicon.svg" />
-    <HeadOutlet />
+    <HeadOutlet @rendermode="InteractiveServer" />
 </head>
 
 <body>
-    <Routes />
+    <Routes @rendermode="InteractiveServer" />
     <ReconnectModal />
     <script src="@Assets["_framework/blazor.web.js"]"></script>
-    <script src="@Assets["js/layout.js"]"></script>
     <script src="@Assets["js/pos-shortcuts.js"]"></script>
 </body>
 

@@ -1,20 +1,23 @@
 @inherits LayoutComponentBase
 @implements IDisposable
 
-<div class="min-h-screen md:flex">
-    <input type="checkbox" id="sidebar-collapse" class="sr-only" @bind="_sidebarCollapsed" aria-hidden="true" tabindex="-1" />
-    <input type="checkbox" id="nav-toggle" class="peer sr-only" @bind="_mobileNavigationOpen" aria-label="@L["Nav.Menu"]" />
-    <label for="nav-toggle" class="fixed inset-0 z-30 hidden bg-slate-900/50 peer-checked:block md:!hidden" aria-hidden="true"></label>
+<div class="app-shell min-h-screen md:flex @( _sidebarCollapsed ? "sidebar-collapsed" : "")" @onkeydown="HandleLayoutKeyDown">
+    <button type="button"
+            class="mobile-nav-backdrop @(_mobileNavigationOpen ? "is-open" : "")"
+            aria-label="@L["Common.Close"]"
+            aria-hidden="@(!_mobileNavigationOpen)"
+            tabindex="@(_mobileNavigationOpen ? 0 : -1)"
+            @onclick="CloseMobileNavigation"></button>
 
-    <aside class="app-sidebar print:hidden fixed inset-y-0 start-0 z-40 w-64 -translate-x-full overflow-y-auto bg-brand-900 text-slate-100 transition-transform duration-200 peer-checked:translate-x-0 rtl:translate-x-full rtl:peer-checked:translate-x-0 md:sticky md:top-0 md:h-screen md:translate-x-0 md:rtl:translate-x-0 md:shrink-0">
+    <aside id="app-sidebar" class="app-sidebar print:hidden fixed inset-y-0 start-0 z-40 flex w-64 flex-col overflow-hidden bg-brand-900 text-slate-100 md:sticky md:top-0 md:h-screen md:shrink-0 @( _mobileNavigationOpen ? "mobile-open" : "")" @onclick="CloseMobileNavigation">
         <NavMenu />
     </aside>
 
     <div class="flex min-w-0 flex-1 flex-col">
         <header class="print:hidden app-header">
-            <label for="nav-toggle" class="btn btn-secondary btn-sm cursor-pointer md:hidden" aria-label="@L["Nav.Menu"]">
+            <button type="button" class="btn btn-secondary btn-sm md:hidden" aria-label="@L["Nav.Menu"]" aria-expanded="@_mobileNavigationOpen" aria-controls="app-sidebar" @onclick="ToggleMobileNavigation">
                 <Icon Name="menu" />
-            </label>
+            </button>
             <button type="button" class="btn btn-secondary btn-sm hidden md:inline-flex" aria-label="@SidebarToggleText" title="@SidebarToggleText" aria-pressed="@_sidebarCollapsed" @onclick="ToggleSidebar">
                 <Icon Name="menu" />
             </button>
@@ -26,7 +29,7 @@
             <div class="ms-auto flex items-center gap-2 sm:gap-3">
                 <LanguageSwitcher />
                 <AuthorizeView Context="bellAuth">
-                    <NotificationBell @rendermode="InteractiveServer" />
+                    <NotificationBell />
                 </AuthorizeView>
                 <AuthorizeView>
                     <details class="relative" id="user-menu">
@@ -59,7 +62,7 @@
     </div>
 </div>
 
-<ToastHost @rendermode="InteractiveServer" />
+<ToastHost />
 
 <div id="blazor-error-ui" data-nosnippet class="hidden fixed inset-x-0 bottom-0 z-50 bg-yellow-200 px-6 py-3 text-slate-900 shadow-lg">
     @L["Layout.UnhandledError"]

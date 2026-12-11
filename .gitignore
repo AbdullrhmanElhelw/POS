@@ -3,3 +3,5 @@ obj/
 .vs/
 node_modules/
 *.user
+/src/POS.Web/App_Data/logs/
+**/Properties/PublishProfiles/

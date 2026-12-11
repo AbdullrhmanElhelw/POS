@@ -1,7 +1,6 @@
 @using POS.Domain.Cash
 @page "/cash/shifts/{Id:int}"
 @attribute [Authorize(Policy = Permissions.CashView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Shifts.Detail"]</PageTitle>

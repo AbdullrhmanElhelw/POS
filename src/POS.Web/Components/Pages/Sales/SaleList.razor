@@ -1,6 +1,5 @@
 @page "/sales"
 @attribute [Authorize(Policy = Permissions.SalesView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Sales.Title"]</PageTitle>
@@ -13,7 +12,7 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="mb-5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-card sm:p-4" role="search" @onsubmit="SearchAsync">
+<form class="mb-5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-card sm:p-4" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <div class="search-field w-full">
         <Icon Name="search" Class="search-icon" />
         <input type="search" class="input search-input" aria-label="@L["Sales.SearchPlaceholder"]" placeholder="@L["Sales.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />

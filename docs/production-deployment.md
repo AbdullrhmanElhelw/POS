@@ -25,7 +25,7 @@ Copy the contents of `publish` to the host. The CSS is generated from `src/POS.W
 
 ## Configure the host
 
-Use [appsettings.Production.example.json](appsettings.Production.example.json) as a non-secret starting point for the target host, replacing the example hostname and storage paths. It deliberately omits the SQL connection string and administrator password. Set those using the hosting platform's protected environment-variable or secret settings. Do not put real passwords in source control, deployment scripts, command history, or a committed `appsettings.*.json` file.
+Use [appsettings.Production.example.json](appsettings.Production.example.json) as a starting point for the target host, replacing the example hostname and storage paths. The base settings use LocalDB and contain no production credentials. Supply the SQL connection string and administrator password through the hosting platform's protected environment-variable or secret settings. Do not put real passwords in source control, deployment scripts, command history, or a committed `appsettings.*.json` file.
 
 | Variable | Production guidance |
 | --- | --- |
@@ -33,7 +33,8 @@ Use [appsettings.Production.example.json](appsettings.Production.example.json) a
 | `ConnectionStrings__PosDb` | SQL Server connection string for the target database. Prefer a managed identity or integrated security where available. Require encryption; only set `TrustServerCertificate=True` when the deployment explicitly manages that risk. |
 | `Database__MigrateOnStartup` | `true` for a single first deployment / single instance when the runtime identity is permitted to apply schema changes. For controlled releases, apply `database.sql` from the release first and set this to `false`. Do not let multiple replicas race migrations. |
 | `Seed__AdminUserName` | Optional initial administrator name; defaults to `admin`. |
-| `Seed__AdminPassword` | Supply a strong, unique secret before the first migration-enabled startup. It creates the initial administrator only if that user does not already exist. Changing this value does not reset an existing account. Remove the secret after setup; use the in-app password change flow. |
+| `Seed__AdminPassword` | Supply a strong, unique secret through the deployment secret store. It creates the initial administrator if missing. Existing accounts are not reset unless the explicit reset switch is enabled. |
+| `Seed__ResetExistingAdminPassword` | Normally `false`. Set to `true` for one startup alongside `Seed__AdminPassword` to reset the configured administrator, then remove the switch and secret immediately. Leaving it enabled resets the password on every startup. |
 | `Seed__SampleData` | Keep `false` for real installations. |
 | `DataProtection__KeysDirectory` | Stable, persistent, access-restricted folder. In a multi-instance deployment, share/protect keys across replicas. Losing these keys invalidates existing authentication cookies and antiforgery tokens. |
 | `Logging__File__Directory` | Persistent writable folder with restricted access and sufficient disk space. Logs may contain operational and exception details. |
@@ -42,7 +43,7 @@ Use [appsettings.Production.example.json](appsettings.Production.example.json) a
 | `Backup__Directory` | SQL Server backup destination. Use a shared UNC path if the SQL Server and app run on different hosts and the UI must list/manage the files. Grant write access to the SQL Server service identity and list/delete access to the app identity. |
 | `Backup__AutomaticEnabled` | `false` if using an external scheduler or more than one app replica. The in-process worker is intended for a single running instance. |
 
-On startup, if enabled, EF migrations run before reference-data and role seeding. If migrations are pre-applied and `Database__MigrateOnStartup=false`, ensure the database is already initialized before starting the app. Reference data and built-in roles are seeded at application startup; the initial administrator is created only when `Seed__AdminPassword` is supplied and that user does not already exist. Keep the first startup restricted to administrators. Existing users are not overwritten by seed configuration.
+On startup, if enabled, EF migrations run before reference-data and role seeding. If migrations are pre-applied and `Database__MigrateOnStartup=false`, ensure the database is already initialized before starting the app. Reference data and built-in roles are seeded at application startup; the initial administrator is created only when `Seed__AdminPassword` is supplied. Existing passwords stay unchanged unless `Seed__ResetExistingAdminPassword=true` is explicitly set. Use that switch for one startup only, then remove it and the password from the deployment environment.
 
 Product image, log, key, and backup directories need suitable permissions for the service identities. Do not grant broad write access to the whole publish directory. Prefer explicit external data directories and retain them between releases.
 

@@ -1,6 +1,5 @@
 @attribute [Authorize(Policy = Permissions.ProductsView)]
 @page "/products"
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Products.Title"]</PageTitle>
@@ -23,7 +22,7 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <div class="search-field input-grow">
         <Icon Name="search" Class="search-icon" />
         <input type="search" class="input search-input" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />

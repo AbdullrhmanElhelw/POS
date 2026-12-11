@@ -1,6 +1,5 @@
 @page "/suppliers/{Id:int}/pay"
 @attribute [Authorize(Policy = Permissions.SuppliersPay)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Suppliers.Pay"]</PageTitle>

@@ -1,7 +1,6 @@
 @page "/customers/new"
 @page "/customers/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.CustomersManage)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@Title</PageTitle>

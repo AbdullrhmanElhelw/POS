@@ -11,9 +11,15 @@ public static class DataProtectionServiceCollectionExtensions
     public static IServiceCollection AddPosDataProtection(this IServiceCollection services, IConfiguration configuration, IHostEnvironment environment)
     {
         var configured = configuration["DataProtection:KeysDirectory"];
-        var directory = Path.IsPathRooted(configured ?? string.Empty)
-            ? configured!
-            : Path.Combine(environment.ContentRootPath, configured ?? "App_Data/keys");
+        var localApplicationData = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+        var defaultDirectory = environment.IsDevelopment() && !string.IsNullOrWhiteSpace(localApplicationData)
+            ? Path.Combine(localApplicationData, "GeneralPOS", "DataProtection-Keys")
+            : Path.Combine(environment.ContentRootPath, "App_Data", "keys");
+        var directory = string.IsNullOrWhiteSpace(configured)
+            ? defaultDirectory
+            : Path.IsPathRooted(configured)
+                ? configured
+                : Path.Combine(environment.ContentRootPath, configured);
         Directory.CreateDirectory(directory);
 
         services.AddDataProtection()

@@ -1,7 +1,6 @@
 @using POS.Domain.Cash
 @page "/cash/shifts"
 @attribute [Authorize(Policy = Permissions.CashView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Shifts.Title"]</PageTitle>
@@ -14,7 +13,7 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <label class="sr-only" for="shift-register-filter">@L["Registers.Field.Name"]</label>
     <select id="shift-register-filter" class="input" @bind="_registerId" @bind:after="SearchAsync">
         <option value="0">@L["Registers.Field.Name"]: @L["Common.All"]</option>

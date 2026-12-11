@@ -1,7 +1,6 @@
 @page "/advisor"
 @attribute [Authorize(Policy = Permissions.SalesView)]
 @attribute [Authorize(Policy = Permissions.ProductsView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Advisor.Title"]</PageTitle>

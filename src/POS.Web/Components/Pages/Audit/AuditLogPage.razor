@@ -1,6 +1,5 @@
 @page "/audit"
 @attribute [Authorize(Policy = Permissions.AuditView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Audit.Title"]</PageTitle>
@@ -9,7 +8,7 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Audit.SearchPlaceholder"]" placeholder="@L["Audit.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
 </form>
 

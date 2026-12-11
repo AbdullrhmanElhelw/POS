@@ -1,5 +1,4 @@
 @page "/users"
-@rendermode InteractiveServer
 @attribute [Authorize(Policy = Permissions.UsersManage)]
 @inherits ScopedComponentBase
 
@@ -9,7 +8,7 @@
     <a href="users/new" class="btn btn-primary">@L["Users.New"]</a>
 </PageHeader>
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Users.SearchPlaceholder"]" placeholder="@L["Users.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
     <label class="flex items-center gap-2 text-sm">
         <input type="checkbox" @bind="_includeInactive" @bind:after="SearchAsync" />

@@ -1,6 +1,5 @@
 @page "/inventory/counts/{Id:int}"
 @attribute [Authorize(Policy = Permissions.InventoryView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 @using POS.Domain.Inventory
 

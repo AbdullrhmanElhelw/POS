@@ -1,6 +1,5 @@
 @attribute [Authorize(Policy = Permissions.InventoryView)]
 @page "/inventory/movements"
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Movements.Title"]</PageTitle>
@@ -16,7 +15,7 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
 
     <select class="input" @bind="_warehouseId" @bind:after="SearchAsync">

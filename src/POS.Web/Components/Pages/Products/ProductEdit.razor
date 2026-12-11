@@ -1,7 +1,6 @@
 @page "/products/new"
 @page "/products/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.ProductsView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@Title</PageTitle>

@@ -1,6 +1,5 @@
 @page "/reports"
 @attribute [Authorize(Policy = Permissions.ReportsView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Reports.Title"]</PageTitle>
@@ -20,7 +19,7 @@
 
 @if (_tab is ReportTab.Sales or ReportTab.Profit)
 {
-    <form class="filter-bar" @onsubmit="LoadAsync">
+    <form class="filter-bar" @onsubmit="LoadAsync" @onsubmit:preventDefault>
         <label class="report-date"><span>@L["Reports.From"]</span><input type="date" class="input" @bind="_from" /></label>
         <label class="report-date"><span>@L["Reports.To"]</span><input type="date" class="input" @bind="_to" /></label>
         <button type="submit" class="btn btn-primary">@L["Reports.Run"]</button>

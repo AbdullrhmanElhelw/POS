@@ -2,7 +2,6 @@
 @using POS.Domain.Sales
 @using POS.Domain.Settings
 @attribute [Authorize(Policy = Permissions.SalesView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Sales.Invoice"]</PageTitle>

@@ -4,8 +4,9 @@ Reviewed the existing ASP.NET Core 10 / Blazor Server application against the pr
 
 ## Changes made
 
-- Removed the committed default administrator password. The startup seeder still creates built-in roles but provisions a new Admin user only when `Seed:AdminPassword` is explicitly configured. `Seed:AdminUserName` defaults to `admin`; an existing account is never reset by changing configuration. The administrator password must be provided through an environment variable (`Seed__AdminPassword`) or ASP.NET Core user secrets for local development.
+- The startup seeder provisions a new Admin user only when `Seed:AdminPassword` is configured. `Seed:AdminUserName` defaults to `admin`; existing accounts are reset only with the explicit `Seed:ResetExistingAdminPassword` switch. Passwords belong in a deployment secret store or ASP.NET Core user secrets, never in tracked settings.
 - Added a project UserSecretsId so local development can keep the initial administrator secret out of tracked settings.
+- In Development, Data Protection keys now default to the stable per-user `%LOCALAPPDATA%/GeneralPOS/DataProtection-Keys` directory, independent of the current working directory/build output. An explicit `DataProtection:KeysDirectory` still overrides it; non-Development retains the content-root `App_Data/keys` default and should be configured to a stable persistent protected location by deployment.
 - Restored antiforgery validation for logout. The signed-in layout now emits the antiforgery token and `/account/logout` validates it and requires authentication.
 - Preserved the full-access invariant for the built-in Admin role. Permission edits must keep every known permission, role-name matching is case-insensitive, and the built-in roles cannot be deleted through case variants.
 - Prevented a signed-in Admin from demoting their own account to another role, which could remove their recovery access.
@@ -29,6 +30,7 @@ Reviewed the existing ASP.NET Core 10 / Blazor Server application against the pr
 
 ## Remaining deployment work
 
-- Set `Seed__AdminPassword` to a strong unique secret before the first migration-enabled startup, or provision the first administrator through a separate controlled mechanism. With no value, startup proceeds and creates roles but intentionally creates no administrator.
+- Set `Seed__AdminPassword` to a strong unique secret before first administrator provisioning. To reset an existing account, use `Seed__ResetExistingAdminPassword=true` for one startup only, then remove that switch and the secret. With no password, startup proceeds and creates roles but intentionally creates no administrator.
 - Ensure deployment configuration supplies a persistent, access-restricted Data Protection key directory and production database/backup paths. Review proxy and TLS settings for the target hosting environment.
+- Existing browsers may need one sign-in after the key-ring location changes because tokens created under a different ring cannot be decrypted; later local restarts use the persistent LocalApplicationData ring.
 - Perform an end-to-end browser test of the changed logout antiforgery flow against a freshly built server; this review compiled the web project but did not exercise that flow in a live HTTP session.

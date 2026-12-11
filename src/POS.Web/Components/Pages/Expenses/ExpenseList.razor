@@ -1,6 +1,5 @@
 @page "/expenses"
 @attribute [Authorize(Policy = Permissions.ExpensesView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 @using POS.Domain.Expenses
 
@@ -50,7 +49,7 @@
     </section>
 </AuthorizeView>
 
-<form class="filter-bar" @onsubmit="SearchAsync">
+<form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Expenses.SearchPlaceholder"]" placeholder="@L["Expenses.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
     <select class="input" aria-label="@L["Expenses.Field.Category"]" @bind="_filterCategoryId" @bind:after="SearchAsync">
         <option value="0">@L["Expenses.AllCategories"]</option>

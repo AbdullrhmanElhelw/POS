@@ -1,6 +1,5 @@
 @page "/purchases/{Id:int}"
 @attribute [Authorize(Policy = Permissions.PurchasesView)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Purchases.Detail"]</PageTitle>

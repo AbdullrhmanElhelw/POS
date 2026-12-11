@@ -4,10 +4,10 @@ using POS.Domain.Identity;
 
 namespace POS.Infrastructure.Identity;
 
-/// <summary>Creates the default roles with their permissions and the first administrator. Safe to run repeatedly.</summary>
+/// <summary>Creates default roles and provisions an administrator from explicitly supplied configuration.</summary>
 public sealed class IdentitySeeder(UserManager<ApplicationUser> users, RoleManager<ApplicationRole> roles)
 {
-    public async Task SeedAsync(string adminUserName, string? adminPassword)
+    public async Task SeedAsync(string adminUserName, string? adminPassword, bool resetExistingAdminPassword = false)
     {
         foreach (var (roleName, permissions) in DefaultRolePermissions.Map)
         {
@@ -29,13 +29,31 @@ public sealed class IdentitySeeder(UserManager<ApplicationUser> users, RoleManag
             }
         }
 
-        // Roles are safe to initialize automatically; provisioning a privileged account requires an
-        // operator-supplied secret so a fresh deployment never inherits a known default password.
-        if (!string.IsNullOrWhiteSpace(adminPassword) && await users.FindByNameAsync(adminUserName) is null)
+        if (resetExistingAdminPassword && string.IsNullOrWhiteSpace(adminPassword))
         {
-            var admin = new ApplicationUser { UserName = adminUserName, FullName = adminUserName, IsActive = true };
-            Ensure(await users.CreateAsync(admin, adminPassword));
-            Ensure(await users.AddToRoleAsync(admin, RoleNames.Admin));
+            throw new InvalidOperationException("Seed:AdminPassword must be configured when Seed:ResetExistingAdminPassword is enabled.");
+        }
+
+        // A configured initial password provisions a missing account; existing users are changed
+        // only with the explicit reset switch.
+        if (string.IsNullOrWhiteSpace(adminPassword))
+        {
+            return;
+        }
+
+        var adminUser = await users.FindByNameAsync(adminUserName);
+        if (adminUser is null)
+        {
+            adminUser = new ApplicationUser { UserName = adminUserName, FullName = adminUserName, IsActive = true };
+            Ensure(await users.CreateAsync(adminUser, adminPassword));
+            Ensure(await users.AddToRoleAsync(adminUser, RoleNames.Admin));
+            return;
+        }
+
+        if (resetExistingAdminPassword)
+        {
+            var resetToken = await users.GeneratePasswordResetTokenAsync(adminUser);
+            Ensure(await users.ResetPasswordAsync(adminUser, resetToken, adminPassword));
         }
     }
 

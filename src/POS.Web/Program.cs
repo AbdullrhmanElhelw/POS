@@ -82,7 +82,8 @@ await using (var seedScope = app.Services.CreateAsyncScope())
 
     await seedScope.ServiceProvider.GetRequiredService<IdentitySeeder>().SeedAsync(
         app.Configuration["Seed:AdminUserName"] ?? "admin",
-        app.Configuration["Seed:AdminPassword"]);
+        app.Configuration["Seed:AdminPassword"],
+        app.Configuration.GetValue<bool>("Seed:ResetExistingAdminPassword"));
 }
 
 if (!app.Environment.IsDevelopment())

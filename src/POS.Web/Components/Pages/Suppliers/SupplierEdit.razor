@@ -1,7 +1,6 @@
 @page "/suppliers/new"
 @page "/suppliers/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.SuppliersManage)]
-@rendermode InteractiveServer
 @inherits ScopedComponentBase
 
 <PageTitle>@Title</PageTitle>
