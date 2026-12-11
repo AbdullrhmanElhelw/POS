@@ -59,6 +59,8 @@ Browser-based end-to-end tests are in `e2e/` and must use a disposable test data
 
 Use [the production deployment guide](docs/production-deployment.md) and [the production settings example](docs/appsettings.Production.example.json) when preparing a host. Keep database credentials, administrator passwords, publish profiles, and other secrets in protected environment settings or a secret store; do not commit them to the repository.
 
+The managed SaaS direction and its tenant-isolated deployment model are documented in [the SaaS architecture guide](docs/saas-architecture.md). To create a repeatable, tenant-specific production settings file and persistent storage directories, use `ops/New-TenantConfig.ps1`. It does not provision hosting or databases and never writes credentials; those are configured through the host's protected settings.
+
 For production, provide a strong unique `Seed__AdminPassword`. Existing administrator passwords are not changed by seed configuration unless `Seed__ResetExistingAdminPassword=true` is explicitly enabled. Use that option for one startup only, then remove it.
 
 Keep Data Protection keys in a persistent, access-restricted location. Losing the key ring invalidates existing authentication and antiforgery tokens.

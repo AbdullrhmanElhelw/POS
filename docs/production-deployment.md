@@ -27,6 +27,8 @@ Copy the contents of `publish` to the host. The CSS is generated from `src/POS.W
 
 Use [appsettings.Production.example.json](appsettings.Production.example.json) as a starting point for the target host, replacing the example hostname and storage paths. The base settings use LocalDB and contain no production credentials. Supply the SQL connection string and administrator password through the hosting platform's protected environment-variable or secret settings. Do not put real passwords in source control, deployment scripts, command history, or a committed `appsettings.*.json` file.
 
+For the planned isolated-per-customer SaaS model, use [the SaaS architecture guide](saas-architecture.md) and `ops/New-TenantConfig.ps1` to create a tenant-specific settings file and persistent folder layout. The script does not create databases or hosting resources; those steps depend on the selected provider.
+
 | Variable | Production guidance |
 | --- | --- |
 | `ASPNETCORE_ENVIRONMENT` | `Production` |

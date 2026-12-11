@@ -23,7 +23,7 @@ public static class DataProtectionServiceCollectionExtensions
         Directory.CreateDirectory(directory);
 
         services.AddDataProtection()
-            .SetApplicationName("GeneralPOS")
+            .SetApplicationName(configuration["DataProtection:ApplicationName"] ?? "GeneralPOS")
             .PersistKeysToFileSystem(new DirectoryInfo(directory));
 
         services.AddAntiforgery(options => options.Cookie.Name = "pos.af");
