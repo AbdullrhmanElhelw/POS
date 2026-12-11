@@ -1,0 +1,251 @@
+@using POS.Domain.Cash
+@page "/cash/shifts/{Id:int}"
+@attribute [Authorize(Policy = Permissions.CashView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Shifts.Detail"]</PageTitle>
+
+@if (_notFound)
+{
+    <PageHeader Title="@L["Shifts.Detail"]" />
+    <p class="rounded-2xl border border-slate-200 bg-white p-5 text-slate-600 shadow-card">@L["Cash.Shift.NotFound"]</p>
+}
+else if (_shift is null)
+{
+    <PageHeader Title="@L["Shifts.Detail"]" />
+    <LoadingSkeleton />
+}
+else
+{
+    var isOpen = _shift.Status == CashShiftStatus.Open;
+    var isReviewed = _shift.ReviewedAtUtc is not null;
+    var currentStep = isReviewed ? 3 : isOpen ? 1 : 2;
+
+    <section class="relative mb-5 overflow-hidden rounded-3xl border border-[#E7E1D8] bg-white p-5 shadow-card sm:p-7" aria-labelledby="shift-title">
+        <div class="pointer-events-none absolute -end-16 -top-20 h-56 w-56 rounded-full bg-[#F2E8D8]/70" aria-hidden="true"></div>
+        <div class="pointer-events-none absolute -bottom-24 start-1/3 h-48 w-48 rounded-full bg-[#DFEEF4]/60" aria-hidden="true"></div>
+        <div class="relative flex flex-wrap items-start justify-between gap-4">
+            <div class="flex min-w-0 items-center gap-4">
+                <div class="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-[#E7E1D8] bg-[#FAF6F0]">
+                    <Icon Name="wallet" Class="h-8 w-8 text-brand-900" />
+                </div>
+                <div class="min-w-0">
+                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#A23D30]">@L["Shifts.Detail"]</p>
+                    <h1 id="shift-title" class="mt-1 truncate text-xl font-extrabold tracking-tight text-brand-900 sm:text-2xl">@_shift.RegisterName <span class="font-medium text-slate-400">·</span> @_shift.CashierName</h1>
+                    <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
+                        <span>@L["Shifts.Field.OpenedAt"]</span>
+                        <bdi dir="ltr" class="font-medium text-slate-700">@_shift.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi>
+                        <span class="text-slate-300" aria-hidden="true">·</span>
+                        <span>@L["Shifts.Field.Opening"]</span>
+                        <Money Value="_shift.OpeningAmount" />
+                    </p>
+                </div>
+            </div>
+            <ShiftStatusBadge Status="_shift.Status" />
+        </div>
+
+        <ol class="relative mt-7 grid grid-cols-3 gap-2 sm:gap-3" aria-label="@L["Shifts.Detail"]">
+            <li class="flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 sm:flex-row @(currentStep == 1 ? "border-[#F07863] bg-[#FFF4EF] text-brand-900 shadow-sm" : "border-emerald-200 bg-emerald-50/70 text-emerald-800")" aria-current="@(currentStep == 1 ? "step" : null)">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full @(currentStep == 1 ? "bg-[#F07863] text-brand-900" : "bg-emerald-600 text-white")">
+                    @if (currentStep > 1) { <Icon Name="check-circle" Class="h-5 w-5" /> } else { <span class="text-sm font-extrabold">1</span> }
+                </span>
+                <span class="min-w-0 text-center text-xs font-bold sm:text-start sm:text-sm">@L["Shifts.Field.Opening"]</span>
+            </li>
+            <li class="flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 sm:flex-row @(currentStep == 2 ? "border-[#F07863] bg-[#FFF4EF] text-brand-900 shadow-sm" : currentStep > 2 ? "border-emerald-200 bg-emerald-50/70 text-emerald-800" : "border-slate-200 bg-slate-50 text-slate-500")" aria-current="@(currentStep == 2 ? "step" : null)">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full @(currentStep == 2 ? "bg-[#F07863] text-brand-900" : currentStep > 2 ? "bg-emerald-600 text-white" : "bg-white text-slate-500")">
+                    @if (currentStep > 2) { <Icon Name="check-circle" Class="h-5 w-5" /> } else { <span class="text-sm font-extrabold">2</span> }
+                </span>
+                <span class="min-w-0 text-center text-xs font-bold sm:text-start sm:text-sm">@L["Shifts.Close.Title"]</span>
+            </li>
+            <li class="flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 sm:flex-row @(currentStep == 3 ? "border-[#F07863] bg-[#FFF4EF] text-brand-900 shadow-sm" : "border-slate-200 bg-slate-50 text-slate-500")" aria-current="@(currentStep == 3 ? "step" : null)">
+                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full @(currentStep == 3 ? "bg-[#F07863] text-brand-900" : "bg-white text-slate-500")">
+                    @if (currentStep == 3) { <Icon Name="check-circle" Class="h-5 w-5" /> } else { <span class="text-sm font-extrabold">3</span> }
+                </span>
+                <span class="min-w-0 text-center text-xs font-bold sm:text-start sm:text-sm">@L["Shifts.Review"]</span>
+            </li>
+        </ol>
+        @if (_shift.ClosedAtUtc is { } closedAt)
+        {
+            <p class="relative mt-4 text-sm text-slate-500">@L["Shifts.ClosedAt"] <bdi dir="ltr" class="font-medium text-slate-700">@closedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p>
+        }
+    </section>
+
+    <ErrorList Errors="_errors" />
+
+    <div class="mb-5 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#FAF6F0] text-brand-700"><Icon Name="wallet" Class="h-5 w-5" /></span>
+                <div class="min-w-0"><p class="text-xs font-semibold text-slate-500">@L["Shifts.Field.Opening"]</p><p class="mt-1 truncate text-xl font-extrabold text-brand-900"><Money Value="_shift.OpeningAmount" /></p></div>
+            </div>
+        </section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="wallet" Class="h-5 w-5" /></span>
+                <div class="min-w-0"><p class="text-xs font-semibold text-slate-500">@L["Shifts.Field.Expected"]</p><p class="mt-1 truncate text-xl font-extrabold text-brand-900"><Money Value="_shift.ExpectedAmount" /></p></div>
+            </div>
+        </section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-slate-100 text-slate-600"><Icon Name="clipboard" Class="h-5 w-5" /></span>
+                <div class="min-w-0"><p class="text-xs font-semibold text-slate-500">@L["Shifts.Field.Counted"]</p><p class="mt-1 truncate text-xl font-extrabold text-brand-900">@if (_shift.CountedAmount is { } counted) { <Money Value="counted" /> } else { <span>—</span> }</p></div>
+            </div>
+        </section>
+        <section class="rounded-2xl border border-slate-200 bg-white p-4 shadow-card">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl @(DifferenceTone(_shift.Difference) == "text-red-700" ? "bg-red-50" : DifferenceTone(_shift.Difference) == "text-amber-700" ? "bg-amber-50" : DifferenceTone(_shift.Difference) == "text-emerald-700" ? "bg-emerald-50" : "bg-slate-100") @(DifferenceTone(_shift.Difference))"><Icon Name="arrows" Class="h-5 w-5" /></span>
+                <div class="min-w-0"><p class="text-xs font-semibold text-slate-500">@L["Shifts.Field.Difference"]</p><p class="mt-1 truncate text-xl font-extrabold @(DifferenceTone(_shift.Difference))">@if (_shift.Difference is { } difference) { <Money Value="difference" /> } else { <span>—</span> }</p></div>
+            </div>
+            @if (_shift.Difference is { } variance && variance != 0)
+            {
+                <p class="mt-2 text-xs font-semibold @(DifferenceTone(variance))">@L[variance < 0 ? "Shifts.Shortage" : "Shifts.Overage"]</p>
+            }
+        </section>
+    </div>
+
+    @if (isOpen)
+    {
+        <div class="mb-6 grid items-start gap-4 xl:grid-cols-2">
+            <AuthorizeView Policy="@Permissions.CashMove" Context="moveAuth">
+                <EditForm Model="_movement" OnValidSubmit="RecordMovementAsync" FormName="cash-movement" class="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+                    <div class="flex items-start gap-3">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="arrows" Class="h-5 w-5" /></span>
+                        <div><h2 class="text-base font-extrabold text-brand-900">@L["Shifts.Movement.Title"]</h2><p class="mt-1 text-sm text-slate-500">@L["Movements.Field.Note"]</p></div>
+                    </div>
+                    <FormField Label="@L["Movements.Field.Type"]" For="movement-type">
+                        <InputSelect id="movement-type" class="input" @bind-Value="_movement.Type">
+                            <option value="@CashMovementType.Deposit">@L["CashMovement.Deposit"]</option>
+                            <option value="@CashMovementType.Withdrawal">@L["CashMovement.Withdrawal"]</option>
+                        </InputSelect>
+                    </FormField>
+                    <FormField Label="@L["Customers.Ledger.Amount"]" For="movement-amount">
+                        <InputNumber id="movement-amount" class="input" @bind-Value="_movement.Amount" />
+                    </FormField>
+                    <FormField Label="@L["Movements.Field.Note"]" For="movement-note">
+                        <InputText id="movement-note" class="input" @bind-Value="_movement.Note" />
+                    </FormField>
+                    <div class="border-t border-slate-100 pt-3"><button type="submit" id="record-movement" class="btn btn-secondary w-full sm:w-auto" disabled="@_busy"><Icon Name="arrows" Class="h-4 w-4" />@L["Common.Save"]</button></div>
+                </EditForm>
+            </AuthorizeView>
+
+            <AuthorizeView Policy="@Permissions.CashShiftClose" Context="closeAuth">
+                <EditForm Model="_close" OnValidSubmit="CloseAsync" FormName="close-shift" class="relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-[#E7E1D8] bg-white p-5 shadow-card sm:p-6">
+                    <div class="pointer-events-none absolute -end-12 -top-12 h-40 w-40 rounded-full bg-[#FFF4EF]" aria-hidden="true"></div>
+                    <div class="relative flex items-start gap-3">
+                        <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF4EF] text-[#A23D30]"><Icon Name="clipboard" Class="h-5 w-5" /></span>
+                        <div><h2 class="text-base font-extrabold text-brand-900">@L["Shifts.Close.Title"]</h2><p class="mt-1 text-sm leading-6 text-slate-500">@L["Shifts.Close.Hint"]</p></div>
+                    </div>
+                    <div class="relative flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF6F0] px-4 py-3">
+                        <span class="text-sm font-semibold text-slate-600">@L["Shifts.Field.Expected"]</span>
+                        <strong class="text-lg font-extrabold text-brand-900"><Money Value="_shift.ExpectedAmount" /></strong>
+                    </div>
+                    <FormField Label="@L["Shifts.Field.Counted"]" For="counted">
+                        <InputNumber id="counted" class="input input-lg tabular-nums" @bind-Value="_close.CountedAmount" />
+                    </FormField>
+                    <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 px-4 py-3" aria-live="polite">
+                        <span class="text-sm font-semibold text-slate-600">@L["Shifts.Field.Difference"]</span>
+                        <strong class="text-lg font-extrabold @DifferenceTone(_close.CountedAmount - _shift.ExpectedAmount)"><Money Value="@(_close.CountedAmount - _shift.ExpectedAmount)" /></strong>
+                    </div>
+                    <div class="border-t border-slate-100 pt-3">
+                        <button type="submit" id="close-shift" class="btn btn-primary w-full" disabled="@_busy"><Icon Name="check-circle" Class="h-5 w-5" />@L["Shifts.Close"]</button>
+                    </div>
+                </EditForm>
+            </AuthorizeView>
+        </div>
+    }
+    else
+    {
+        <div class="mb-6 grid items-stretch gap-4 xl:grid-cols-[minmax(0,1.1fr)_minmax(18rem,.9fr)]">
+            <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6" aria-labelledby="shift-recap-title">
+                <div class="mb-4 flex items-center gap-3">
+                    <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="clipboard" Class="h-5 w-5" /></span>
+                    <div><h2 id="shift-recap-title" class="font-extrabold text-brand-900">@L["Shifts.Close.Title"]</h2><p class="mt-1 text-sm text-slate-500">@L["Shifts.Field.OpenedAt"] <bdi dir="ltr">@_shift.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p></div>
+                </div>
+                <dl class="divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4">
+                    <div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">@L["Shifts.Field.Opening"]</dt><dd class="font-bold text-slate-900"><Money Value="_shift.OpeningAmount" /></dd></div>
+                    <div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">@L["Shifts.Field.Expected"]</dt><dd class="font-bold text-slate-900"><Money Value="_shift.ExpectedAmount" /></dd></div>
+                    <div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">@L["Shifts.Field.Counted"]</dt><dd class="font-bold text-slate-900">@if (_shift.CountedAmount is { } closedCounted) { <Money Value="closedCounted" /> } else { <span>—</span> }</dd></div>
+                    <div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">@L["Shifts.Field.Difference"]</dt><dd class="font-extrabold @(DifferenceTone(_shift.Difference))">@if (_shift.Difference is { } closedDifference) { <Money Value="closedDifference" /> } else { <span>—</span> }</dd></div>
+                </dl>
+            </section>
+
+            <section class="flex flex-col justify-between rounded-3xl border border-[#E7E1D8] bg-[#FAF6F0] p-5 sm:p-6" aria-labelledby="shift-review-title">
+                <div>
+                    <span class="flex h-11 w-11 items-center justify-center rounded-2xl bg-white text-brand-700 shadow-sm"><Icon Name="check-circle" Class="h-5 w-5" /></span>
+                    <h2 id="shift-review-title" class="mt-4 text-lg font-extrabold text-brand-900">@L["Shifts.Review"]</h2>
+                    @if (_shift.ReviewedAtUtc is { } reviewedAt)
+                    {
+                        <p class="mt-2 text-sm leading-6 text-slate-600">@L["Shifts.ReviewedAt"] <bdi dir="ltr" class="font-semibold text-slate-800">@reviewedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p>
+                    }
+                    else
+                    {
+                        <p class="mt-2 text-sm leading-6 text-slate-600">@L["Shifts.Close.Hint"]</p>
+                    }
+                </div>
+                @if (_shift.ReviewedAtUtc is null)
+                {
+                    <AuthorizeView Policy="@Permissions.CashReview">
+                        <button type="button" id="review-shift" class="btn btn-primary mt-5 w-full" disabled="@_busy" @onclick="ReviewAsync"><Icon Name="check-circle" Class="h-5 w-5" />@L["Shifts.Review"]</button>
+                    </AuthorizeView>
+                }
+                else
+                {
+                    <div class="mt-5 flex items-center gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm font-semibold text-emerald-800"><Icon Name="check-circle" Class="h-5 w-5 shrink-0" />@L["Shifts.ReviewedAt"]</div>
+                }
+            </section>
+        </div>
+    }
+
+    <section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card" aria-labelledby="shift-movements-title">
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:px-5">
+            <div class="flex items-center gap-3">
+                <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="arrows" Class="h-5 w-5" /></span>
+                <div><h2 id="shift-movements-title" class="font-extrabold text-brand-900">@L["Shifts.Movements"]</h2></div>
+            </div>
+        </div>
+
+        @if (_shift.Movements.Count == 0)
+        {
+            <div class="p-4 sm:p-5"><EmptyState Title="@L["Shifts.Movements.Empty"]" /></div>
+        }
+        else
+        {
+            <div class="table-wrap !rounded-none !border-0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Movements.Field.Date"]</th>
+                            <th scope="col">@L["Movements.Field.Type"]</th>
+                            <th scope="col">@L["Movements.Field.Reference"]</th>
+                            <th scope="col">@L["Customers.Ledger.Amount"]</th>
+                            <th scope="col">@L["Movements.Field.Note"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var movement in _shift.Movements)
+                        {
+                            <tr @key="movement.Id">
+                                <td><bdi dir="ltr">@movement.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></td>
+                                <td>@L[$"CashMovement.{movement.Type}"]</td>
+                                <td>@movement.Reference</td>
+                                <td class="@(movement.Amount < 0 ? "text-red-700" : "text-emerald-700") font-semibold" dir="ltr">@movement.Amount.ToString("+#,0.00;-#,0.00")</td>
+                                <td>@movement.Note</td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}
+
+@code {
+    private static string DifferenceTone(decimal? difference) => difference switch
+    {
+        null => "text-slate-500",
+        < 0 => "text-red-700",
+        > 0 => "text-amber-700",
+        _ => "text-emerald-700",
+    };
+}

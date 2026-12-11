@@ -1,0 +1,64 @@
+@page "/customers/new"
+@page "/customers/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.CustomersManage)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["Customer.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="customer" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.Customer.Identity"]" Description="@L["Form.Customer.IdentityHint"]">
+            <div class="span-full">
+                <FormField Label="@L["Customers.Field.Name"]" For="name" Required="true">
+                    <InputText id="name" class="input" @bind-Value="_model.Name" />
+                    <FieldError For="() => _model.Name" />
+                </FormField>
+            </div>
+            <FormField Label="@L["Customers.Field.Phone"]" For="phone">
+                <InputText id="phone" class="input" dir="ltr" @bind-Value="_model.Phone" />
+            </FormField>
+            <FormField Label="@L["Customers.Field.Email"]" For="email">
+                <InputText id="email" type="email" class="input" dir="ltr" @bind-Value="_model.Email" />
+                <FieldError For="() => _model.Email" />
+            </FormField>
+            <div class="span-full">
+                <FormField Label="@L["Customers.Field.Address"]" For="address">
+                    <InputText id="address" class="input" @bind-Value="_model.Address" />
+                </FormField>
+            </div>
+        </FormSection>
+
+        <FormSection Title="@L["Form.Customer.Credit"]" Description="@L["Customers.CreditHint"]">
+            <FormField Label="@L["Customers.Field.Group"]" For="group">
+                <InputText id="group" class="input" @bind-Value="_model.Group" />
+            </FormField>
+            <FormField Label="@L["Customers.Field.CreditLimit"]" For="credit">
+                <InputNumber id="credit" class="input" dir="ltr" @bind-Value="_model.CreditLimit" />
+                <FieldError For="() => _model.CreditLimit" />
+            </FormField>
+            <div class="span-full">
+                <FormField Label="@L["Customers.Field.Notes"]" For="notes">
+                    <InputTextArea id="notes" class="input" rows="3" @bind-Value="_model.Notes" />
+                </FormField>
+            </div>
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="customers" />
+    </EditForm>
+}

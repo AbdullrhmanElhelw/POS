@@ -1,0 +1,136 @@
+using Microsoft.AspNetCore.Components;
+using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
+using POS.Application.Modules.Printing.Commands;
+using POS.Application.Modules.Sales;
+using POS.Application.Modules.Sales.Sales.Commands.ReturnSale;
+using POS.Application.Modules.Sales.Sales.Commands.VoidSale;
+using POS.Application.Modules.Sales.Sales.Queries.GetSale;
+using POS.Application.Modules.Settings;
+using POS.Application.Modules.Settings.Queries.GetBusinessSettings;
+using POS.Domain.Sales;
+using POS.Web.Models;
+
+namespace POS.Web.Components.Pages.Sales;
+
+public partial class SaleDetail
+{
+    private SaleDto? _sale;
+    private BusinessSettingsDto? _settings;
+    private bool _notFound;
+    private bool _printing;
+    private bool _returning;
+    private List<ReturnLineModel> _returnLines = [];
+    private IReadOnlyList<string> _returnErrors = [];
+    private RefundMethod _refundMethod = RefundMethod.Cash;
+    private string? _returnReason;
+    private string? _voidReason;
+    private bool _voiding;
+    private bool _confirmVoid;
+    private IReadOnlyList<string> _voidErrors = [];
+
+    [Parameter]
+    public int Id { get; set; }
+
+    [Inject]
+    private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    [Inject]
+    private IJSRuntime Js { get; set; } = default!;
+
+    protected override Task ParametersChangedAsync() => LoadAsync();
+
+    private async Task LoadAsync()
+    {
+        _settings = (await Sender.Send(new GetBusinessSettingsQuery())).Value;
+        var sale = await Sender.Send(new GetSaleQuery(Id));
+        _notFound = !sale.IsSuccess;
+        _sale = sale.Value;
+        _returnLines = _sale?.Items
+            .Where(i => i.RemainingQuantity > 0)
+            .Select(i => new ReturnLineModel { ProductId = i.ProductId, ProductName = i.ProductName, Remaining = i.RemainingQuantity })
+            .ToList() ?? [];
+    }
+
+    private async Task VoidAsync()
+    {
+        _confirmVoid = false;
+        if (_voiding)
+        {
+            return;
+        }
+
+        _voiding = true;
+        try
+        {
+            var result = await Sender.Send(new VoidSaleCommand(Id, _voidReason));
+            _voidErrors = result.Errors;
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Sales.Void.Done"]);
+                _voidReason = null;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _voiding = false;
+        }
+    }
+
+    private async Task ReturnAsync()
+    {
+        if (_returning)
+        {
+            return;
+        }
+
+        _returning = true;
+        try
+        {
+            var result = await Sender.Send(new ReturnSaleCommand
+            {
+                SaleId = Id,
+                Method = _refundMethod,
+                Reason = _returnReason,
+                Lines = _returnLines.Select(l => new ReturnLineRequest(l.ProductId, l.Quantity, l.Restock)).ToList(),
+            });
+
+            _returnErrors = result.Errors;
+            if (result.IsSuccess)
+            {
+                _returnReason = null;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _returning = false;
+        }
+    }
+
+    private async Task PrintAsync() => await Js.InvokeVoidAsync("print");
+
+    /// <summary>Prints on the thermal printer through the server. If that fails, the browser print dialog is still available.</summary>
+    private async Task PrintThermalAsync()
+    {
+        _printing = true;
+        try
+        {
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var result = await Sender.Send(new PrintSaleReceiptCommand(Id, arabic));
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Printer.Printed"]);
+            }
+            else
+            {
+                Toasts.Error(string.Join(" ", result.Errors.Select(e => L[e].Value)) + " " + L["Printer.UseBrowser"]);
+            }
+        }
+        finally
+        {
+            _printing = false;
+        }
+    }
+}

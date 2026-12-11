@@ -1,0 +1,103 @@
+@page "/purchases/{Id:int}"
+@attribute [Authorize(Policy = Permissions.PurchasesView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Purchases.Detail"]</PageTitle>
+
+@if (_notFound)
+{
+    <PageHeader Title="@L["Purchases.Detail"]" />
+    <p>@L["Purchase.NotFound"]</p>
+}
+else if (_order is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <PageHeader Title="@_order.Number" Subtitle="@($"{_order.SupplierName} / {_order.WarehouseName}")">
+        <OrderStatusBadge Status="_order.Status" />
+        @if (_order.Status == PurchaseOrderStatus.Draft)
+        {
+            <AuthorizeView Policy="@Permissions.PurchasesApprove">
+                <button type="button" id="approve" class="btn btn-primary" @onclick="ApproveAsync">@L["Purchases.Approve"]</button>
+            </AuthorizeView>
+        }
+        @if (_order.Status is PurchaseOrderStatus.Draft or PurchaseOrderStatus.Approved)
+        {
+            <AuthorizeView Policy="@Permissions.PurchasesCreate">
+                <button type="button" class="btn btn-secondary" @onclick="CancelAsync">@L["Purchases.Cancel"]</button>
+            </AuthorizeView>
+        }
+    </PageHeader>
+
+    <ErrorList Errors="_errors" />
+
+    @if (!string.IsNullOrEmpty(_order.Notes))
+    {
+        <p class="card mb-4 text-sm text-slate-600">@_order.Notes</p>
+    }
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Stock.Field.Product"]</th>
+                    <th scope="col">@L["Purchases.Field.Ordered"]</th>
+                    <th scope="col">@L["Purchases.Field.Received"]</th>
+                    <th scope="col">@L["Purchases.Field.Remaining"]</th>
+                    <th scope="col">@L["Purchases.Field.UnitCost"]</th>
+                    <th scope="col">@L["Purchases.Field.LineTotal"]</th>
+                    @if (CanReceive)
+                    {
+                        <th scope="col">@L["Purchases.Field.ReceiveNow"]</th>
+                    }
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in _order.Items)
+                {
+                    var line = _receiveLines.FirstOrDefault(l => l.ProductId == item.ProductId);
+                    <tr @key="item.ProductId">
+                        <td>@item.ProductName <span class="text-slate-400">(@item.Sku)</span></td>
+                        <td>@item.OrderedQuantity.ToString("N2") @item.UnitSymbol</td>
+                        <td>@item.ReceivedQuantity.ToString("N2")</td>
+                        <td>@item.RemainingQuantity.ToString("N2")</td>
+                        <td><Money Value="item.UnitCost" /></td>
+                        <td><Money Value="item.LineTotal" /></td>
+                        @if (CanReceive)
+                        {
+                            <td>
+                                @if (line is not null)
+                                {
+                                    <input type="number" step="any" class="input !w-28" id="@($"receive-{item.ProductId}")" @bind="line.Quantity" />
+                                }
+                            </td>
+                        }
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="font-bold">
+                    <td colspan="5">@L["Purchases.Field.Total"]</td>
+                    <td colspan="2"><Money Value="_order.Total" /></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    @if (CanReceive)
+    {
+        <AuthorizeView Policy="@Permissions.PurchasesReceive">
+            <div class="card mt-6 flex max-w-3xl mx-auto flex-wrap items-end gap-4">
+                <div class="min-w-[14rem] flex-1">
+                    <FormField Label="@L["Purchases.Field.InvoiceNumber"]" For="invoice">
+                        <input id="invoice" class="input" @bind="_invoiceNumber" />
+                    </FormField>
+                </div>
+                <button type="button" id="receive" class="btn btn-primary" disabled="@_saving" @onclick="ReceiveAsync">@L["Purchases.Receive"]</button>
+            </div>
+        </AuthorizeView>
+    }
+}

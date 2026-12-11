@@ -1,0 +1,155 @@
+@page "/products/new"
+@page "/products/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.ProductsView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["Product.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_21rem] xl:items-start">
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="product" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.Product.Basic"]" Description="@L["Form.Product.BasicHint"]">
+            <div class="span-full">
+                <FormField Label="@L["Products.Field.Name"]" For="name" Required="true">
+                    <InputText id="name" class="input" placeholder="@L["Form.Product.NamePlaceholder"]" @bind-Value="_model.Name" />
+                    <FieldError For="() => _model.Name" />
+                </FormField>
+            </div>
+            <FormField Label="@L["Products.Field.Sku"]" For="sku" Required="true" Hint="@L["Form.Product.SkuHint"]">
+                <InputText id="sku" class="input" dir="ltr" @bind-Value="_model.Sku" />
+                <FieldError For="() => _model.Sku" />
+            </FormField>
+            <FormField Label="@L["Products.Field.Barcode"]" For="barcode" Hint="@L["Form.Product.BarcodeHint"]">
+                <InputText id="barcode" class="input" dir="ltr" @bind-Value="_model.Barcode" />
+            </FormField>
+            <div class="span-full">
+                <FormField Label="@L["Products.Field.ExtraBarcodes"]" For="extra-barcodes" Hint="@L["Form.Product.ExtraBarcodesHint"]">
+                    <InputTextArea id="extra-barcodes" rows="2" class="input" dir="ltr" @bind-Value="_model.ExtraBarcodes" />
+                </FormField>
+            </div>
+            <FormField Label="@L["Products.Field.Category"]" For="category" Required="true">
+                <InputSelect id="category" class="input" @bind-Value="_model.CategoryId">
+                    <option value="0">@L["Common.Choose"]</option>
+                    @foreach (var category in _lookups.Categories)
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </InputSelect>
+                <FieldError For="() => _model.CategoryId" />
+            </FormField>
+            <FormField Label="@L["Products.Field.Brand"]" For="brand">
+                <InputSelect id="brand" class="input" @bind-Value="_model.BrandId">
+                    <option value="">@L["Common.None"]</option>
+                    @foreach (var brand in _lookups.Brands)
+                    {
+                        <option value="@brand.Id">@brand.Name</option>
+                    }
+                </InputSelect>
+            </FormField>
+            <FormField Label="@L["Products.Field.Unit"]" For="unit" Required="true">
+                <InputSelect id="unit" class="input" @bind-Value="_model.UnitId">
+                    <option value="0">@L["Common.Choose"]</option>
+                    @foreach (var unit in _lookups.Units)
+                    {
+                        <option value="@unit.Id">@unit.Name</option>
+                    }
+                </InputSelect>
+                <FieldError For="() => _model.UnitId" />
+            </FormField>
+        </FormSection>
+
+        <FormSection Title="@L["Form.Product.Pricing"]" Description="@L["Form.Product.PricingHint"]">
+            <FormField Label="@L["Products.Field.PurchaseCost"]" For="cost">
+                <InputNumber id="cost" class="input" dir="ltr" @bind-Value="_model.PurchaseCost" />
+                <FieldError For="() => _model.PurchaseCost" />
+            </FormField>
+            <FormField Label="@L["Products.Field.SellingPrice"]" For="price">
+                <InputNumber id="price" class="input" dir="ltr" @bind-Value="_model.SellingPrice" />
+                <FieldError For="() => _model.SellingPrice" />
+            </FormField>
+        </FormSection>
+
+        <FormSection Title="@L["Form.Product.Stock"]" Description="@L["Form.Product.StockHint"]">
+            <FormField Label="@L["Products.Field.MinimumStock"]" For="minimum-stock" Hint="@L["Form.Product.MinHint"]">
+                <InputNumber id="minimum-stock" class="input" dir="ltr" @bind-Value="_model.MinimumStock" />
+                <FieldError For="() => _model.MinimumStock" />
+            </FormField>
+            <FormField Label="@L["Products.Field.TaxRate"]" For="tax-rate" Hint="@L["Form.Product.TaxRateHint"]">
+                <InputNumber id="tax-rate" class="input" dir="ltr" @bind-Value="_model.TaxRatePercent" />
+                <FieldError For="() => _model.TaxRatePercent" />
+            </FormField>
+            <FormField Label="@L["Products.Field.PackName"]" For="pack-name">
+                <InputText id="pack-name" class="input" @bind-Value="_model.PackName" />
+            </FormField>
+            <FormField Label="@L["Products.Field.PackSize"]" For="pack-size" Hint="@L["Form.Product.PackHint"]">
+                <InputNumber id="pack-size" class="input" dir="ltr" @bind-Value="_model.PackSize" />
+            </FormField>
+            <label class="toggle self-end pb-3">
+                <InputCheckbox id="discount-allowed" class="sr-only peer" @bind-Value="_model.DiscountAllowed" />
+                <span class="toggle-track"></span>
+                @L["Products.Field.DiscountAllowed"]
+            </label>
+            <div class="span-full">
+                <FormField Label="@L["Products.Field.Description"]" For="description">
+                    <InputTextArea id="description" rows="3" class="input" @bind-Value="_model.Description" />
+                </FormField>
+            </div>
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="products" />
+    </EditForm>
+        <aside class="flex flex-col gap-5 xl:sticky xl:top-24">
+            <section class="card">
+                <h2 class="text-base font-semibold text-slate-900">@L["Form.Product.Image"]</h2>
+                <p class="mb-4 mt-1 text-sm text-slate-500">@L["Form.Product.ImageHint"]</p>
+                @if (Id is not null)
+                {
+                    <div class="flex flex-col items-center gap-4">
+                        <div class="flex aspect-square w-full max-w-[14rem] items-center justify-center overflow-hidden rounded-2xl border border-slate-200 bg-slate-50 text-slate-300">
+                            @if (_imageFileName is not null)
+                            {
+                                <img src="@($"/media/products/{_imageFileName}")" alt="@_model.Name" class="h-full w-full object-cover" />
+                            }
+                            else
+                            {
+                                <Icon Name="cube" Class="h-12 w-12" />
+                            }
+                        </div>
+                        <InputFile id="product-image" OnChange="UploadImageAsync" accept="image/jpeg,image/png,image/webp" class="w-full text-sm" />
+                        @if (_imageFileName is not null)
+                        {
+                            <button type="button" class="link-action !text-red-600" @onclick="RemoveImageAsync">@L["Form.Product.ImageRemove"]</button>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <div class="flex aspect-[4/3] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-4 text-center text-sm text-slate-500">
+                        <Icon Name="cube" Class="h-10 w-10 text-slate-300" />
+                        @L["Form.Product.ImageAfterSave"]
+                    </div>
+                }
+            </section>
+            <section class="card" aria-live="polite">
+                <h2 class="text-base font-semibold text-slate-900">@L["Form.Product.Margin"]</h2>
+                <p class="mt-2 text-3xl font-extrabold text-brand-700" dir="ltr">@Margin</p>
+            </section>
+        </aside>
+    </div>
+}

@@ -1,0 +1,322 @@
+@page "/pos"
+@attribute [Authorize(Policy = Permissions.SalesCreate)]
+@layout PosLayout
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Pos.Title"]</PageTitle>
+
+@if (_loaded && _shift is null)
+{
+    <div class="pos-center">
+        <div class="pos-card-msg">
+            <p class="mb-4 text-lg font-bold text-slate-900">@L["Cash.Shift.NoOpenShift"]</p>
+            <div class="flex justify-center gap-3">
+                <AuthorizeView Policy="@Permissions.CashShiftOpen">
+                    <a href="cash/shifts/open" class="btn btn-primary btn-lg">@L["Shifts.Open"]</a>
+                </AuthorizeView>
+                <a href="dashboard" class="btn btn-secondary btn-lg">@L["Pos.Exit"]</a>
+            </div>
+        </div>
+    </div>
+}
+else if (_loaded)
+{
+    <header class="pos-top">
+        <a href="dashboard" class="pos-brand" title="@L["Pos.Exit"]">
+            @if (!string.IsNullOrEmpty(_logo))
+            {
+                <img src="@($"media/products/{_logo}")" alt="" class="h-9 w-9 rounded-lg object-contain" />
+            }
+            else
+            {
+                <BrandMark Compact="true" />
+            }
+            @if (!string.IsNullOrEmpty(_logo))
+            {
+                <span class="pos-brand-name">@_businessName</span>
+            }
+        </a>
+
+        <div class="search-field pos-search">
+            <Icon Name="search" Class="search-icon" />
+            <input id="pos-search" type="search" class="input input-lg search-input" autofocus autocomplete="off"
+                   placeholder="@L["Pos.SearchPlaceholder"]" aria-label="@L["Pos.SearchPlaceholder"]"
+                   @bind="_term" @bind:event="oninput" @bind:after="SearchAsync" @onkeydown="OnSearchKeyDown" />
+        </div>
+
+        @if (_warehouses.Count > 1)
+        {
+            <label class="pos-pick">
+                <span>@L["Stock.Field.Warehouse"]</span>
+                <select id="pos-warehouse" class="input" @bind="_warehouseId" @bind:after="LoadStockAsync">
+                    @foreach (var warehouse in _warehouses)
+                    {
+                        <option value="@warehouse.Id">@warehouse.Name</option>
+                    }
+                </select>
+            </label>
+        }
+        <label class="pos-pick">
+            <span>@L["Pos.Customer"]</span>
+            <select id="pos-customer" class="input" @bind="_customerId">
+                <option value="0">@L["Pos.WalkIn"]</option>
+                @foreach (var customer in _customers)
+                {
+                    <option value="@customer.Id">@customer.Name</option>
+                }
+            </select>
+        </label>
+
+        <div class="pos-user">
+            <LanguageSwitcher />
+            <span class="pos-user-chip" title="@_shift!.RegisterName">
+                <span class="pos-avatar">@Initial(_shift.CashierName)</span>
+                <span class="hidden min-w-0 truncate xl:inline">@_shift.CashierName</span>
+            </span>
+            <a href="dashboard" class="btn btn-secondary btn-sm shrink-0">@L["Pos.Exit"]</a>
+        </div>
+    </header>
+
+    <div class="pos-body">
+        <section class="pos-products">
+            @if (_errors.Count > 0)
+            {
+                <div class="pos-alert" role="alert">
+                    <ErrorList Errors="_errors" Title="@(_errors.Any(e => e.StartsWith("Stock.Insufficient")) ? L["Pos.Stock.CardTitle"].Value : null)" />
+                    <button type="button" class="icon-btn shrink-0" aria-label="@L["Common.Cancel"]" @onclick="() => _errors = []"><span aria-hidden="true">&times;</span></button>
+                </div>
+            }
+
+            <div class="pos-chips" role="group" aria-label="@L["Lookups.Kind.Category"]">
+                <button type="button" class="@ChipClass(null)" aria-pressed="@(_categoryId is null ? "true" : "false")" @onclick="() => SelectCategoryAsync(null)">@L["Pos.AllCategories"]</button>
+                @foreach (var category in _categories)
+                {
+                    var id = category.Id;
+                    <button type="button" class="@ChipClass(id)" aria-pressed="@(_categoryId == id ? "true" : "false")" @key="id" @onclick="() => SelectCategoryAsync(id)">@category.Name</button>
+                }
+            </div>
+
+            <div class="pos-grid-wrap">
+                @if (_products.Count == 0)
+                {
+                    <EmptyState Title="@L["Pos.NoProducts"]" />
+                }
+                else
+                {
+                    <div class="pos-grid">
+                        @foreach (var product in _products)
+                        {
+                            var stock = StockOf(product.Id);
+                            <button type="button" class="pos-tile" @key="product.Id" @onclick="() => Add(product)">
+                                <ProductThumb FileName="@product.ImageFileName" Alt="@product.Name" Size="h-20 w-full" />
+                                <span class="pos-tile-name">@product.Name</span>
+                                <span class="pos-tile-foot">
+                                    <span class="pos-price">@Money(product.SellingPrice)</span>
+                                    <span class="@StockBadge(stock)">@StockText(stock)</span>
+                                </span>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </section>
+
+        <section id="pos-cart" class="pos-cart">
+            <ol class="pos-steps" aria-label="@L["Pos.Steps"]">
+                <li class="@StepClass(1)"><span>1</span>@L["Pos.Step1"]</li>
+                <li class="@StepClass(2)"><span>2</span>@L["Pos.Step2"]</li>
+                <li class="@StepClass(3)"><span>3</span>@L["Pos.Step3"]</li>
+            </ol>
+
+            <div class="pos-cart-head">
+                <h2>@L["Pos.Cart"] <span class="text-slate-400">(@_cart.Count)</span></h2>
+                <div class="flex gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm" disabled="@(_cart.Count == 0)" @onclick="Hold">@L["Pos.Hold"] <kbd>F8</kbd></button>
+                    <button type="button" id="pos-clear" class="btn btn-secondary btn-sm !text-red-700" disabled="@(_cart.Count == 0)" @onclick="() => _confirmClear = true">@L["Pos.Clear"]</button>
+                </div>
+            </div>
+
+            @if (_held.Count > 0)
+            {
+                <div class="pos-held">
+                    <span class="text-xs font-semibold text-slate-500">@L["Pos.HeldBills"]</span>
+                    @for (var i = 0; i < _held.Count; i++)
+                    {
+                        var index = i;
+                        <button type="button" class="badge badge-amber cursor-pointer" @onclick="() => Resume(index)">@L["Pos.Resume"] #@(index + 1) (@_held[index].Count)</button>
+                    }
+                </div>
+            }
+
+            <div class="pos-lines">
+                @if (_cart.Count == 0)
+                {
+                    <div class="pos-empty">
+                        <Icon Name="cart" Class="h-10 w-10" />
+                        <span>@L["Pos.EmptyCart"]</span>
+                    </div>
+                }
+                else
+                {
+                    <ul>
+                        @foreach (var line in _cart)
+                        {
+                            <li class="pos-line" @key="line.ProductId">
+                                <div class="pos-line-top">
+                                    <span class="pos-line-name">@line.Name<small class="pos-unit">@Num(line.UnitPrice) @line.UnitSymbol</small></span>
+                                    <span class="pos-line-total">@Money(line.Quantity * line.UnitPrice - line.Discount)</span>
+                                </div>
+                                <div class="pos-line-ctl">
+                                    <div class="pos-stepper" dir="ltr">
+                                        <button type="button" class="pos-qty-btn" aria-label="@L["Pos.DecreaseQuantity", line.Name]" @onclick="() => Adjust(line, -1)">&minus;</button>
+                                        <input type="number" class="pos-qty-input" step="any" min="0" value="@line.Quantity" aria-label="@L["Pos.Qty"]"
+                                               @onchange="e => SetQuantity(line, e)" />
+                                        <button type="button" class="pos-qty-btn" aria-label="@L["Pos.IncreaseQuantity", line.Name]" @onclick="() => Adjust(line, 1)">+</button>
+                                    </div>
+                                    <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="discountAuth">
+                                        @if (line.DiscountAllowed && line.Discount == 0 && !_discountOpen.Contains(line.ProductId))
+                                        {
+                                            <button type="button" class="pos-link" @onclick="() => _discountOpen.Add(line.ProductId)">@L["Pos.LineDiscount"]</button>
+                                        }
+                                    </AuthorizeView>
+                                    <span class="flex-1"></span>
+                                    <button type="button" class="icon-btn pos-remove" title="@L["Purchases.RemoveLine"]" aria-label="@L["Purchases.RemoveLine"]" @onclick="() => Remove(line)"><Icon Name="trash" Class="h-4 w-4" /></button>
+                                </div>
+                                <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="discountAuth2">
+                                    @if (line.DiscountAllowed && (line.Discount != 0 || _discountOpen.Contains(line.ProductId)))
+                                    {
+                                        <label class="pos-line-disc">
+                                            <span>@L["Pos.LineDiscount"]</span>
+                                            <input type="number" class="pos-disc-input" step="any" min="0" value="@line.Discount"
+                                                   aria-label="@L["Pos.LineDiscount"]" @onchange="e => SetLineDiscount(line, e)" />
+                                        </label>
+                                    }
+                                </AuthorizeView>
+                            </li>
+                        }
+                    </ul>
+                }
+            </div>
+
+            <div class="pos-pay">
+                <div class="pos-totals">
+                    <div class="pos-totals-sub">
+                        <span>@L["Sales.Subtotal"]</span><span class="tabular-nums">@Money(Totals.Subtotal)</span>
+                    </div>
+                    @if (Totals.LineDiscounts + Totals.InvoiceDiscount > 0)
+                    {
+                        <div class="pos-totals-sub"><span>@L["Sales.Discounts"]</span><span class="tabular-nums">-@Money(Totals.LineDiscounts + Totals.InvoiceDiscount)</span></div>
+                    }
+                    @if (Totals.Tax > 0)
+                    {
+                        <div class="pos-totals-sub"><span>@L["Sales.Tax"]</span><span class="tabular-nums">@Money(Totals.Tax)</span></div>
+                    }
+                    <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="invoiceDiscountAuth">
+                        <label class="pos-totals-sub pos-inv-disc">
+                            <span>@L["Pos.InvoiceDiscount"]</span>
+                            <input id="pos-discount" type="number" class="pos-disc-input" step="any" min="0" placeholder="0"
+                                   aria-label="@L["Pos.InvoiceDiscount"]" @bind="_invoiceDiscount" @bind:after="StateHasChanged" />
+                        </label>
+                    </AuthorizeView>
+                    <div class="pos-total">
+                        <span class="pos-total-label">@L["Sales.Total"]</span>
+                        <span class="pos-total-value" id="pos-total-box"><span id="pos-total">@Num(Totals.Total)</span> <small>@_currency</small></span>
+                    </div>
+                </div>
+
+                <div class="pos-methods" role="group" aria-label="@L["Pos.PayHow"]">
+                    <button type="button" id="pay-cash" class="@MethodClass(PayMethod.Cash)" aria-pressed="@(_method == PayMethod.Cash ? "true" : "false")" @onclick="() => SetMethod(PayMethod.Cash)">@L["PaymentMethod.Cash"]</button>
+                    <button type="button" id="pay-card" class="@MethodClass(PayMethod.Card)" aria-pressed="@(_method == PayMethod.Card ? "true" : "false")" @onclick="() => SetMethod(PayMethod.Card)">@L["PaymentMethod.Card"]</button>
+                    <AuthorizeView Policy="@Permissions.SalesCredit" Context="creditAuth">
+                        <button type="button" id="pay-credit" class="@MethodClass(PayMethod.Credit)" aria-pressed="@(_method == PayMethod.Credit ? "true" : "false")" @onclick="() => SetMethod(PayMethod.Credit)">@L["PaymentMethod.Credit"]</button>
+                    </AuthorizeView>
+                    <button type="button" id="pay-split" class="@MethodClass(PayMethod.Split)" aria-pressed="@(_method == PayMethod.Split ? "true" : "false")" @onclick="() => SetMethod(PayMethod.Split)">@L["Pos.Split"]</button>
+                </div>
+
+                @if (_method is PayMethod.Cash or PayMethod.Split)
+                {
+                    <div class="pos-cash-row">
+                        <label class="flex min-w-0 flex-1 flex-col gap-1">
+                            <span class="field-label">@L["Pos.PaidAmount"] <kbd>F4</kbd></span>
+                            <input id="pos-cash" type="number" class="input input-lg tabular-nums" step="any" min="0" @bind="Cash" @bind:after="StateHasChanged" />
+                        </label>
+                    </div>
+                    <div class="pos-quick">
+                        <button type="button" class="btn btn-secondary btn-sm" disabled="@(_cart.Count == 0)" @onclick="PayExact">@L["Pos.ExactCash"]</button>
+                        @foreach (var amount in QuickCash)
+                        {
+                            var value = amount;
+                            <button type="button" class="btn btn-secondary btn-sm" disabled="@(_cart.Count == 0)" @onclick="() => Cash = value">@value</button>
+                        }
+                    </div>
+                }
+                @if (_method == PayMethod.Split)
+                {
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="flex flex-col gap-1">
+                            <span class="field-label">@L["PaymentMethod.Card"]</span>
+                            <input id="pos-card" type="number" class="input tabular-nums" step="any" min="0" @bind="_card" @bind:after="StateHasChanged" />
+                        </label>
+                        <AuthorizeView Policy="@Permissions.SalesCredit" Context="splitCreditAuth">
+                            <label class="flex flex-col gap-1">
+                                <span class="field-label">@L["PaymentMethod.Credit"]</span>
+                                <input id="pos-credit" type="number" class="input tabular-nums" step="any" min="0" @bind="_credit" @bind:after="StateHasChanged" />
+                            </label>
+                        </AuthorizeView>
+                    </div>
+                }
+
+                <p class="@(HintIsProblem ? "pos-hint pos-hint-warn" : "pos-hint")" id="pos-hint">@Hint</p>
+
+                <button type="button" id="pos-checkout" class="pos-checkout" disabled="@(!CanCheckout)" @onclick="CheckoutAsync">
+                    <span class="pos-checkout-text">@L["Pos.CompleteSale"]</span>
+                    <span class="pos-checkout-amount tabular-nums">@Money(Totals.Total)</span>
+                    <kbd>F9</kbd>
+                </button>
+            </div>
+        </section>
+    </div>
+
+    <div class="pos-mobile-checkout" role="group" aria-label="@L["Pos.MobileCheckout"]">
+        <div class="pos-mobile-total">
+            <span>@L["Sales.Total"]</span>
+            <strong><bdi>@Money(Totals.Total)</bdi></strong>
+        </div>
+        <button type="button" id="pos-checkout-mobile" class="pos-checkout" disabled="@(!CanCheckout)" aria-describedby="pos-hint-mobile" @onclick="CheckoutAsync">
+            <span class="pos-checkout-text">@L["Pos.CompleteSale"]</span>
+        </button>
+        <p id="pos-hint-mobile" class="@(HintIsProblem ? "pos-mobile-hint pos-mobile-hint-warn" : "pos-mobile-hint")" aria-live="polite">@Hint</p>
+    </div>
+
+    <footer class="pos-foot">
+        <span><kbd>F2</kbd> @L["Pos.Key.Search"]</span>
+        <span><kbd>F4</kbd> @L["Pos.Key.Cash"]</span>
+        <span><kbd>F8</kbd> @L["Pos.Hold"]</span>
+        <span><kbd>F9</kbd> @L["Pos.CompleteSale"]</span>
+        <span class="ms-auto truncate">@_shift!.RegisterName</span>
+    </footer>
+
+    <ConfirmDialog Open="_confirmClear" Danger="true" Title="@L["Pos.ClearTitle"]" Message="@L["Pos.ClearMessage"]" ConfirmText="@L["Pos.Clear"]"
+                   OnConfirm="ConfirmClear" OnCancel="() => _confirmClear = false" />
+
+    @if (_done is not null)
+    {
+        <div class="pos-done" role="dialog" aria-modal="true" id="pos-success">
+            <div class="pos-done-card">
+                <div class="pos-done-check"><Icon Name="check-circle" Class="h-10 w-10" /></div>
+                <h2>@L["Pos.Done"]</h2>
+                <p class="text-sm text-slate-500" dir="ltr">@_done.Number</p>
+                <p class="pos-done-total tabular-nums">@Money(_done.Total)</p>
+                @if (_done.Change > 0)
+                {
+                    <p class="pos-done-change">@L["Pos.ChangeDue"]: <b class="tabular-nums">@Money(_done.Change)</b></p>
+                }
+                <div class="mt-5 flex flex-col gap-3">
+                    <a id="pos-view-invoice" href="@($"sales/{_done.Id}")" class="btn btn-secondary btn-xl">@L["Pos.PrintReceipt"]</a>
+                    <button type="button" id="pos-new-sale" class="btn btn-success btn-xl" @onclick="NewSale">@L["Pos.NewSale"]</button>
+                </div>
+            </div>
+        </div>
+    }
+}

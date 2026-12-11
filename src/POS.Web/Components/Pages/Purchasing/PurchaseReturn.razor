@@ -1,0 +1,105 @@
+@page "/purchases/return"
+@attribute [Authorize(Policy = Permissions.PurchasesReturn)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["PurchaseReturn.Title"]</PageTitle>
+
+<PageHeader Title="@L["PurchaseReturn.Title"]" />
+
+<ErrorList Errors="_errors" />
+
+<div class="form-shell">
+    <FormSection Title="@L["Form.PReturn.Header"]" Description="@L["Form.PReturn.HeaderHint"]">
+    <FormField Label="@L["Purchases.Field.Supplier"]" For="supplier">
+        <select id="supplier" class="input" @bind="_supplierId">
+            <option value="0">@L["Common.Choose"]</option>
+            @foreach (var supplier in _suppliers)
+            {
+                <option value="@supplier.Id">@supplier.Name</option>
+            }
+        </select>
+    </FormField>
+
+    <FormField Label="@L["Stock.Field.Warehouse"]" For="warehouse">
+        <select id="warehouse" class="input" @bind="_warehouseId">
+            <option value="0">@L["Common.Choose"]</option>
+            @foreach (var warehouse in _warehouses)
+            {
+                <option value="@warehouse.Id">@warehouse.Name</option>
+            }
+        </select>
+    </FormField>
+
+    <div class="span-full">
+        <FormField Label="@L["PurchaseReturn.Reason"]" For="reason">
+            <input id="reason" class="input" @bind="_reason" />
+        </FormField>
+    </div>
+
+    </FormSection>
+
+    <FormSection Title="@L["Form.Lines.Title"]" Description="@L["Form.Lines.Hint"]">
+    <div class="grid gap-3 rounded-lg bg-slate-50 p-4 md:col-span-2 md:grid-cols-4 md:items-end">
+        <div class="md:col-span-2">
+            <FormField Label="@L["Stock.Field.Product"]" For="product">
+                <ProductPicker Id="product" Options="_products" Value="_pickedProductId" ValueChanged="OnProductPicked" OnSearch="SearchProductsAsync" />
+            </FormField>
+        </div>
+        <FormField Label="@L["Stock.Field.Quantity"]" For="quantity">
+            <input id="quantity" type="number" step="any" class="input" @bind="_quantity" />
+        </FormField>
+        <FormField Label="@L["Purchases.Field.UnitCost"]" For="unit-cost">
+            <input id="unit-cost" type="number" step="any" class="input" @bind="_unitCost" />
+        </FormField>
+        <div class="md:col-span-4">
+            <button type="button" id="add-line" class="btn btn-secondary" @onclick="AddLine">@L["Purchases.AddLine"]</button>
+        </div>
+    </div>
+
+    @if (_lines.Count > 0)
+    {
+        <div class="table-wrap span-full">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Stock.Field.Product"]</th>
+                        <th scope="col">@L["Stock.Field.Quantity"]</th>
+                        <th scope="col">@L["Purchases.Field.UnitCost"]</th>
+                        <th scope="col">@L["Purchases.Field.LineTotal"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in _lines)
+                    {
+                        <tr @key="line.ProductId">
+                            <td>@line.ProductName <span class="text-slate-400">(@line.Sku)</span></td>
+                            <td>@line.Quantity.ToString("N2")</td>
+                            <td><Money Value="line.UnitCost" /></td>
+                            <td><Money Value="line.LineTotal" /></td>
+                            <td><button type="button" class="link-action !text-red-600" @onclick="() => RemoveLine(line)">@L["Purchases.RemoveLine"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="font-bold">
+                        <td colspan="3">@L["Purchases.Field.Total"]</td>
+                        <td colspan="2"><Money Value="_lines.Sum(l => l.LineTotal)" /></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+
+    @if (_lines.Count == 0)
+    {
+        <div class="span-full"><EmptyState Title="@L["Form.Lines.Empty"]" Icon="clipboard" /></div>
+    }
+    </FormSection>
+
+    <div class="form-actions">
+        <button type="button" id="save-return" class="btn btn-primary min-w-28" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
+        <a href="suppliers" class="btn btn-secondary">@L["Common.Cancel"]</a>
+    </div>
+</div>

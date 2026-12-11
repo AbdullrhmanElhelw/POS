@@ -1,0 +1,48 @@
+@page "/suppliers/{Id:int}/pay"
+@attribute [Authorize(Policy = Permissions.SuppliersPay)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Suppliers.Pay"]</PageTitle>
+
+<PageHeader Title="@L["Suppliers.Pay"]" Subtitle="@_supplier?.Name" />
+
+@if (_notFound)
+{
+    <p>@L["Supplier.NotFound"]</p>
+}
+else if (_supplier is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <div class="card mb-4">
+        <p class="text-sm text-slate-500">@L["Suppliers.Field.Payable"]</p>
+        <p class="text-2xl font-bold text-red-700"><Money Value="_supplier.Payable" /></p>
+    </div>
+
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="supplier-payment" class="form-shell form-compact">
+    <FormSection Title="@L["Form.SuppPay.Details"]" Description="@L["Form.SuppPay.DetailsHint"]">
+        <FormField Label="@L["Suppliers.Payment.Amount"]" For="amount">
+            <InputNumber id="amount" class="input" @bind-Value="_model.Amount" />
+        </FormField>
+
+        <FormField Label="@L["Suppliers.Payment.Method"]" For="method">
+            <InputText id="method" class="input" @bind-Value="_model.Method" />
+        </FormField>
+
+        <FormField Label="@L["Movements.Field.Reference"]" For="reference">
+            <InputText id="reference" class="input" @bind-Value="_model.Reference" />
+        </FormField>
+
+        <FormField Label="@L["Movements.Field.Note"]" For="note">
+            <InputText id="note" class="input" @bind-Value="_model.Note" />
+        </FormField>
+    </FormSection>
+
+    <FormActions Saving="_saving" CancelHref="suppliers" />
+</EditForm>
+}

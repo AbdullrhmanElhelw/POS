@@ -1,0 +1,81 @@
+@using POS.Domain.Cash
+@page "/cash/shifts"
+@attribute [Authorize(Policy = Permissions.CashView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Shifts.Title"]</PageTitle>
+
+<PageHeader Title="@L["Shifts.Title"]">
+    <AuthorizeView Policy="@Permissions.CashShiftOpen">
+        <a href="cash/shifts/open" class="btn btn-primary">@L["Shifts.Open"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <label class="sr-only" for="shift-register-filter">@L["Registers.Field.Name"]</label>
+    <select id="shift-register-filter" class="input" @bind="_registerId" @bind:after="SearchAsync">
+        <option value="0">@L["Registers.Field.Name"]: @L["Common.All"]</option>
+        @foreach (var register in _registers)
+        {
+            <option value="@register.Id">@register.Name</option>
+        }
+    </select>
+
+    <label class="sr-only" for="shift-status-filter">@L["Products.Field.Status"]</label>
+    <select id="shift-status-filter" class="input" @bind="_status" @bind:after="SearchAsync">
+        <option value="">@L["Products.Field.Status"]: @L["Common.All"]</option>
+        @foreach (var status in Enum.GetValues<CashShiftStatus>())
+        {
+            <option value="@status">@L[$"ShiftStatus.{status}"]</option>
+        }
+    </select>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Shifts.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Registers.Field.Name"]</th>
+                    <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                    <th scope="col">@L["Shifts.Field.OpenedAt"]</th>
+                    <th scope="col">@L["Shifts.Field.Expected"]</th>
+                    <th scope="col">@L["Shifts.Field.Counted"]</th>
+                    <th scope="col">@L["Shifts.Field.Difference"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var shift in _page.Items)
+                {
+                    <tr @key="shift.Id">
+                        <td class="font-medium">@shift.RegisterName</td>
+                        <td>@shift.CashierName</td>
+                        <td>@shift.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td><Money Value="shift.ExpectedAmount" /></td>
+                        <td>@Money(shift.CountedAmount)</td>
+                        <td class="@DifferenceClass(shift.Difference)">@Money(shift.Difference)</td>
+                        <td><ShiftStatusBadge Status="shift.Status" /></td>
+                        <td><a href="@($"cash/shifts/{shift.Id}")" class="link-action">@L["Purchases.Open"]</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

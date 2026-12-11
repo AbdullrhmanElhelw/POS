@@ -1,0 +1,174 @@
+@page "/reports"
+@attribute [Authorize(Policy = Permissions.ReportsView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Reports.Title"]</PageTitle>
+
+<PageHeader Title="@L["Reports.Title"]" Subtitle="@L["Reports.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<div class="report-tabs mb-4 flex flex-nowrap items-center gap-2 overflow-x-auto" role="tablist">
+    @foreach (var tab in Tabs)
+    {
+        <button type="button" role="tab" id="@($"tab-{tab}")" aria-selected="@(_tab == tab)" class="shrink-0 whitespace-nowrap px-3 sm:px-4 @(_tab == tab ? "btn btn-primary" : "btn btn-secondary")" @onclick="() => SelectAsync(tab)">
+            @L[$"Reports.Tab.{tab}"]
+        </button>
+    }
+</div>
+
+@if (_tab is ReportTab.Sales or ReportTab.Profit)
+{
+    <form class="filter-bar" @onsubmit="LoadAsync">
+        <label class="report-date"><span>@L["Reports.From"]</span><input type="date" class="input" @bind="_from" /></label>
+        <label class="report-date"><span>@L["Reports.To"]</span><input type="date" class="input" @bind="_to" /></label>
+        <button type="submit" class="btn btn-primary">@L["Reports.Run"]</button>
+        <ExportMenu Dataset="@(_tab == ReportTab.Sales ? "sales" : "profit")" Query="@($"from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" />
+    </form>
+}
+
+@switch (_tab)
+{
+    case ReportTab.Sales when _sales is not null:
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard Label="@L["Reports.Invoices"]" Value="@_sales.InvoiceCount.ToString("N0")" Icon="receipt" />
+            <StatCard Label="@L["Reports.GrossSales"]" Value="@Money(_sales.GrossSales)" Icon="cart" />
+            <StatCard Label="@L["Reports.Returns"]" Value="@Money(_sales.Returns)" Icon="arrows" Tone="red" />
+            <StatCard Label="@L["Reports.NetSales"]" Value="@Money(_sales.NetSales)" Icon="wallet" />
+        </div>
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <section class="card">
+                <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.Payments"]</h2>
+                <dl class="flex flex-col gap-1 text-sm">
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_sales.CashReceived" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_sales.CardReceived" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="_sales.CreditSold" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["Sales.Tax"]</dt><dd><Money Value="_sales.Tax" /></dd></div>
+                </dl>
+            </section>
+            <section class="card">
+                <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopProducts"]</h2>
+                @if (_sales.TopProducts.Count == 0)
+                {
+                    <EmptyState Title="@L["Reports.NoData"]" />
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100 text-sm">
+                        @foreach (var product in _sales.TopProducts)
+                        {
+                            <li class="flex justify-between py-2" @key="product.Sku"><span>@product.ProductName <span class="text-slate-400">x @product.Quantity.ToString("0.##")</span></span><span class="font-semibold"><Money Value="product.Revenue" /></span></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+        <section class="card mt-4">
+            <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.Daily"]</h2>
+            @if (_sales.Daily.Count == 0)
+            {
+                <EmptyState Title="@L["Reports.NoData"]" />
+            }
+            else
+            {
+                var max = _sales.Daily.Max(d => d.Total);
+                <ul class="flex flex-col gap-2 text-sm">
+                    @foreach (var day in _sales.Daily)
+                    {
+                        <li class="flex items-center gap-3" @key="day.Date">
+                            <span class="w-24 shrink-0 text-slate-500" dir="ltr">@day.Date.ToString("yyyy-MM-dd")</span>
+                            <span class="h-3 rounded bg-brand-500" style="@($"width:{(max == 0 ? 0 : day.Total / max * 100):0}%")"></span>
+                            <span class="ms-auto font-semibold"><Money Value="day.Total" /> <span class="text-slate-400">(@day.InvoiceCount)</span></span>
+                        </li>
+                    }
+                </ul>
+            }
+        </section>
+        break;
+
+    case ReportTab.Profit when _profit is not null:
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard Label="@L["Reports.Revenue"]" Value="@Money(_profit.Revenue)" Icon="cart" />
+            <StatCard Label="@L["Reports.Cogs"]" Value="@Money(_profit.CostOfGoods)" Icon="cube" />
+            <StatCard Label="@L["Reports.GrossProfit"]" Value="@($"{Money(_profit.GrossProfit)} ({_profit.MarginPercent:0.#}%)")" Icon="wallet" />
+            <StatCard Label="@L["Reports.Expenses"]" Value="@Money(_profit.Expenses)" Icon="wallet" Tone="red" />
+        </div>
+        <section class="card mt-4 mx-auto max-w-md">
+            <p class="text-sm text-slate-500">@L["Reports.NetProfit"]</p>
+            <p id="net-profit" class="text-3xl font-extrabold @(_profit.NetProfit < 0 ? "text-red-700" : "text-emerald-700")"><Money Value="_profit.NetProfit" /></p>
+            <p class="mt-2 text-xs text-slate-500">@L["Reports.ProfitNote"]</p>
+        </section>
+        break;
+
+    case ReportTab.Stock when _stock is not null:
+        <div class="mb-4 flex flex-wrap items-center gap-4">
+            <StatCard Label="@L["Reports.StockValue"]" Value="@Money(_stock.TotalCostValue)" Icon="cube" />
+            <ExportMenu Dataset="stock" />
+        </div>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Stock.Field.Quantity"]</th>
+                        <th scope="col">@L["Purchases.Field.UnitCost"]</th>
+                        <th scope="col">@L["Reports.Value"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _stock.Items)
+                    {
+                        <tr @key="item.Sku" class="@(item.IsLow ? "bg-red-50" : "")">
+                            <td class="font-medium">@item.ProductName <span class="text-xs text-slate-400" dir="ltr">@item.Sku</span></td>
+                            <td>@item.Quantity.ToString("0.##")</td>
+                            <td><Money Value="item.UnitCost" /></td>
+                            <td><Money Value="item.Value" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        break;
+
+    case ReportTab.Balances when _balances is not null:
+        <div class="grid gap-4 sm:grid-cols-2">
+            <StatCard Label="@L["Reports.Receivables"]" Value="@Money(_balances.Receivables)" Icon="users" />
+            <StatCard Label="@L["Reports.Payables"]" Value="@Money(_balances.Payables)" Icon="truck" Tone="red" />
+        </div>
+        <div class="mt-4 grid gap-4 lg:grid-cols-2">
+            <section class="card">
+                <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopDebtors"]</h2>
+                @if (_balances.TopDebtors.Count == 0)
+                {
+                    <EmptyState Title="@L["Reports.NoData"]" />
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100 text-sm">
+                        @foreach (var line in _balances.TopDebtors)
+                        {
+                            <li class="flex justify-between py-2" @key="line.Name"><span>@line.Name</span><span class="font-semibold"><Money Value="line.Amount" /></span></li>
+                        }
+                    </ul>
+                }
+            </section>
+            <section class="card">
+                <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopCreditors"]</h2>
+                @if (_balances.TopCreditors.Count == 0)
+                {
+                    <EmptyState Title="@L["Reports.NoData"]" />
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100 text-sm">
+                        @foreach (var line in _balances.TopCreditors)
+                        {
+                            <li class="flex justify-between py-2" @key="line.Name"><span>@line.Name</span><span class="font-semibold"><Money Value="line.Amount" /></span></li>
+                        }
+                    </ul>
+                }
+            </section>
+        </div>
+        break;
+}

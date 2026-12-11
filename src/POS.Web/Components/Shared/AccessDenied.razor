@@ -1,0 +1,9 @@
+@page "/access-denied"
+@if (_isAuthenticated)
+{
+    <h1 class="mb-2 text-2xl font-bold text-red-700">@L["Auth.Forbidden"]</h1>
+}
+else
+{
+    <p>@L["Common.Loading"]</p>
+}

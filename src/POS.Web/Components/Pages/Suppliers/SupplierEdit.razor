@@ -1,0 +1,52 @@
+@page "/suppliers/new"
+@page "/suppliers/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.SuppliersManage)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["Supplier.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="supplier" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.Supplier.Identity"]" Description="@L["Form.Supplier.IdentityHint"]">
+            <div class="span-full">
+                <FormField Label="@L["Suppliers.Field.Name"]" For="name" Required="true">
+                    <InputText id="name" class="input" @bind-Value="_model.Name" />
+                    <FieldError For="() => _model.Name" />
+                </FormField>
+            </div>
+            <FormField Label="@L["Suppliers.Field.Phone"]" For="phone">
+                <InputText id="phone" class="input" dir="ltr" @bind-Value="_model.Phone" />
+            </FormField>
+            <FormField Label="@L["Suppliers.Field.Email"]" For="email">
+                <InputText id="email" type="email" class="input" dir="ltr" @bind-Value="_model.Email" />
+                <FieldError For="() => _model.Email" />
+            </FormField>
+            <FormField Label="@L["Suppliers.Field.TaxNumber"]" For="tax">
+                <InputText id="tax" class="input" dir="ltr" @bind-Value="_model.TaxNumber" />
+            </FormField>
+            <div class="span-full">
+                <FormField Label="@L["Suppliers.Field.Address"]" For="address">
+                    <InputText id="address" class="input" @bind-Value="_model.Address" />
+                </FormField>
+            </div>
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="suppliers" />
+    </EditForm>
+}

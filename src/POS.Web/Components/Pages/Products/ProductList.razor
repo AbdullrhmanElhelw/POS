@@ -1,0 +1,123 @@
+@attribute [Authorize(Policy = Permissions.ProductsView)]
+@page "/products"
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Products.Title"]</PageTitle>
+
+<PageHeader Title="@L["Products.Title"]" Subtitle="@L["Products.Subtitle"]">
+    <ActionMenu Id="products-more" Label="@L["Common.More"]">
+        <a class="menu-item" rel="external" data-enhance-nav="false" href="export/products/xlsx">@L["Export.Excel"]</a>
+        <a class="menu-item" rel="external" data-enhance-nav="false" href="export/products/pdf">@L["Export.Pdf"]</a>
+        <a class="menu-item" rel="external" data-enhance-nav="false" href="export/products/csv">@L["Export.Csv"]</a>
+        <div class="my-1 border-t border-slate-100"></div>
+        <a class="menu-item" href="products/labels">@L["Labels.Title"]</a>
+        <AuthorizeView Policy="@Permissions.ProductsCreate" Context="importAuth">
+            <a class="menu-item" href="products/import">@L["Import.Title"]</a>
+        </AuthorizeView>
+    </ActionMenu>
+    <AuthorizeView Policy="@Permissions.ProductsCreate">
+        <a href="products/new" class="btn btn-primary">@L["Products.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <div class="search-field input-grow">
+        <Icon Name="search" Class="search-icon" />
+        <input type="search" class="input search-input" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+    </div>
+
+    <select class="input" @bind="_categoryId" @bind:after="SearchAsync" aria-label="@L["Products.Field.Category"]">
+        <option value="0">@L["Products.Field.Category"]: @L["Common.All"]</option>
+        @foreach (var category in _lookups.Categories)
+        {
+            <option value="@category.Id">@category.Name</option>
+        }
+    </select>
+
+    <select class="input" @bind="_brandId" @bind:after="SearchAsync" aria-label="@L["Products.Field.Brand"]">
+        <option value="0">@L["Products.Field.Brand"]: @L["Common.All"]</option>
+        @foreach (var brand in _lookups.Brands)
+        {
+            <option value="@brand.Id">@brand.Name</option>
+        }
+    </select>
+
+    <label class="toggle">
+        <input type="checkbox" class="sr-only peer" @bind="_includeInactive" @bind:after="SearchAsync" />
+        <span class="toggle-track"></span>
+        @L["Products.ShowInactive"]
+    </label>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Products.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <SortableHeader TField="ProductSortField" Label="@L["Products.Field.Name"]" Field="ProductSortField.Name"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <SortableHeader TField="ProductSortField" Label="@L["Products.Field.Sku"]" Field="ProductSortField.Sku"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <th scope="col">@L["Products.Field.Barcode"]</th>
+                    <SortableHeader TField="ProductSortField" Label="@L["Products.Field.Category"]" Field="ProductSortField.Category"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <SortableHeader TField="ProductSortField" Label="@L["Products.Field.PurchaseCost"]" Field="ProductSortField.PurchaseCost"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <SortableHeader TField="ProductSortField" Label="@L["Products.Field.SellingPrice"]" Field="ProductSortField.SellingPrice"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var product in _page.Items)
+                {
+                    <tr @key="product.Id" class="@(product.IsActive ? "" : "text-slate-400")">
+                        <td>
+                            <div class="flex items-center gap-3">
+                                <ProductThumb FileName="@product.ImageFileName" Alt="@product.Name" />
+                                <span>@product.Name</span>
+                            </div>
+                        </td>
+                        <td class="font-mono text-xs text-slate-500">@product.Sku</td>
+                        <td>@product.Barcode</td>
+                        <td>@product.CategoryName</td>
+                        <td class="tabular-nums"><Money Value="product.PurchaseCost" /></td>
+                        <td class="font-semibold tabular-nums text-slate-900"><Money Value="product.SellingPrice" /></td>
+                        <td><StatusBadge Active="@product.IsActive" /></td>
+                        <td><div class="flex items-center gap-1">
+                            <AuthorizeView Policy="@Permissions.ProductsUpdate">
+                                <a href="@($"products/{product.Id}/edit")" class="icon-btn" title="@L["Common.Edit"]" aria-label="@L["Common.Edit"]"><Icon Name="pencil" Class="h-4 w-4" /></a>
+                            </AuthorizeView>
+                            <AuthorizeView Policy="@Permissions.ProductsDeactivate">
+                                <button type="button" class="icon-btn" title="@(product.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])" @onclick="() => AskToggle(product)">
+                                    <Icon Name="@(product.IsActive ? "ban" : "check-circle")" Class="h-4 w-4" />
+                                </button>
+                            </AuthorizeView>
+                        </div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}
+
+<ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
+               Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
+               Message="@L["Confirm.ToggleMessage"]"
+               OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

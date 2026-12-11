@@ -1,0 +1,51 @@
+@page "/inventory/movements/new"
+@attribute [Authorize(Policy = Permissions.InventoryAdjust)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Movements.New"]</PageTitle>
+
+<PageHeader Title="@L["Movements.New"]" />
+
+<ErrorList Errors="_errors" />
+
+<EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="movement" class="form-shell">
+<FormSection Title="@L["Form.Movement.Details"]" Description="@L["Form.Movement.DetailsHint"]">
+    <FormField Label="@L["Stock.Field.Product"]" For="product">
+        <ProductPicker Id="product" Options="_products" @bind-Value="_model.ProductId" OnSearch="SearchProductsAsync" />
+    </FormField>
+
+    <FormField Label="@L["Stock.Field.Warehouse"]" For="warehouse">
+        <InputSelect id="warehouse" class="input" @bind-Value="_model.WarehouseId">
+            <option value="0">@L["Common.Choose"]</option>
+            @foreach (var warehouse in _warehouses)
+            {
+                <option value="@warehouse.Id">@warehouse.Name</option>
+            }
+        </InputSelect>
+    </FormField>
+
+    <FormField Label="@L["Movements.Field.Type"]" For="type">
+        <InputSelect id="type" class="input" @bind-Value="_model.Type">
+            @foreach (var type in PostStockMovementCommand.ManualTypes)
+            {
+                <option value="@type">@L[$"Movement.{type}"]</option>
+            }
+        </InputSelect>
+    </FormField>
+
+    <FormField Label="@L["Stock.Field.Quantity"]" For="quantity">
+        <InputNumber id="quantity" class="input" @bind-Value="_model.Quantity" />
+    </FormField>
+
+    <FormField Label="@L["Movements.Field.Reference"]" For="reference">
+        <InputText id="reference" class="input" @bind-Value="_model.Reference" />
+    </FormField>
+
+    <FormField Label="@L["Movements.Field.Note"]" For="note">
+        <InputText id="note" class="input" @bind-Value="_model.Note" />
+    </FormField>
+</FormSection>
+
+<FormActions Saving="_saving" CancelHref="inventory/movements" />
+</EditForm>

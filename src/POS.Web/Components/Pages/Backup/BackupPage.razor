@@ -1,0 +1,83 @@
+@page "/admin/backup"
+@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Backup.Title"]</PageTitle>
+
+<PageHeader Title="@L["Backup.Title"]" Subtitle="@L["Backup.Subtitle"]">
+    <button type="button" id="backup-now" class="btn btn-primary" disabled="@(_busy || _status is not { IsSupported: true })" @onclick="BackupNowAsync">
+        @(_busy ? L["Backup.Running"] : L["Backup.Now"])
+    </button>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+@if (_status is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    @if (!_status.IsSupported)
+    {
+        <p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm font-medium text-amber-800" role="status">@L["Backup.NotSupported"]</p>
+    }
+
+    <section class="card mb-6" id="backup-schedule">
+        <h2 class="mb-1 text-base font-bold text-slate-900">@L["Backup.Schedule"]</h2>
+        <p class="mb-3 text-sm text-slate-500">@L["Backup.ScheduleHint"]</p>
+        <div class="flex flex-wrap items-end gap-4">
+            <label class="toggle">
+                <input id="backup-auto" type="checkbox" class="sr-only peer" @bind="_auto" />
+                <span class="toggle-track"></span>
+                @L["Backup.Automatic"]
+            </label>
+            <FormField Label="@L["Backup.Hour"]" For="backup-hour">
+                <select id="backup-hour" class="input" @bind="_hour">
+                    @for (var h = 0; h < 24; h++)
+                    {
+                        <option value="@h">@($"{h:00}:00")</option>
+                    }
+                </select>
+            </FormField>
+            <button type="button" id="save-schedule" class="btn btn-primary" @onclick="SaveScheduleAsync">@L["Common.Save"]</button>
+        </div>
+    </section>
+
+    <div class="mb-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard Label="@L["Backup.Last"]" Value="@(_status.LastBackupUtc is { } last ? last.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture) : L["Backup.Never"].Value)" Icon="archive" />
+        <KpiCard Label="@L["Backup.Automatic"]" Value="@(_status.AutomaticEnabled ? L["Common.Yes"].Value : L["Common.No"].Value)" Icon="cog" />
+        <KpiCard Label="@L["Backup.Retention"]" Value="@_status.RetentionCount.ToString()" Icon="clipboard" />
+        <KpiCard Label="@L["Backup.Directory"]" Value="@_status.Directory" Icon="building" />
+    </div>
+
+    @if (_status.Files.Count == 0)
+    {
+        <EmptyState Title="@L["Backup.Empty"]" Hint="@L["Backup.EmptyHint"]" Icon="archive" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Backup.File"]</th>
+                        <th scope="col">@L["Backup.Size"]</th>
+                        <th scope="col">@L["Backup.Created"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var file in _status.Files)
+                    {
+                        <tr @key="file.FileName">
+                            <td class="font-medium" dir="ltr">@file.FileName</td>
+                            <td>@FormatSize(file.SizeBytes)</td>
+                            <td>@file.CreatedAtUtc.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+}

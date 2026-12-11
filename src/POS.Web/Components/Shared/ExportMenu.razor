@@ -1,0 +1,12 @@
+<details class="relative" id="export-menu-@Dataset">
+    <summary class="btn btn-secondary cursor-pointer" aria-label="@L["Export.Title"]">
+        <Icon Name="download" Class="h-4 w-4" />
+        @L["Export.Title"]
+    </summary>
+    <div class="menu-pop">
+        @foreach (var format in Formats)
+        {
+            <a class="menu-item" rel="external" data-enhance-nav="false" href="@Url(format)">@Label(format)</a>
+        }
+    </div>
+</details>

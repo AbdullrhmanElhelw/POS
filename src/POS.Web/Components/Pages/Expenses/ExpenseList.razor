@@ -1,0 +1,124 @@
+@page "/expenses"
+@attribute [Authorize(Policy = Permissions.ExpensesView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+@using POS.Domain.Expenses
+
+<PageTitle>@L["Expenses.Title"]</PageTitle>
+
+<PageHeader Title="@L["Expenses.Title"]">
+    <ExportMenu Dataset="expenses" Query="@ExportQuery" />
+    <AuthorizeView Policy="@Permissions.ExpensesManageCategories">
+        <a href="expenses/categories" class="btn btn-secondary">@L["Expenses.Categories"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<AuthorizeView Policy="@Permissions.ExpensesCreate" Context="createAuth">
+    <section class="card mb-6">
+        <h2 class="mb-3 text-lg font-bold text-slate-900">@L["Expenses.New"]</h2>
+        <div class="grid gap-3 md:grid-cols-5 md:items-end">
+            <FormField Label="@L["Expenses.Field.Category"]" For="expense-category">
+                <select id="expense-category" class="input" @bind="_categoryId">
+                    <option value="0">@L["Common.Choose"]</option>
+                    @foreach (var category in _categories.Where(c => c.IsActive))
+                    {
+                        <option value="@category.Id">@category.Name</option>
+                    }
+                </select>
+            </FormField>
+            <FormField Label="@L["Expenses.Field.Amount"]" For="expense-amount">
+                <input id="expense-amount" type="number" step="any" min="0" class="input" @bind="_amount" />
+            </FormField>
+            <FormField Label="@L["Movements.Field.Date"]" For="expense-date">
+                <input id="expense-date" type="date" class="input" @bind="_date" />
+            </FormField>
+            <FormField Label="@L["Expenses.Field.Method"]" For="expense-method">
+                <select id="expense-method" class="input" @bind="_method">
+                    <option value="@ExpenseMethod.Cash">@L["ExpenseMethod.Cash"]</option>
+                    <option value="@ExpenseMethod.Other">@L["ExpenseMethod.Other"]</option>
+                </select>
+            </FormField>
+            <FormField Label="@L["Expenses.Field.Description"]" For="expense-description">
+                <input id="expense-description" class="input" @bind="_description" />
+            </FormField>
+        </div>
+        <div class="mt-3">
+            <button type="button" id="save-expense" class="btn btn-primary" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
+        </div>
+    </section>
+</AuthorizeView>
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Expenses.SearchPlaceholder"]" placeholder="@L["Expenses.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+    <select class="input" aria-label="@L["Expenses.Field.Category"]" @bind="_filterCategoryId" @bind:after="SearchAsync">
+        <option value="0">@L["Expenses.AllCategories"]</option>
+        @foreach (var category in _categories)
+        {
+            <option value="@category.Id">@category.Name</option>
+        }
+    </select>
+    <input type="date" class="input" aria-label="@L["Reports.From"]" @bind="_from" @bind:after="SearchAsync" />
+    <input type="date" class="input" aria-label="@L["Reports.To"]" @bind="_to" @bind:after="SearchAsync" />
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Expenses.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Movements.Field.Date"]</th>
+                    <th scope="col">@L["Expenses.Field.Category"]</th>
+                    <th scope="col">@L["Expenses.Field.Description"]</th>
+                    <th scope="col">@L["Expenses.Field.Method"]</th>
+                    <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                    <th scope="col">@L["Expenses.Field.Amount"]</th>
+                    <th scope="col">@L["Expenses.Field.Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var expense in _page.Page.Items)
+                {
+                    <tr @key="expense.Id">
+                        <td>@expense.ExpenseDate.ToString("yyyy-MM-dd")</td>
+                        <td>@expense.CategoryName</td>
+                        <td>@expense.Description</td>
+                        <td>@L[$"ExpenseMethod.{expense.Method}"]</td>
+                        <td>@expense.UserName</td>
+                        <td class="font-semibold"><Money Value="expense.Amount" /></td>
+                        <td>
+                            <span class="badge">@L[$"ExpenseStatus.{expense.Status}"]</span>
+                            @if (expense.Status == ExpenseStatus.Pending)
+                            {
+                                <AuthorizeView Policy="@Permissions.ExpensesApprove" Context="approveAuth">
+                                    <button type="button" class="link-action" data-approve="@expense.Id" @onclick="() => ReviewAsync(expense.Id, true)">@L["Common.Approve"]</button>
+                                    <button type="button" class="link-action !text-red-600" data-reject="@expense.Id" @onclick="() => ReviewAsync(expense.Id, false)">@L["Common.Reject"]</button>
+                                </AuthorizeView>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+            <tfoot>
+                <tr class="font-bold">
+                    <td colspan="5">@L["Expenses.Total"]</td>
+                    <td><Money Value="_page.TotalAmount" /></td>
+                    <td></td>
+                </tr>
+            </tfoot>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page.Page" PageSize="_page.Page.PageSize" TotalCount="_page.Page.TotalCount" TotalPages="_page.Page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

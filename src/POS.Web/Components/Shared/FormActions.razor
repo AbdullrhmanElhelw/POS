@@ -1,0 +1,14 @@
+<div class="form-actions">
+    <button type="submit" class="btn btn-primary min-w-28" disabled="@Saving">
+        @if (Saving)
+        {
+            <span class="h-4 w-4 animate-spin rounded-full border-2 border-white/40 border-t-white" aria-hidden="true"></span>
+        }
+        @(SaveText ?? L["Common.Save"])
+    </button>
+    @if (!string.IsNullOrEmpty(CancelHref))
+    {
+        <a href="@CancelHref" class="btn btn-secondary">@L["Common.Cancel"]</a>
+    }
+    @ChildContent
+</div>

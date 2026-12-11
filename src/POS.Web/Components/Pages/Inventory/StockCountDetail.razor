@@ -1,0 +1,80 @@
+@page "/inventory/counts/{Id:int}"
+@attribute [Authorize(Policy = Permissions.InventoryView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+@using POS.Domain.Inventory
+
+<PageTitle>@L["Counts.Title"]</PageTitle>
+
+@if (_detail is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    var count = _detail.Count;
+    var posted = count.Status == StockCountStatus.Posted;
+
+    <PageHeader Title="@count.Reference" Subtitle="@($"{count.WarehouseName} - {L[$"Counts.Status.{count.Status}"]}")">
+        <a href="inventory/counts" class="btn btn-secondary">@L["Common.Back"]</a>
+    </PageHeader>
+
+    <ErrorList Errors="_errors" />
+
+    <div class="mb-4 grid gap-4 sm:grid-cols-3">
+        <KpiCard Label="@L["Counts.Progress"]" Value="@($"{_detail.Lines.Count(l => l.CountedQuantity is not null)} / {_detail.Lines.Count}")" Icon="clipboard" />
+        <KpiCard Label="@L["Counts.Surplus"]" Value="@Surplus.ToString("N2")" Icon="arrows" Tone="emerald" />
+        <KpiCard Label="@L["Counts.Shortage"]" Value="@Shortage.ToString("N2")" Icon="alert" Tone="red" />
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Stock.Field.Product"]</th>
+                    <th scope="col">@L["Counts.System"]</th>
+                    <th scope="col">@L["Counts.Counted"]</th>
+                    <th scope="col">@L["Counts.Difference"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var line in _detail.Lines)
+                {
+                    var difference = Difference(line);
+                    <tr @key="line.ProductId">
+                        <td>@line.ProductName <span class="text-slate-400" dir="ltr">(@line.Sku)</span></td>
+                        <td>@line.SystemQuantity.ToString("N2")</td>
+                        <td>
+                            @if (posted)
+                            {
+                                @(line.CountedQuantity?.ToString("N2") ?? "-")
+                            }
+                            else
+                            {
+                                <input type="number" step="any" min="0" dir="ltr" class="input !w-32 count-input" data-product="@line.ProductId"
+                                       value="@Format(_counted.GetValueOrDefault(line.ProductId))"
+                                       @onchange="e => SetCounted(line.ProductId, e.Value?.ToString())" />
+                            }
+                        </td>
+                        <td class="@(difference is > 0 ? "font-semibold text-emerald-700" : difference is < 0 ? "font-semibold text-red-600" : "text-slate-400")">
+                            @(difference?.ToString("+0.##;-0.##;0") ?? "-")
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    @if (!posted)
+    {
+        <AuthorizeView Policy="@Permissions.InventoryAdjust" Context="auth">
+            <div class="form-actions mt-4">
+                <button type="button" id="save-count" class="btn btn-secondary" disabled="@_busy" @onclick="SaveAsync">@L["Counts.SaveDraft"]</button>
+                <button type="button" id="post-count" class="btn btn-primary" disabled="@_busy" @onclick="() => _confirmPost = true">@L["Counts.Post"]</button>
+            </div>
+        </AuthorizeView>
+    }
+
+    <ConfirmDialog Open="_confirmPost" Title="@L["Counts.PostTitle"]" Message="@L["Counts.PostMessage"]"
+                   ConfirmText="@L["Counts.Post"]" OnConfirm="PostAsync" OnCancel="() => _confirmPost = false" />
+}

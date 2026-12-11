@@ -1,0 +1,85 @@
+@attribute [Authorize(Policy = Permissions.InventoryView)]
+@page "/inventory/stock"
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Stock.Title"]</PageTitle>
+
+<PageHeader Title="@L["Stock.Title"]">
+    <AuthorizeView Policy="@Permissions.InventoryAdjust">
+        <a href="inventory/movements/new" class="btn btn-primary">@L["Movements.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+
+    <select class="input" @bind="_warehouseId" @bind:after="SearchAsync">
+        <option value="0">@L["Stock.Field.Warehouse"]: @L["Common.All"]</option>
+        @foreach (var warehouse in _warehouses)
+        {
+            <option value="@warehouse.Id">@warehouse.Name</option>
+        }
+    </select>
+
+    <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" @bind="_lowStockOnly" @bind:after="SearchAsync" />
+        @L["Stock.LowOnly"]
+    </label>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Stock.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <SortableHeader TField="StockBalanceSortField" Label="@L["Stock.Field.Product"]" Field="StockBalanceSortField.Product"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <th scope="col">@L["Products.Field.Sku"]</th>
+                    <SortableHeader TField="StockBalanceSortField" Label="@L["Stock.Field.Warehouse"]" Field="StockBalanceSortField.Warehouse"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <SortableHeader TField="StockBalanceSortField" Label="@L["Stock.Field.Quantity"]" Field="StockBalanceSortField.Quantity"
+                                    CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <th scope="col">@L["Products.Field.MinimumStock"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var balance in _page.Items)
+                {
+                    <tr @key="@($"{balance.ProductId}-{balance.WarehouseId}")">
+                        <td>@balance.ProductName</td>
+                        <td>@balance.Sku</td>
+                        <td>@balance.WarehouseName</td>
+                        <td>@balance.Quantity.ToString("N2") @balance.UnitSymbol</td>
+                        <td>@balance.MinimumStock.ToString("N2")</td>
+                        <td>
+                            @if (balance.IsLow)
+                            {
+                                <span class="badge badge-red">@L["Stock.Low"]</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-green">@L["Stock.Ok"]</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

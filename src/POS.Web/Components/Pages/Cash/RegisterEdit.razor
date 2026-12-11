@@ -1,0 +1,37 @@
+@page "/cash/registers/new"
+@page "/cash/registers/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.CashManage)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["Cash.Register.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="register" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.Register.Details"]" Description="@L["Form.Register.DetailsHint"]">
+            <div class="span-full">
+                <FormField Label="@L["Registers.Field.Name"]" For="name" Required="true">
+                    <InputText id="name" class="input" @bind-Value="_model.Name" />
+                    <FieldError For="() => _model.Name" />
+                </FormField>
+            </div>
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="cash/registers" />
+    </EditForm>
+}

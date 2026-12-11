@@ -1,0 +1,9 @@
+using POS.Application.Common.Messaging;
+using POS.Domain.Identity;
+
+namespace POS.Application.Modules.Backup;
+
+public sealed record CreateBackupCommand : ICommand, IRequirePermission
+{
+    public string Permission => Permissions.SettingsManage;
+}

@@ -1,0 +1,26 @@
+<div class="flex flex-wrap items-center justify-center gap-6">
+    <div class="relative h-40 w-40 shrink-0">
+        <svg viewBox="0 0 36 36" class="h-full w-full -rotate-90" role="img" aria-label="@AriaLabel">
+            <circle cx="18" cy="18" r="15.9155" fill="none" stroke="#f1f5f9" stroke-width="4"></circle>
+            @foreach (var arc in Arcs())
+            {
+                <circle cx="18" cy="18" r="15.9155" fill="none" stroke="@arc.Color" stroke-width="4"
+                        stroke-dasharray="@arc.Dash" stroke-dashoffset="@arc.Offset"></circle>
+            }
+        </svg>
+        <div class="absolute inset-0 flex flex-col items-center justify-center text-center" dir="ltr">
+            <span class="text-lg font-bold text-slate-900">@Total.ToString("N0")</span>
+            <span class="text-xs text-slate-500">@CenterLabel</span>
+        </div>
+    </div>
+    <ul class="space-y-2 text-sm">
+        @foreach (var slice in Slices)
+        {
+            <li class="flex items-center gap-2">
+                <span class="h-3 w-3 rounded-full" style="background-color:@slice.Color"></span>
+                <span class="text-slate-600">@slice.Label</span>
+                <span class="ms-auto ps-4 font-semibold text-slate-900" dir="ltr"><Money Value="slice.Value" /></span>
+            </li>
+        }
+    </ul>
+</div>

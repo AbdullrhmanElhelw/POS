@@ -1,0 +1,79 @@
+@page "/products/import"
+@attribute [Authorize(Policy = Permissions.ProductsCreate)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+@using POS.Application.Modules.Catalog.Products.Import
+
+<PageTitle>@L["Import.Title"]</PageTitle>
+
+<PageHeader Title="@L["Import.Title"]" Subtitle="@L["Import.Subtitle"]">
+    <a href="products/import-template.csv" rel="external" data-enhance-nav="false" class="btn btn-secondary">@L["Import.Template"]</a>
+    <a href="products" class="btn btn-secondary">@L["Common.Back"]</a>
+</PageHeader>
+
+<div class="form-shell mb-6">
+    <FormSection Title="@L["Import.File"]" Description="@L["Import.FileHint"]">
+        <InputFile id="import-file" class="input" accept=".csv,.xlsx" OnChange="PreviewAsync" disabled="@_busy" />
+    </FormSection>
+</div>
+
+<ErrorList Errors="_errors" />
+
+@if (_busy)
+{
+    <LoadingSkeleton />
+}
+else if (_result is not null)
+{
+    <div class="mb-4 flex flex-wrap items-center gap-3">
+        <span class="badge badge-green">@L["Import.Ready"]: @_result.ReadyCount</span>
+        <span class="badge badge-amber">@L["Import.Skipped"]: @_result.SkippedCount</span>
+        <span class="badge badge-red">@L["Import.Invalid"]: @_result.InvalidCount</span>
+        @if (!_result.Committed && _result.ReadyCount > 0)
+        {
+            <button type="button" id="import-commit" class="btn btn-primary" disabled="@_busy" @onclick="CommitAsync">@L["Import.Commit"] (@_result.ReadyCount)</button>
+        }
+        @if (_result.Committed)
+        {
+            <span class="font-semibold text-green-700">@L["Import.Done"]</span>
+            <a href="products" class="btn btn-secondary">@L["Products.Title"]</a>
+        }
+    </div>
+
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">@L["Products.Field.Name"]</th>
+                    <th scope="col">@L["Products.Field.Sku"]</th>
+                    <th scope="col">@L["Import.Status"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _result.Rows)
+                {
+                    <tr>
+                        <td>@row.RowNumber</td>
+                        <td>@row.Name</td>
+                        <td>@row.Sku</td>
+                        <td>
+                            @switch (row.Status)
+                            {
+                                case ProductImportStatus.Ready:
+                                    <span class="badge badge-green">@L[_result.Committed ? "Import.Created" : "Import.Ready"]</span>
+                                    break;
+                                case ProductImportStatus.Skipped:
+                                    <span class="badge badge-amber">@L["Import.Skipped"]</span>
+                                    break;
+                                default:
+                                    <span class="badge badge-red">@L[row.Error ?? "Import.Invalid"]</span>
+                                    break;
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

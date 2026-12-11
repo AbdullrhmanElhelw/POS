@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+
+@* Full-screen cashier shell with desktop navigation and independently scrolling product/cart panels. *@
+<div class="flex h-[100dvh] overflow-hidden">
+    <aside class="hidden h-full w-56 shrink-0 overflow-y-auto bg-brand-900 text-white xl:block">
+        <NavMenu />
+    </aside>
+    <div class="pos-shell min-w-0 flex-1">
+        @Body
+    </div>
+</div>
+
+<ToastHost @rendermode="InteractiveServer" />
+
+<div id="blazor-error-ui" data-nosnippet class="hidden fixed inset-x-0 bottom-0 z-50 bg-yellow-200 px-6 py-3 text-slate-900 shadow-lg">
+    @L["Layout.UnhandledError"]
+    <a href="." class="ms-2 font-semibold underline">@L["Layout.Reload"]</a>
+</div>

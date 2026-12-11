@@ -1,0 +1,87 @@
+@page "/users/new"
+@page "/users/{Id:guid}/edit"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Permissions.UsersManage)]
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["User.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="user" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.User.Account"]" Description="@L["Form.User.AccountHint"]">
+            <FormField Label="@L["Login.UserName"]" For="username" Required="true">
+                <InputText id="username" class="input" dir="ltr" disabled="@IsEdit" @bind-Value="_model.UserName" />
+                <FieldError For="() => _model.UserName" />
+            </FormField>
+            <FormField Label="@L["Users.Field.FullName"]" For="fullname" Required="true">
+                <InputText id="fullname" class="input" @bind-Value="_model.FullName" />
+                <FieldError For="() => _model.FullName" />
+            </FormField>
+            @if (!IsEdit)
+            {
+                <div class="span-full">
+                    <FormField Label="@L["Login.Password"]" For="password" Required="true" Hint="@L["Form.User.PasswordHint"]">
+                        <InputText id="password" type="password" class="input" autocomplete="new-password" @bind-Value="_model.Password" />
+                    </FormField>
+                </div>
+            }
+        </FormSection>
+
+        <FormSection Title="@L["Form.User.Access"]" Description="@L["Form.User.AccessHint"]">
+            <FormField Label="@L["Users.Field.Role"]" For="role" Required="true">
+                <InputSelect id="role" class="input" @bind-Value="_model.RoleName">
+                    <option value="">@L["Common.Choose"]</option>
+                    @foreach (var role in _roles)
+                    {
+                        <option value="@role.Name">@role.Name</option>
+                    }
+                </InputSelect>
+                <FieldError For="() => _model.RoleName" />
+            </FormField>
+            @if (IsEdit)
+            {
+                <label class="flex items-center gap-2 self-end rounded-lg border border-slate-200 p-3 text-sm">
+                    <InputCheckbox @bind-Value="_model.IsActive" />
+                    @L["Common.Active"]
+                </label>
+            }
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="users" />
+    </EditForm>
+
+    @if (IsEdit)
+    {
+        <EditForm Model="_model" OnValidSubmit="ResetPasswordAsync" FormName="reset-password" class="form-shell form-compact mt-6"><div class="panel p-5">
+            <h2 class="mb-3 text-lg font-semibold">@L["Users.ResetPassword"]</h2>
+            @if (_passwordResetDone)
+            {
+                <p class="mb-3 rounded-lg bg-emerald-50 p-3 text-sm text-emerald-800" role="status">@L["Users.PasswordResetDone"]</p>
+            }
+            <div class="flex items-end gap-3">
+                <div class="flex-1">
+                    <FormField Label="@L["Users.NewPassword"]" For="new-password">
+                        <InputText id="new-password" type="password" class="input" autocomplete="new-password" @bind-Value="_newPassword" />
+                    </FormField>
+                </div>
+                <button type="submit" class="btn btn-secondary">@L["Users.ResetPassword"]</button>
+            </div>
+        </div>
+        </EditForm>
+    }
+}

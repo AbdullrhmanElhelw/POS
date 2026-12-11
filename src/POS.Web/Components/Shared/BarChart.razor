@@ -1,0 +1,21 @@
+<div class="flex h-56 items-end gap-3" role="img" aria-label="@AriaLabel" dir="ltr">
+    @foreach (var point in Points)
+    {
+        <div class="group flex h-full min-w-0 flex-1 flex-col items-center justify-end gap-2" title="@point.Caption">
+            @if (HasNegativeValues)
+            {
+                <span class="text-xs font-semibold @(point.Value < 0 ? "text-red-700" : "text-slate-600")">@Format(point.Value)</span>
+                <div class="relative w-full flex-1">
+                    <div class="absolute inset-x-0 border-t border-slate-300" style="@ZeroStyle"></div>
+                    <div class="absolute start-1/2 w-full max-w-12 -translate-x-1/2 @(point.Value < 0 ? "rounded-b-lg bg-red-400" : "rounded-t-lg bg-[#9CC7DB]")" style="@SignedBarStyle(point)"></div>
+                </div>
+            }
+            else
+            {
+                <span class="text-xs font-semibold text-slate-600">@Format(point.Value)</span>
+                <div class="@BarClass(point)" style="@BarStyle(point)"></div>
+            }
+            <span class="text-xs text-slate-500">@point.Label</span>
+        </div>
+    }
+</div>

@@ -1,0 +1,10 @@
+<span class="@($"{Size} flex shrink-0 items-center justify-center overflow-hidden rounded-lg bg-slate-100 text-slate-300")">
+    @if (!string.IsNullOrEmpty(FileName))
+    {
+        <img src="@($"/media/products/{FileName}")" alt="@Alt" loading="lazy" class="h-full w-full object-cover" />
+    }
+    else
+    {
+        <Icon Name="cube" Class="h-5 w-5" />
+    }
+</span>

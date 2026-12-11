@@ -1,0 +1,19 @@
+<div class="pager-bar">
+    <span class="font-medium">@L["Common.Total", TotalCount]</span>
+
+    <div class="flex items-center gap-2">
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Page <= 1)" @onclick="() => GoToAsync(Page - 1)">@L["Common.Previous"]</button>
+        <span class="rounded-lg bg-brand-50 px-3 py-1 font-semibold text-brand-700">@L["Common.PageOf", Page, Math.Max(TotalPages, 1)]</span>
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Page >= TotalPages)" @onclick="() => GoToAsync(Page + 1)">@L["Common.Next"]</button>
+    </div>
+
+    <label class="flex items-center gap-2">
+        @L["Common.PageSize"]
+        <select class="input input-sm" value="@PageSize" @onchange="OnPageSizeChangedAsync">
+            @foreach (var size in PageSizes)
+            {
+                <option value="@size">@size</option>
+            }
+        </select>
+    </label>
+</div>

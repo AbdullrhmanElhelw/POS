@@ -1,0 +1,23 @@
+using POS.Application.Common.Messaging;
+using POS.Domain.Identity;
+
+namespace POS.Application.Modules.Settings.Commands.UpdateBusinessSettings;
+
+public sealed record UpdateBusinessSettingsCommand(
+    string BusinessName,
+    decimal TaxRatePercent,
+    string? ReceiptFooter,
+    string? CurrencySymbol = null,
+    string? InvoicePrefix = null,
+    decimal MaxDiscountPercent = 100m,
+    bool AllowNegativeStock = false,
+    string? Phone = null,
+    string? Address = null,
+    string? TaxNumber = null,
+    bool ThermalReceipt = true,
+    string? CurrencyCode = null,
+    bool CurrencySymbolBefore = false,
+    int CurrencyDecimals = 2) : ICommand, IRequirePermission
+{
+    public string Permission => Permissions.SettingsManage;
+}

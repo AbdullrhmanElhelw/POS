@@ -1,0 +1,11 @@
+<div class="kpi-card">
+    <div class="flex items-start justify-between gap-3">
+        <p class="kpi-label text-sm font-medium text-slate-500">@Label</p>
+        <span class="kpi-icon @IconClass"><Icon Name="@Icon" Class="h-5 w-5" /></span>
+    </div>
+    <p class="kpi-value mt-3 text-2xl font-bold tracking-tight text-slate-900" dir="ltr" style="text-align:start">@Value</p>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="mt-1 text-xs text-slate-500">@Hint</p>
+    }
+</div>

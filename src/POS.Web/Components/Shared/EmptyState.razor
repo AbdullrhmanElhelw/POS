@@ -1,0 +1,9 @@
+<div class="empty-state flex flex-col items-center gap-3">
+    <span class="flex h-14 w-14 items-center justify-center rounded-full bg-slate-100 text-slate-400"><Icon Name="@Icon" Class="h-7 w-7" /></span>
+    <p class="text-base font-semibold text-slate-700">@Title</p>
+    @if (!string.IsNullOrEmpty(Hint))
+    {
+        <p class="max-w-md text-sm text-slate-500">@Hint</p>
+    }
+    @ChildContent
+</div>

@@ -1,0 +1,85 @@
+@page "/roles"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Permissions.UsersManage)]
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Roles.Title"]</PageTitle>
+
+<PageHeader Title="@L["Roles.Title"]" Subtitle="@L["Roles.Subtitle"]">
+    <button type="button" id="new-role" class="btn btn-primary" @onclick="StartNew">@L["Roles.New"]</button>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+@if (_roles is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <div class="grid gap-6 lg:grid-cols-[16rem_1fr]">
+        <nav class="card h-fit p-3" aria-label="@L["Roles.Title"]">
+            @foreach (var role in _roles)
+            {
+                <button type="button" @key="role.Name" class="@RoleButtonClass(role.Name)" @onclick="() => Select(role.Name)">
+                    <span class="truncate">@role.Name</span>
+                    <span class="badge badge-gray">@_granted[role.Name].Count</span>
+                </button>
+            }
+        </nav>
+
+        <section class="card">
+            @if (_creating)
+            {
+                <FormField Label="@L["Roles.Name"]" For="role-name">
+                    <input id="role-name" class="input max-w-sm" maxlength="50" @bind="_newName" @bind:event="oninput" />
+                </FormField>
+            }
+            else
+            {
+                <h2 class="text-lg font-bold text-slate-900">@_selected</h2>
+            }
+
+            <div class="mt-5 grid gap-4 md:grid-cols-2">
+                @foreach (var group in _groups)
+                {
+                    <fieldset @key="group.Module" class="rounded-xl border border-slate-200 p-4">
+                        <legend class="px-2 text-sm font-bold text-brand-700">@L[$"PermGroup.{group.Module}"]</legend>
+                        <label class="mb-2 flex items-center gap-2 border-b border-slate-100 pb-2 text-sm font-semibold text-slate-600">
+                            <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" checked="@AllGranted(group)"
+                                   @onchange="e => ToggleGroup(group, (bool)e.Value!)" />
+                            @L["Roles.SelectAll"]
+                        </label>
+                        <ul class="flex flex-col gap-2 text-sm">
+                            @foreach (var permission in group.Permissions)
+                            {
+                                <li>
+                                    <label class="flex items-center gap-2">
+                                        <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" checked="@IsGranted(permission)"
+                                               @onchange="e => Toggle(permission, (bool)e.Value!)" />
+                                        @L[$"Perm.{permission}"]
+                                    </label>
+                                </li>
+                            }
+                        </ul>
+                    </fieldset>
+                }
+            </div>
+
+            <div class="mt-6 flex flex-wrap items-center gap-3">
+                <button type="button" id="save-role" class="btn btn-primary" disabled="@_busy" @onclick="SaveAsync">@L["Common.Save"]</button>
+                @if (_saved)
+                {
+                    <span class="text-sm font-medium text-emerald-700" role="status">@L["Roles.Saved"]</span>
+                }
+                @if (!_creating && !IsBuiltIn(_selected))
+                {
+                    <button type="button" id="delete-role" class="btn btn-secondary ms-auto text-red-700" @onclick="() => _confirmDelete = true">@L["Roles.Delete"]</button>
+                }
+            </div>
+        </section>
+    </div>
+
+    <ConfirmDialog Open="_confirmDelete" Title="@L["Roles.DeleteTitle"]" Message="@L["Roles.DeleteMessage"]"
+                   ConfirmText="@L["Roles.Delete"]" OnConfirm="DeleteAsync" OnCancel="() => _confirmDelete = false" />
+}

@@ -1,0 +1,11 @@
+<div class="flex flex-col gap-2">
+    <div class="search-field"><Icon Name="search" Class="search-icon" /><input type="search" id="@($"{Id}-search")" class="input search-input" aria-label="@L["Stock.Product.SearchPlaceholder"]" placeholder="@L["Stock.Product.SearchPlaceholder"]"
+           value="@_term" @oninput="SearchAsync" /></div>
+    <select id="@Id" class="input" value="@Value" @onchange="SelectAsync">
+        <option value="0">@L["Common.Choose"]</option>
+        @foreach (var product in Options)
+        {
+            <option value="@product.Id">@product.Name (@product.Sku)</option>
+        }
+    </select>
+</div>

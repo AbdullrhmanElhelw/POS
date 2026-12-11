@@ -1,0 +1,206 @@
+@page "/sales/{Id:int}"
+@using POS.Domain.Sales
+@using POS.Domain.Settings
+@attribute [Authorize(Policy = Permissions.SalesView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Sales.Invoice"]</PageTitle>
+
+<div class="print:hidden">
+    <PageHeader Title="@L["Sales.Invoice"]" Subtitle="@_sale?.Number">
+        <button type="button" id="print-invoice" class="btn btn-primary" @onclick="PrintAsync">@L["Sales.Print"]</button>
+        @if (_settings is { PrinterMode: not PrinterMode.Browser })
+        {
+            <button type="button" id="print-thermal" class="btn btn-secondary" disabled="@_printing" @onclick="PrintThermalAsync">@L["Sales.PrintThermal"]</button>
+        }
+        <AuthorizeView Policy="@Permissions.SalesCreate">
+            <a href="pos" class="btn btn-secondary">@L["Sales.NewSale"]</a>
+        </AuthorizeView>
+    </PageHeader>
+</div>
+
+@if (_notFound)
+{
+    <p>@L["Sales.NotFound"]</p>
+}
+else if (_sale is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    @if (_settings?.ThermalReceipt == true)
+    {
+        <style>@@page { size: 80mm auto; margin: 3mm; }</style>
+    }
+    <article class="card mx-auto max-w-3xl print:max-w-none print:border-0 print:shadow-none @(_settings?.ThermalReceipt == true ? "receipt-thermal" : "")">
+        <header class="mb-4 flex flex-wrap items-start justify-between gap-3 border-b border-slate-200 pb-4">
+            <div>
+                @if (!string.IsNullOrEmpty(_settings?.LogoFileName))
+                {
+                    <img src="@($"media/products/{_settings!.LogoFileName}")" alt="" class="mb-2 h-12 object-contain" />
+                }
+                <h2 class="text-xl font-bold text-slate-900">@(_settings?.BusinessName ?? L["App.Name"])</h2>
+                @if (!string.IsNullOrWhiteSpace(_settings?.Address)) { <p class="text-xs text-slate-500">@_settings!.Address</p> }
+                @if (!string.IsNullOrWhiteSpace(_settings?.Phone)) { <p class="text-xs text-slate-500" dir="ltr">@_settings!.Phone</p> }
+                @if (!string.IsNullOrWhiteSpace(_settings?.TaxNumber)) { <p class="text-xs text-slate-500">@L["Settings.TaxNumber"]: <span dir="ltr">@_settings!.TaxNumber</span></p> }
+                <p class="text-sm text-slate-500">@L["Sales.Invoice"] <span dir="ltr" class="font-semibold text-slate-800">@_sale.Number</span></p>
+                <SaleStatusBadge Status="_sale.Status" />
+            </div>
+            <dl class="text-sm text-slate-600">
+                <div class="flex gap-2"><dt>@L["Movements.Field.Date"]:</dt><dd>@_sale.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd></div>
+                <div class="flex gap-2"><dt>@L["Shifts.Field.Cashier"]:</dt><dd>@_sale.CashierName</dd></div>
+                <div class="flex gap-2"><dt>@L["Pos.Customer"]:</dt><dd>@(_sale.CustomerName ?? L["Pos.WalkIn"])</dd></div>
+                <div class="flex gap-2"><dt>@L["Stock.Field.Warehouse"]:</dt><dd>@_sale.WarehouseName</dd></div>
+            </dl>
+        </header>
+
+        <div class="table-wrap !shadow-none">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Purchases.Field.Ordered"]</th>
+                        <th scope="col">@L["Sales.UnitPrice"]</th>
+                        <th scope="col">@L["Sales.Discount"]</th>
+                        <th scope="col">@L["Purchases.Field.LineTotal"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var item in _sale.Items)
+                    {
+                        <tr @key="item.ProductId">
+                            <td>@item.ProductName <span class="text-xs text-slate-400" dir="ltr">@item.Sku</span></td>
+                            <td>@item.Quantity.ToString("0.####") @item.UnitSymbol</td>
+                            <td><Money Value="item.UnitPrice" /></td>
+                            <td><Money Value="item.Discount" /></td>
+                            <td class="font-medium"><Money Value="item.LineTotal" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <div class="mt-4 grid gap-6 sm:grid-cols-2">
+            <div>
+                <h3 class="mb-2 text-sm font-semibold text-slate-900">@L["Sales.Payments"]</h3>
+                <ul class="flex flex-col gap-1 text-sm">
+                    @foreach (var payment in _sale.Payments)
+                    {
+                        <li class="flex justify-between"><span>@L[$"PaymentMethod.{payment.Method}"]</span><span><Money Value="payment.Amount" /></span></li>
+                    }
+                    @if (_sale.ChangeGiven > 0)
+                    {
+                        <li class="flex justify-between text-slate-500"><span>@L["Pos.Change"]</span><span><Money Value="_sale.ChangeGiven" /></span></li>
+                    }
+                </ul>
+            </div>
+            <dl class="flex flex-col gap-1 text-sm">
+                <div class="flex justify-between"><dt class="text-slate-500">@L["Sales.Subtotal"]</dt><dd><Money Value="_sale.Subtotal" /></dd></div>
+                @if (_sale.LineDiscounts + _sale.InvoiceDiscount > 0)
+                {
+                    <div class="flex justify-between"><dt class="text-slate-500">@L["Sales.Discounts"]</dt><dd>-<Money Value="_sale.LineDiscounts + _sale.InvoiceDiscount" /></dd></div>
+                }
+                @if (_sale.TaxAmount > 0)
+                {
+                    <div class="flex justify-between"><dt class="text-slate-500">@L["Sales.Tax"] (@_sale.TaxRate.ToString("0.##")%)</dt><dd><Money Value="_sale.TaxAmount" /></dd></div>
+                }
+                <div class="flex items-baseline justify-between border-t border-slate-200 pt-2">
+                    <dt class="font-semibold text-slate-900">@L["Sales.Total"]</dt>
+                    <dd class="text-2xl font-extrabold text-slate-900"><Money Value="_sale.Total" /> <span class="text-sm font-semibold text-slate-400">@_settings?.CurrencySymbol</span></dd>
+                </div>
+            </dl>
+        </div>
+
+        @if (_sale.Returns.Count > 0)
+        {
+            <section class="mt-6 border-t border-slate-200 pt-4">
+                <h3 class="mb-2 text-sm font-semibold text-slate-900">@L["Sales.Returns"]</h3>
+                <ul class="flex flex-col gap-2 text-sm">
+                    @foreach (var saleReturn in _sale.Returns)
+                    {
+                        <li class="rounded-lg bg-slate-50 p-3" @key="saleReturn.Id">
+                            <div class="flex flex-wrap justify-between gap-2">
+                                <span dir="ltr" class="font-semibold">@saleReturn.Number</span>
+                                <span>@saleReturn.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm") - @saleReturn.UserName</span>
+                                <span class="font-semibold text-red-700">-<Money Value="saleReturn.Total" /></span>
+                            </div>
+                            <p class="text-slate-600">@string.Join("، ", saleReturn.Items.Select(i => $"{i.ProductName} x {i.Quantity:0.####}"))</p>
+                            @if (!string.IsNullOrWhiteSpace(saleReturn.Reason))
+                            {
+                                <p class="text-slate-500">@saleReturn.Reason</p>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
+
+        <p class="mt-6 text-center text-sm text-slate-500">@(string.IsNullOrWhiteSpace(_settings?.ReceiptFooter) ? L["Sales.ThankYou"] : _settings!.ReceiptFooter)</p>
+    </article>
+
+    @if (_sale.Status == SaleStatus.Cancelled)
+    {
+        <section class="card mx-auto mt-6 max-w-3xl border-red-200 bg-red-50/60 print:hidden" id="void-banner">
+            <p class="font-bold text-red-800">@L["Sales.Void.Banner"]</p>
+        </section>
+    }
+    else if (_sale.Returns.Count == 0)
+    {
+        <AuthorizeView Policy="@Permissions.SalesCancel" Context="voidAuth">
+            <section class="card mx-auto mt-6 max-w-3xl print:hidden">
+                <h2 class="mb-1 text-lg font-bold text-slate-900">@L["Sales.Void.Title"]</h2>
+                <p class="mb-3 text-sm text-slate-500">@L["Sales.Void.Hint"]</p>
+                <ErrorList Errors="_voidErrors" />
+                <div class="flex flex-wrap items-end gap-3">
+                    <div class="min-w-64 flex-1">
+                        <FormField Label="@L["Sales.Void.Reason"]" For="void-reason">
+                            <input id="void-reason" class="input" @bind="_voidReason" />
+                        </FormField>
+                    </div>
+                    <button type="button" id="void-sale" class="btn btn-danger" disabled="@_voiding" @onclick="() => _confirmVoid = true">@L["Sales.Void.Action"]</button>
+                </div>
+            </section>
+        </AuthorizeView>
+        <ConfirmDialog Open="_confirmVoid" Danger="true" Title="@L["Sales.Void.Title"]" Message="@L["Sales.Void.Confirm"]"
+                       OnConfirm="VoidAsync" OnCancel="() => _confirmVoid = false" />
+    }
+
+    @if (_sale.Status != SaleStatus.Cancelled && _sale.Items.Any(i => i.RemainingQuantity > 0))
+    {
+        <AuthorizeView Policy="@Permissions.SalesReturn" Context="returnAuth">
+            <section class="card mx-auto mt-6 max-w-3xl print:hidden">
+                <h2 class="mb-3 text-lg font-bold text-slate-900">@L["Sales.NewReturn"]</h2>
+                <ErrorList Errors="_returnErrors" />
+                <div class="flex flex-col gap-3">
+                    @foreach (var line in _returnLines)
+                    {
+                        <div class="grid items-center gap-3 sm:grid-cols-4" @key="line.ProductId">
+                            <span class="font-medium sm:col-span-2">@line.ProductName <span class="text-xs text-slate-400">(@L["Sales.Returnable"]: @line.Remaining.ToString("0.####"))</span></span>
+                            <input type="number" class="input" step="any" min="0" max="@line.Remaining" aria-label="@L["Stock.Field.Quantity"]" @bind="line.Quantity" />
+                            <label class="flex items-center gap-2 text-sm"><input type="checkbox" @bind="line.Restock" /> @L["Sales.Restock"]</label>
+                        </div>
+                    }
+                    <div class="grid gap-3 sm:grid-cols-2">
+                        <FormField Label="@L["Sales.RefundMethod"]" For="refund-method">
+                            <select id="refund-method" class="input" @bind="_refundMethod">
+                                <option value="@RefundMethod.Cash">@L["Sales.Refund.Cash"]</option>
+                                @if (_sale.CustomerId is not null)
+                                {
+                                    <option value="@RefundMethod.Account">@L["Sales.Refund.Account"]</option>
+                                }
+                            </select>
+                        </FormField>
+                        <FormField Label="@L["PurchaseReturn.Reason"]" For="return-reason">
+                            <input id="return-reason" class="input" @bind="_returnReason" />
+                        </FormField>
+                    </div>
+                    <div>
+                        <button type="button" id="submit-return" class="btn btn-primary" disabled="@_returning" @onclick="ReturnAsync">@L["Sales.ConfirmReturn"]</button>
+                    </div>
+                </div>
+            </section>
+        </AuthorizeView>
+    }
+}

@@ -1,0 +1,11 @@
+@implements IDisposable
+
+<div class="print:hidden pointer-events-none fixed bottom-4 end-4 z-50 flex w-80 max-w-[calc(100vw-2rem)] flex-col gap-2" aria-live="polite">
+    @foreach (var toast in Toasts.Messages)
+    {
+        <div @key="toast.Id" class="@ToastClass(toast.Kind)" role="status">
+            <span class="flex-1 text-sm font-medium">@toast.Text</span>
+            <button type="button" class="text-lg leading-none opacity-60 hover:opacity-100" aria-label="@L["Common.Close"]" @onclick="() => Toasts.Dismiss(toast.Id)">&times;</button>
+        </div>
+    }
+</div>

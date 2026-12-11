@@ -1,0 +1,103 @@
+@using POS.Application.Modules.Catalog.Lookups.Management
+@page "/catalog/lookups"
+@attribute [Authorize(Policy = Permissions.ProductsView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Lookups.Title"]</PageTitle>
+
+<PageHeader Title="@L["Lookups.Title"]" Subtitle="@L["Lookups.Subtitle"]" />
+
+<div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
+    @foreach (var kind in Kinds)
+    {
+        <button type="button" role="tab" aria-selected="@(kind == _kind)" @key="kind"
+                class="@TabClass(kind)" @onclick="() => SelectKindAsync(kind)">@L[$"Lookups.Kind.{kind}"]</button>
+    }
+</div>
+
+<ErrorList Errors="_errors" />
+
+<AuthorizeView Policy="@Permissions.ProductsUpdate" Context="auth">
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="lookup" class="filter-bar mb-5">
+        <DataAnnotationsValidator />
+        <span class="text-sm font-bold text-slate-700">@(_model.Id is null ? L["Lookups.Add"] : L["Lookups.Edit"])</span>
+        <div class="input-grow">
+            <InputText id="lookup-name" class="input" placeholder="@L["Lookups.Field.Name"]" @bind-Value="_model.Name" />
+            <FieldError For="() => _model.Name" />
+        </div>
+        @if (_kind == LookupKind.Category)
+        {
+            <select class="input sm:!w-56" @bind="_model.ParentId" aria-label="@L["Lookups.Field.Parent"]">
+                <option value="">@L["Lookups.NoParent"]</option>
+                @foreach (var parent in _rows?.Where(r => r.ParentId is null && r.Id != _model.Id) ?? [])
+                {
+                    <option value="@parent.Id">@parent.Name</option>
+                }
+            </select>
+        }
+        @if (_kind == LookupKind.Unit)
+        {
+            <div class="w-40">
+                <InputText id="lookup-symbol" class="input" placeholder="@L["Lookups.Field.Symbol"]" @bind-Value="_model.Symbol" />
+                <FieldError For="() => _model.Symbol" />
+            </div>
+        }
+        <button type="submit" class="btn btn-primary" disabled="@_saving">@L["Common.Save"]</button>
+        @if (_model.Id is not null)
+        {
+            <button type="button" class="btn btn-secondary" @onclick="CancelEdit">@L["Common.Cancel"]</button>
+        }
+    </EditForm>
+</AuthorizeView>
+
+@if (_rows is null)
+{
+    <LoadingSkeleton />
+}
+else if (_rows.Count == 0)
+{
+    <EmptyState Title="@L["Lookups.Empty"]" Hint="@L["Lookups.EmptyHint"]" Icon="archive" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Lookups.Field.Name"]</th>
+                    @if (_kind == LookupKind.Unit)
+                    {
+                        <th scope="col">@L["Lookups.Field.Symbol"]</th>
+                    }
+                    <th scope="col">@L["Lookups.Field.Products"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var row in _rows)
+                {
+                    <tr @key="row.Id">
+                        <td class="font-medium">@if (row.ParentName is not null){<span class="text-slate-400">@row.ParentName ›</span>} @row.Name</td>
+                        @if (_kind == LookupKind.Unit)
+                        {
+                            <td>@row.Symbol</td>
+                        }
+                        <td>@row.ProductCount</td>
+                        <td><div class="flex items-center gap-1">
+                            <AuthorizeView Policy="@Permissions.ProductsUpdate">
+                                <button type="button" class="icon-btn" title="@L["Common.Edit"]" aria-label="@L["Common.Edit"]" @onclick="() => StartEdit(row)"><Icon Name="pencil" Class="h-4 w-4" /></button>
+                                <button type="button" class="icon-btn hover:!bg-red-50 hover:!text-red-600" title="@L["Common.Delete"]" aria-label="@L["Common.Delete"]" @onclick="() => AskDelete(row)"><Icon Name="trash" Class="h-4 w-4" /></button>
+                            </AuthorizeView>
+                        </div></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
+               Title="@L["Lookups.DeleteTitle"]" Message="@L["Lookups.DeleteMessage"]"
+               ConfirmText="@L["Common.Delete"]"
+               OnConfirm="ConfirmDeleteAsync" OnCancel="CancelDelete" />

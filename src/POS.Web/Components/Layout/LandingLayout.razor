@@ -1,0 +1,37 @@
+@inherits LayoutComponentBase
+
+<div class="flex min-h-screen flex-col bg-white">
+    <header class="landing-nav">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-4 px-5 py-4 sm:px-8">
+            <a href="/" class="shrink-0"><BrandMark /></a>
+            <nav class="order-3 flex w-full items-center justify-center gap-6 border-t border-slate-100 pt-3 text-sm font-semibold text-brand-900 md:order-none md:w-auto md:border-0 md:pt-0" aria-label="@L["Nav.Menu"]">
+                <a href="/#features" class="transition hover:text-brand-700">@L["Landing.Nav.Features"]</a>
+                <a href="/#how-it-works" class="transition hover:text-brand-700">@L["Landing.Nav.HowItWorks"]</a>
+            </nav>
+            <div class="flex items-center gap-3">
+                <div class="hidden sm:block"><LanguageSwitcher /></div>
+                <AuthorizeView>
+                    <Authorized>
+                        <a href="dashboard" class="btn btn-primary">@L["Landing.Cta.Dashboard"]</a>
+                    </Authorized>
+                    <NotAuthorized>
+                        <a href="login" class="btn btn-secondary">@L["Landing.Cta.Login"]</a>
+                        <a href="login" class="btn btn-primary hidden lg:inline-flex">@L["Landing.Cta.Start"]</a>
+                    </NotAuthorized>
+                </AuthorizeView>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1">
+        @Body
+    </main>
+
+    <footer class="border-t border-slate-200 bg-white">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-5 px-5 py-7 sm:px-8">
+            <a href="/" class="shrink-0"><BrandMark Compact="true" /></a>
+            <span class="text-xs text-slate-500">© @DateTime.Now.Year @L["Brand.Name"] · @L["Brand.Tagline"]</span>
+            <LanguageSwitcher />
+        </div>
+    </footer>
+</div>

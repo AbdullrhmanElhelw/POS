@@ -1,0 +1,52 @@
+@page "/setup"
+@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Setup.Title"]</PageTitle>
+
+<PageHeader Title="@L["Setup.Title"]" Subtitle="@L["Setup.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<div class="form-shell">
+    <FormSection Title="@L["Setup.Step1"]" Description="@L["Setup.Step1Hint"]">
+        <div class="span-full">
+            <FormField Label="@L["Settings.BusinessName"]" For="setup-name" Required="true">
+                <input id="setup-name" class="input" @bind="_name" />
+            </FormField>
+        </div>
+        <FormField Label="@L["Settings.Currency"]" For="setup-currency">
+            <input id="setup-currency" class="input" @bind="_currency" />
+        </FormField>
+        <FormField Label="@L["Settings.Phone"]" For="setup-phone">
+            <input id="setup-phone" class="input" dir="ltr" @bind="_phone" />
+        </FormField>
+        <div class="span-full flex flex-wrap items-center gap-3">
+            <button type="button" id="setup-save-business" class="btn btn-primary" disabled="@_busy" @onclick="SaveBusinessAsync">@(_businessDone ? L["Setup.Saved"] : L["Common.Save"])</button>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Setup.Step2"]" Description="@L["Setup.Step2Hint"]">
+        <FormField Label="@L["Profile.Password.Current"]" For="setup-current">
+            <input id="setup-current" type="password" class="input" autocomplete="current-password" @bind="_current" />
+        </FormField>
+        <div></div>
+        <FormField Label="@L["Profile.Password.New"]" For="setup-new" Hint="@L["Profile.Password.Hint"]">
+            <input id="setup-new" type="password" class="input" autocomplete="new-password" @bind="_new" />
+        </FormField>
+        <FormField Label="@L["Profile.Password.Confirm"]" For="setup-confirm">
+            <input id="setup-confirm" type="password" class="input" autocomplete="new-password" @bind="_confirm" />
+        </FormField>
+        <div class="span-full flex flex-wrap items-center gap-3">
+            <button type="button" id="setup-save-password" class="btn btn-primary" disabled="@_busy" @onclick="ChangePasswordAsync">@(_passwordDone ? L["Setup.Saved"] : L["Profile.Password.Save"])</button>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Setup.Step3"]" Description="@L["Setup.Step3Hint"]">
+        <div class="span-full flex flex-wrap items-center gap-3">
+            <button type="button" id="setup-sample" class="btn btn-secondary" disabled="@(_busy || _sampleDone)" @onclick="LoadSampleAsync">@(_sampleDone ? L["Setup.Saved"] : L["Setup.LoadSample"])</button>
+            <a href="dashboard" id="setup-finish" class="btn btn-primary">@L["Setup.Finish"]</a>
+        </div>
+    </FormSection>
+</div>

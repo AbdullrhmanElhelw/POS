@@ -1,0 +1,88 @@
+@page "/products/labels"
+@attribute [Authorize(Policy = Permissions.ProductsView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+@using POS.Web.Barcodes
+
+<PageTitle>@L["Labels.Title"]</PageTitle>
+
+<div class="print:hidden">
+    <PageHeader Title="@L["Labels.Title"]" Subtitle="@L["Labels.Subtitle"]">
+        <button type="button" id="print-labels" class="btn btn-primary" disabled="@(_selected.Count == 0)" onclick="window.print()">@L["Labels.Print"]</button>
+    </PageHeader>
+
+    <div class="form-shell mb-6">
+        <FormSection Title="@L["Labels.Choose"]" Description="@L["Labels.ChooseHint"]">
+            <FormField Label="@L["Common.Search"]" For="label-search">
+                <input id="label-search" type="search" class="input" aria-label="@L["Pos.SearchPlaceholder"]" placeholder="@L["Pos.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="SearchAsync" />
+            </FormField>
+            <FormField Label="@L["Labels.Size"]" For="label-size">
+                <select id="label-size" class="input" @bind="_size">
+                    <option value="label-sm">@L["Labels.Size.Small"]</option>
+                    <option value="label-md">@L["Labels.Size.Medium"]</option>
+                </select>
+            </FormField>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" @bind="_showPrice" /> @L["Labels.ShowPrice"]</label>
+        </FormSection>
+    </div>
+
+    @if (_results is null)
+    {
+        <LoadingSkeleton />
+    }
+    else if (_results.Count == 0)
+    {
+        <EmptyState Title="@L["Products.Empty"]" />
+    }
+    else
+    {
+        <div class="table-wrap mb-6">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Products.Field.Barcode"]</th>
+                        <th scope="col">@L["Products.Field.SellingPrice"]</th>
+                        <th scope="col">@L["Labels.Copies"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var product in _results)
+                    {
+                        <tr @key="product.Id">
+                            <td>@product.Name <span class="text-slate-400" dir="ltr">(@product.Sku)</span></td>
+                            <td dir="ltr">@(product.Barcode ?? product.Sku)</td>
+                            <td><Money Value="product.SellingPrice" /></td>
+                            <td>
+                                <input type="number" min="0" max="500" class="input !w-24" dir="ltr" aria-label="@L["Labels.Copies"]"
+                                       value="@_selected.GetValueOrDefault(product.Id).Copies"
+                                       @onchange="e => SetCopies(product, e.Value?.ToString())" />
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</div>
+
+@if (_selected.Count > 0)
+{
+    <div class="@($"label-sheet {_size}")">
+        @foreach (var item in _selected.Values)
+        {
+            @for (var i = 0; i < item.Copies; i++)
+            {
+                <div class="label-card">
+                    <span class="label-name">@item.Product.Name</span>
+                    @((MarkupString)Code128.ToSvg(item.Product.Barcode ?? item.Product.Sku, 40))
+                    <span class="label-code" dir="ltr">@(item.Product.Barcode ?? item.Product.Sku)</span>
+                    @if (_showPrice)
+                    {
+                        <span class="label-price"><Money Value="item.Product.SellingPrice" /></span>
+                    }
+                </div>
+            }
+        }
+    </div>
+}

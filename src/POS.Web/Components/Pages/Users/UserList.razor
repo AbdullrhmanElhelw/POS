@@ -1,0 +1,60 @@
+@page "/users"
+@rendermode InteractiveServer
+@attribute [Authorize(Policy = Permissions.UsersManage)]
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Users.Title"]</PageTitle>
+
+<PageHeader Title="@L["Users.Title"]">
+    <a href="users/new" class="btn btn-primary">@L["Users.New"]</a>
+</PageHeader>
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Users.SearchPlaceholder"]" placeholder="@L["Users.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+    <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" @bind="_includeInactive" @bind:after="SearchAsync" />
+        @L["Products.ShowInactive"]
+    </label>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Users.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Login.UserName"]</th>
+                    <th scope="col">@L["Users.Field.FullName"]</th>
+                    <th scope="col">@L["Users.Field.Role"]</th>
+                    <th scope="col">@L["Users.LastLogin"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var user in _page.Items)
+                {
+                    <tr @key="user.Id" class="@(user.IsActive ? "" : "text-slate-400")">
+                        <td>@user.UserName</td>
+                        <td>@user.FullName</td>
+                        <td>@user.RoleName</td>
+                        <td class="text-sm text-slate-500">@(user.LastLoginAtUtc is { } last ? last.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : L["Users.NeverLoggedIn"])</td>
+                        <td><StatusBadge Active="@user.IsActive" /></td>
+                        <td><a href="@($"users/{user.Id}/edit")" class="link-action">@L["Common.Edit"]</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

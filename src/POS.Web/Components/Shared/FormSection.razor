@@ -1,0 +1,10 @@
+<section class="form-section">
+    <header class="form-section-head">
+        <h2 class="text-base font-semibold text-slate-900">@Title</h2>
+        @if (!string.IsNullOrEmpty(Description))
+        {
+            <p class="mt-1 text-sm text-slate-500">@Description</p>
+        }
+    </header>
+    <div class="form-section-body">@ChildContent</div>
+</section>

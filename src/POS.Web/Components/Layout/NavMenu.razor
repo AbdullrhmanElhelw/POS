@@ -1,0 +1,82 @@
+<div class="flex flex-col items-start gap-3 px-5 py-5">
+    <BrandMark Dark="true" Compact="true" />
+    @if (!string.IsNullOrEmpty(_name))
+    {
+        <span class="sidebar-store-name flex max-w-full items-center gap-2 text-xs text-slate-300">
+            @if (!string.IsNullOrEmpty(_logo))
+            {
+                <img src="@($"media/products/{_logo}")" alt="" class="h-6 w-6 rounded bg-white object-contain" />
+            }
+            <span class="truncate">@_name</span>
+        </span>
+    }
+</div>
+
+<nav class="flex flex-col gap-1 px-3 pb-6" data-nav>
+    <NavItem Href="dashboard" Icon="home" Text="@L["Nav.Home"]" />
+    <AuthorizeView Policy="@Permissions.SalesView">
+        <AuthorizeView Policy="@Permissions.ProductsView" Context="advisorProductsAuth">
+            <NavItem Href="advisor" Icon="chart" Text="@L["Advisor.Title"]" />
+        </AuthorizeView>
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.ProductsView">
+        <p class="nav-section">@L["Nav.Section.Catalog"]</p>
+        <NavItem Href="products" Icon="cube" Text="@L["Nav.Products"]" />
+        <NavItem Href="catalog/lookups" Icon="archive" Text="@L["Nav.Lookups"]" />
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.InventoryView">
+        <p class="nav-section">@L["Nav.Section.Inventory"]</p>
+        <NavItem Href="inventory/stock" Icon="archive" Text="@L["Nav.Stock"]" />
+        <NavItem Href="inventory/movements" Icon="arrows" Text="@L["Nav.Movements"]" />
+        <NavItem Href="inventory/counts" Icon="clipboard" Text="@L["Nav.Counts"]" />
+        <NavItem Href="inventory/warehouses" Icon="building" Text="@L["Nav.Warehouses"]" />
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.PurchasesView">
+        <p class="nav-section">@L["Nav.Section.Purchasing"]</p>
+        <NavItem Href="purchases" Icon="clipboard" Text="@L["Nav.Purchases"]" Exclude="purchases/return" />
+        <NavItem Href="suppliers" Icon="truck" Text="@L["Nav.Suppliers"]" />
+        <AuthorizeView Policy="@Permissions.PurchasesReturn" Context="returnAuth">
+            <NavItem Href="purchases/return" Icon="clipboard" Text="@L["Nav.PurchaseReturn"]" />
+        </AuthorizeView>
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.SalesCreate">
+        <p class="nav-section">@L["Nav.Section.Sales"]</p>
+        <NavItem Href="pos" Icon="cart" Text="@L["Nav.Pos"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.SalesView">
+        <NavItem Href="sales" Icon="receipt" Text="@L["Nav.Sales"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.ExpensesView">
+        <p class="nav-section">@L["Nav.Section.Finance"]</p>
+        <NavItem Href="expenses" Icon="wallet" Text="@L["Nav.Expenses"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.AuditView">
+        <NavItem Href="audit" Icon="clipboard" Text="@L["Nav.Audit"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.SettingsManage">
+        <NavItem Href="settings" Icon="cog" Text="@L["Nav.Settings"]" />
+        <NavItem Href="admin/backup" Icon="shield" Text="@L["Nav.Backup"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.ReportsView">
+        <NavItem Href="reports" Icon="chart" Text="@L["Nav.Reports"]" />
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.CustomersView">
+        <NavItem Href="customers" Icon="users" Text="@L["Nav.Customers"]" />
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.CashView">
+        <p class="nav-section">@L["Nav.Section.Cash"]</p>
+        <NavItem Href="cash/shifts" Icon="clipboard" Text="@L["Nav.Shifts"]" />
+        <NavItem Href="cash/registers" Icon="building" Text="@L["Nav.Registers"]" />
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.UsersManage">
+        <p class="nav-section">@L["Nav.Section.Admin"]</p>
+        <NavItem Href="users" Icon="users" Text="@L["Nav.Users"]" />
+        <NavItem Href="roles" Icon="shield" Text="@L["Nav.Roles"]" />
+    </AuthorizeView>
+</nav>

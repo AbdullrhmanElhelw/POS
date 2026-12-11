@@ -1,0 +1,27 @@
+namespace POS.Application.Modules.Settings;
+
+public sealed record BusinessSettingsDto(
+    string BusinessName,
+    decimal TaxRatePercent,
+    string? ReceiptFooter,
+    string CurrencySymbol = "ج.م",
+    string InvoicePrefix = "INV",
+    decimal MaxDiscountPercent = 100m,
+    bool AllowNegativeStock = false,
+    string? Phone = null,
+    string? Address = null,
+    string? TaxNumber = null,
+    bool ThermalReceipt = true,
+    string? LogoFileName = null,
+    bool BackupAutomatic = true,
+    int BackupHour = 2,
+    bool ExpensesNeedApproval = false,
+    POS.Domain.Settings.PrinterMode PrinterMode = POS.Domain.Settings.PrinterMode.Browser,
+    string? PrinterTarget = null,
+    int PrinterPaperMm = 80,
+    bool PrintAfterSale = false,
+    bool KickDrawer = false,
+    bool PrinterRaster = true,
+    string CurrencyCode = "EGP",
+    bool CurrencySymbolBefore = false,
+    int CurrencyDecimals = 2);

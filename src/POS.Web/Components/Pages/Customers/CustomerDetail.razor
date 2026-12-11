@@ -1,0 +1,94 @@
+@page "/customers/{Id:int}"
+@attribute [Authorize(Policy = Permissions.CustomersView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@(_customer?.Name ?? L["Customers.Title"])</PageTitle>
+
+<PageHeader Title="@(_customer?.Name ?? L["Customers.Title"])" Subtitle="@_customer?.Group">
+    @if (_customer is { Balance: > 0 })
+    {
+        <AuthorizeView Policy="@Permissions.CustomersCollect">
+            <a href="@($"customers/{Id}/pay")" class="btn btn-primary">@L["Customers.Collect"]</a>
+        </AuthorizeView>
+    }
+</PageHeader>
+
+@if (_notFound)
+{
+    <p>@L["Customer.NotFound"]</p>
+}
+else if (_customer is null || _ledger is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <div class="mb-6 grid gap-4 sm:grid-cols-3">
+        <div class="stat-card">
+            <div>
+                <p class="text-sm text-slate-500">@L["Customers.Field.Balance"]</p>
+                <p class="text-2xl font-bold @(_customer.Balance > 0 ? "text-red-700" : "text-slate-900")"><Money Value="_customer.Balance" /></p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div>
+                <p class="text-sm text-slate-500">@L["Customers.Field.CreditLimit"]</p>
+                <p class="text-2xl font-bold text-slate-900"><Money Value="_customer.CreditLimit" /></p>
+            </div>
+        </div>
+        <div class="stat-card">
+            <div>
+                <p class="text-sm text-slate-500">@L["Customers.Field.Phone"]</p>
+                <p class="text-lg font-semibold text-slate-900" dir="ltr">@(_customer.Phone ?? "-")</p>
+                <p class="text-sm text-slate-500">@_customer.Email</p>
+            </div>
+        </div>
+    </div>
+
+    @if (!string.IsNullOrWhiteSpace(_customer.Notes))
+    {
+        <div class="card mb-6">
+            <p class="text-sm text-slate-500">@L["Customers.Field.Notes"]</p>
+            <p class="whitespace-pre-line">@_customer.Notes</p>
+        </div>
+    }
+
+    <h2 class="mb-3 text-lg font-semibold text-slate-900">@L["Customers.Statement"]</h2>
+
+    @if (_ledger.Items.Count == 0)
+    {
+        <EmptyState Title="@L["Customers.Ledger.Empty"]" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Movements.Field.Date"]</th>
+                        <th scope="col">@L["Movements.Field.Type"]</th>
+                        <th scope="col">@L["Movements.Field.Reference"]</th>
+                        <th scope="col">@L["Customers.Ledger.Amount"]</th>
+                        <th scope="col">@L["Movements.Field.Note"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var entry in _ledger.Items)
+                    {
+                        <tr @key="entry.Id">
+                            <td>@entry.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td>@L[$"LedgerType.{entry.Type}"]</td>
+                            <td>@entry.Reference</td>
+                            <td class="@(entry.Amount < 0 ? "text-emerald-700" : "text-red-700") font-medium" dir="ltr">@entry.Amount.ToString("+#,0.00;-#,0.00")</td>
+                            <td>@entry.Note</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+
+        <Pager Page="_ledger.Page" PageSize="_ledger.PageSize" TotalCount="_ledger.TotalCount" TotalPages="_ledger.TotalPages"
+               OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+    }
+}

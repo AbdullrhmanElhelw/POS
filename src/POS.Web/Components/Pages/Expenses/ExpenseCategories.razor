@@ -1,0 +1,63 @@
+@page "/expenses/categories"
+@attribute [Authorize(Policy = Permissions.ExpensesManageCategories)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Expenses.Categories"]</PageTitle>
+
+<PageHeader Title="@L["Expenses.Categories"]" Subtitle="@L["Expenses.Category.Subtitle"]">
+    <a href="expenses" class="btn btn-secondary">@L["Expenses.Title"]</a>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SaveAsync" @onsubmit:preventDefault>
+    <span class="text-sm font-bold text-slate-700">@(_editId is null ? L["Expenses.Category.Add"] : L["Expenses.Category.Edit"])</span>
+    <input id="category-name" class="input input-grow" placeholder="@L["Expenses.Category.Name"]" aria-label="@L["Expenses.Category.Name"]" @bind="_name" @bind:event="oninput" />
+    <button type="submit" id="add-category" class="btn btn-primary">@L["Common.Save"]</button>
+    @if (_editId is not null)
+    {
+        <button type="button" class="btn btn-secondary" @onclick="CancelEdit">@L["Common.Cancel"]</button>
+    }
+</form>
+
+@if (_categories.Count == 0)
+{
+    <EmptyState Title="@L["Expenses.Category.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Expenses.Category.Name"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col" class="w-40">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var category in _categories)
+                {
+                    <tr @key="category.Id">
+                        <td class="font-medium">@category.Name</td>
+                        <td><StatusBadge Active="@category.IsActive" /></td>
+                        <td>
+                            <div class="flex items-center gap-1">
+                                <button type="button" class="icon-btn" title="@L["Common.Edit"]" aria-label="@L["Common.Edit"]" @onclick="() => StartEdit(category)"><Icon Name="pencil" Class="h-4 w-4" /></button>
+                                <button type="button" class="link-action" @onclick="() => AskToggle(category)">
+                                    @(category.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
+               Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
+               Message="@L["Confirm.ToggleMessage"]"
+               OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

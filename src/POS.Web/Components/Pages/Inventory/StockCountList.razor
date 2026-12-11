@@ -1,0 +1,76 @@
+@page "/inventory/counts"
+@attribute [Authorize(Policy = Permissions.InventoryView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+@using POS.Domain.Inventory
+
+<PageTitle>@L["Counts.Title"]</PageTitle>
+
+<PageHeader Title="@L["Counts.Title"]" Subtitle="@L["Counts.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<AuthorizeView Policy="@Permissions.InventoryAdjust" Context="auth">
+    <div class="form-shell mb-6">
+        <FormSection Title="@L["Counts.Start"]" Description="@L["Counts.StartHint"]">
+            <FormField Label="@L["Stock.Field.Warehouse"]" For="count-warehouse" Required="true">
+                <select id="count-warehouse" class="input" @bind="_warehouseId">
+                    <option value="0">@L["Common.Choose"]</option>
+                    @foreach (var warehouse in _warehouses)
+                    {
+                        <option value="@warehouse.Id">@warehouse.Name</option>
+                    }
+                </select>
+            </FormField>
+            <FormField Label="@L["Movements.Field.Note"]" For="count-note">
+                <input id="count-note" class="input" @bind="_note" />
+            </FormField>
+        </FormSection>
+        <div class="form-actions">
+            <button type="button" id="start-count" class="btn btn-primary" disabled="@(_busy || _warehouseId == 0)" @onclick="StartAsync">@L["Counts.Start"]</button>
+        </div>
+    </div>
+</AuthorizeView>
+
+@if (_counts is null)
+{
+    <LoadingSkeleton />
+}
+else if (_counts.Count == 0)
+{
+    <EmptyState Title="@L["Counts.Empty"]" Hint="@L["Counts.EmptyHint"]" Icon="clipboard" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Counts.Reference"]</th>
+                    <th scope="col">@L["Stock.Field.Warehouse"]</th>
+                    <th scope="col">@L["Counts.Progress"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Backup.Created"]</th>
+                    <th scope="col"></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var count in _counts)
+                {
+                    <tr @key="count.Id">
+                        <td class="font-medium" dir="ltr">@count.Reference</td>
+                        <td>@count.WarehouseName</td>
+                        <td>@count.CountedCount / @count.LineCount</td>
+                        <td>
+                            <span class="@(count.Status == StockCountStatus.Posted ? "badge badge-green" : "badge badge-amber")">
+                                @L[$"Counts.Status.{count.Status}"]
+                            </span>
+                        </td>
+                        <td>@count.CreatedAtUtc.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture)</td>
+                        <td><a href="@($"inventory/counts/{count.Id}")" class="link-action">@L["Counts.Open"]</a></td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

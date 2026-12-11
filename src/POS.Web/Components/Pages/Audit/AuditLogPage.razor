@@ -1,0 +1,54 @@
+@page "/audit"
+@attribute [Authorize(Policy = Permissions.AuditView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Audit.Title"]</PageTitle>
+
+<PageHeader Title="@L["Audit.Title"]" Subtitle="@L["Audit.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Audit.SearchPlaceholder"]" placeholder="@L["Audit.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Audit.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Movements.Field.Date"]</th>
+                    <th scope="col">@L["Audit.User"]</th>
+                    <th scope="col">@L["Audit.Action"]</th>
+                    <th scope="col">@L["Audit.Entity"]</th>
+                    <th scope="col">@L["Audit.Changes"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in _page.Items)
+                {
+                    <tr @key="log.Id">
+                        <td class="whitespace-nowrap" dir="ltr">@log.OccurredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm:ss")</td>
+                        <td>@log.UserName</td>
+                        <td><span class="badge @ActionClass(log.Action)">@L[$"Audit.Action.{log.Action}"]</span></td>
+                        <td dir="ltr" class="text-start">@log.EntityType @(log.EntityId is null ? "" : $"#{log.EntityId}")</td>
+                        <td class="max-w-md whitespace-pre-line text-xs text-slate-600" dir="ltr">@log.Changes</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

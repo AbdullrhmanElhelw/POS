@@ -1,0 +1,37 @@
+@page "/cash/shifts/open"
+@attribute [Authorize(Policy = Permissions.CashShiftOpen)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Shifts.Open"]</PageTitle>
+
+<PageHeader Title="@L["Shifts.Open"]" Subtitle="@L["Shifts.OpenHint"]" />
+
+@if (_registers is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="open-shift" class="form-shell form-compact">
+    <FormSection Title="@L["Form.Shift.Details"]" Description="@L["Form.Shift.DetailsHint"]">
+        <FormField Label="@L["Registers.Field.Name"]" For="register">
+            <InputSelect id="register" class="input" @bind-Value="_model.RegisterId">
+                <option value="0">@L["Common.Choose"]</option>
+                @foreach (var register in _registers)
+                {
+                    <option value="@register.Id">@register.Name</option>
+                }
+            </InputSelect>
+        </FormField>
+
+        <FormField Label="@L["Shifts.Field.Opening"]" For="opening">
+            <InputNumber id="opening" class="input" @bind-Value="_model.OpeningAmount" />
+        </FormField>
+    </FormSection>
+
+    <FormActions Saving="_saving" CancelHref="cash/shifts" SaveText="@L["Shifts.Open"]" />
+</EditForm>
+}

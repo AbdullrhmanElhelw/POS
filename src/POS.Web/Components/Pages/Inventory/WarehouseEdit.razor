@@ -1,0 +1,39 @@
+@page "/inventory/warehouses/new"
+@page "/inventory/warehouses/{Id:int}/edit"
+@attribute [Authorize(Policy = Permissions.InventoryManageWarehouses)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@Title</PageTitle>
+
+<PageHeader Title="@Title" />
+
+@if (_notFound)
+{
+    <p>@L["Warehouse.NotFound"]</p>
+}
+else if (_model is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="warehouse" class="form-shell form-compact">
+        <DataAnnotationsValidator />
+
+        <FormSection Title="@L["Form.Warehouse.Details"]" Description="@L["Form.Warehouse.DetailsHint"]">
+            <FormField Label="@L["Warehouses.Field.Name"]" For="name" Required="true">
+                <InputText id="name" class="input" @bind-Value="_model.Name" />
+                <FieldError For="() => _model.Name" />
+            </FormField>
+            <FormField Label="@L["Warehouses.Field.Code"]" For="code" Required="true" Hint="@L["Form.Warehouse.CodeHint"]">
+                <InputText id="code" class="input" dir="ltr" @bind-Value="_model.Code" />
+                <FieldError For="() => _model.Code" />
+            </FormField>
+        </FormSection>
+
+        <FormActions Saving="_saving" CancelHref="inventory/warehouses" />
+    </EditForm>
+}

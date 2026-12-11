@@ -1,0 +1,81 @@
+@attribute [Authorize(Policy = Permissions.InventoryView)]
+@page "/inventory/movements"
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Movements.Title"]</PageTitle>
+
+<PageHeader Title="@L["Movements.Title"]">
+    <AuthorizeView Policy="@Permissions.InventoryTransfer">
+        <a href="inventory/transfer" class="btn btn-secondary">@L["Transfer.Title"]</a>
+    </AuthorizeView>
+    <AuthorizeView Policy="@Permissions.InventoryAdjust">
+        <a href="inventory/movements/new" class="btn btn-primary">@L["Movements.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+
+    <select class="input" @bind="_warehouseId" @bind:after="SearchAsync">
+        <option value="0">@L["Stock.Field.Warehouse"]: @L["Common.All"]</option>
+        @foreach (var warehouse in _warehouses)
+        {
+            <option value="@warehouse.Id">@warehouse.Name</option>
+        }
+    </select>
+
+    <select class="input" @bind="_type" @bind:after="SearchAsync">
+        <option value="">@L["Movements.Field.Type"]: @L["Common.All"]</option>
+        @foreach (var type in Enum.GetValues<StockMovementType>())
+        {
+            <option value="@type">@L[$"Movement.{type}"]</option>
+        }
+    </select>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Movements.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Movements.Field.Date"]</th>
+                    <th scope="col">@L["Stock.Field.Product"]</th>
+                    <th scope="col">@L["Stock.Field.Warehouse"]</th>
+                    <th scope="col">@L["Movements.Field.Type"]</th>
+                    <th scope="col">@L["Movements.Field.Change"]</th>
+                    <th scope="col">@L["Movements.Field.BalanceAfter"]</th>
+                    <th scope="col">@L["Movements.Field.Reference"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var movement in _page.Items)
+                {
+                    <tr @key="movement.Id">
+                        <td>@movement.OccurredAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        <td>@movement.ProductName</td>
+                        <td>@movement.WarehouseName</td>
+                        <td>@L[$"Movement.{movement.Type}"]</td>
+                        <td class="@(movement.QuantityChange < 0 ? "text-red-700" : "text-green-700")" dir="ltr">@movement.QuantityChange.ToString("+0.##;-0.##")</td>
+                        <td>@movement.BalanceAfter.ToString("N2")</td>
+                        <td>@movement.Reference</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}

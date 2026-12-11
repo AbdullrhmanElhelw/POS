@@ -1,0 +1,229 @@
+@page "/dashboard"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["App.Name"]</PageTitle>
+
+<div class="dashboard-intro mb-7 flex flex-wrap items-end justify-between gap-4">
+    <div>
+        <p class="text-sm font-medium text-brand-600">@DateTime.Now.ToString("dddd, d MMMM yyyy")</p>
+        <h1 class="mt-2 text-3xl font-bold tracking-tight text-brand-900 md:text-4xl">@L["Dash.Welcome"]</h1>
+        <p class="mt-1 text-sm text-slate-500">@L["Home.Subtitle"]</p>
+    </div>
+    <div class="flex flex-wrap gap-2">
+        <AuthorizeView Policy="@Permissions.SalesCreate">
+            <a href="pos" class="btn btn-primary"><Icon Name="cart" Class="h-4 w-4" />@L["Nav.Pos"]</a>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.ProductsCreate">
+            <a href="products/new" class="btn btn-secondary">@L["Products.New"]</a>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.PurchasesCreate">
+            <a href="purchases/new" class="btn btn-secondary">@L["Dash.NewPurchase"]</a>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.InventoryAdjust">
+            <a href="inventory/movements/new" class="btn btn-secondary">@L["Movements.New"]</a>
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.SalesView">
+            <AuthorizeView Policy="@Permissions.ProductsView" Context="advisorProductsAuth">
+                <a href="advisor" class="btn btn-secondary"><Icon Name="chart" Class="h-4 w-4" />@L["Advisor.Title"]</a>
+            </AuthorizeView>
+        </AuthorizeView>
+    </div>
+</div>
+
+@if (_needsSetup)
+{
+    <AuthorizeView Policy="@Permissions.SettingsManage">
+        <a id="setup-card" href="setup" class="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-brand-100 bg-brand-50 px-5 py-3 transition hover:bg-brand-100/60">
+            <div>
+                <p class="font-bold text-brand-900">@L["Setup.Card.Title"]</p>
+                <p class="mt-1 text-sm text-slate-600">@L["Setup.Card.Text"]</p>
+            </div>
+            <span class="btn btn-primary">@L["Setup.Card.Action"]</span>
+        </a>
+    </AuthorizeView>
+}
+
+<ErrorList Errors="_errors" />
+
+@if (_summary is null && _errors.Count == 0)
+{
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3" aria-busy="true">
+        @for (var i = 0; i < 6; i++)
+        {
+            <div class="kpi-card h-28 animate-pulse"><div class="h-3 w-1/3 rounded bg-slate-200"></div><div class="mt-5 h-6 w-1/2 rounded bg-slate-100"></div></div>
+        }
+    </div>
+}
+else if (_summary is not null)
+{
+    <AuthorizeView Policy="@Permissions.SalesView" Context="salesAuth">
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <KpiCard Label="@L["Dash.GrossSales"]" Value="@Money(_summary.GrossSalesToday)" Hint="@L["Dash.InvoicesHint", _summary.SalesToday]" Icon="cart" />
+            <KpiCard Label="@L["Reports.Invoices"]" Value="@_summary.SalesToday.ToString("N0")" Hint="@L["Dash.Today"]" Icon="receipt" Tone="red" />
+            <KpiCard Label="@L["Dash.AverageInvoice"]" Value="@Money(_summary.SalesToday == 0 ? 0m : _summary.GrossSalesToday / _summary.SalesToday)" Hint="@L["Dash.Today"]" Icon="wallet" Tone="sky" />
+            <AuthorizeView Policy="@Permissions.InventoryView" Context="lowStockKpiAuth">
+                <KpiCard Label="@L["Dash.LowStock"]" Value="@_summary.LowStockItems.ToString("N0")" Hint="@L["Dash.LowStockHint"]" Icon="alert" Tone="red" />
+            </AuthorizeView>
+        </div>
+
+        <div class="dashboard-secondary mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+            <KpiCard Label="@L["Dash.NetSales"]" Value="@Money(_summary.NetSalesToday)" Hint="@L["Dash.NetHint"]" Icon="chart" Tone="sky" />
+            <KpiCard Label="@L["Dash.Returns"]" Value="@Money(_summary.ReturnsToday)" Hint="@L["Dash.ReturnsHint"]" Icon="arrows" Tone="amber" />
+            <AuthorizeView Policy="@Permissions.ReportsView" Context="reportsAuth">
+                <KpiCard Label="@L["Dash.GrossProfit"]" Value="@Money(_summary.GrossProfitToday)" Hint="@L["Dash.ProfitHint"]" Icon="wallet" Tone="sky" />
+            </AuthorizeView>
+            <AuthorizeView Policy="@Permissions.ExpensesView" Context="expensesAuth">
+                <KpiCard Label="@L["Dashboard.Stat.ExpensesToday"]" Value="@Money(_summary.ExpensesToday)" Hint="@L["Dash.ExpensesHint"]" Icon="receipt" Tone="red" />
+            </AuthorizeView>
+            <AuthorizeView Policy="@Permissions.InventoryView" Context="inventoryAuth">
+                <KpiCard Label="@L["Dash.InventoryValue"]" Value="@Money(_summary.InventoryValue)" Hint="@L["Dash.InventoryHint", _summary.ActiveProducts]" Icon="archive" />
+            </AuthorizeView>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-3">
+            <Panel Title="@L["Dash.SalesTrend"]" Class="lg:col-span-2">
+                @if (_summary.SalesTrend.All(p => p.NetSales == 0 && p.Invoices == 0))
+                {
+                    <EmptyState Icon="chart" Title="@L["Dash.NoSalesYet"]" Hint="@L["Dash.NoSalesHint"]" />
+                }
+                else
+                {
+                    <BarChart Points="_trend" AriaLabel="@L["Dash.SalesTrend"]" />
+                }
+            </Panel>
+            <Panel Title="@L["Dash.PaymentMethods"]">
+                @if (_summary.PaymentMethods.All(p => p.Amount == 0))
+                {
+                    <EmptyState Icon="wallet" Title="@L["Dash.NoPayments"]" />
+                }
+                else
+                {
+                    <DonutChart Slices="_payments" CenterLabel="@L["Dash.Today"]" AriaLabel="@L["Dash.PaymentMethods"]" />
+                }
+            </Panel>
+        </div>
+
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+            <Panel Title="@L["Dash.TopProducts"]" Flush="true">
+                @if (_summary.TopProducts.Count == 0)
+                {
+                    <div class="p-5"><EmptyState Icon="cube" Title="@L["Dash.NoTop"]" /></div>
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100">
+                        @foreach (var (product, index) in _summary.TopProducts.Select((p, i) => (p, i)))
+                        {
+                            <li class="flex items-center gap-3 px-5 py-3">
+                                <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-sm font-bold text-brand-700">@(index + 1)</span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold text-slate-900">@product.Name</p>
+                                    <p class="text-xs text-slate-500">@product.Sku &middot; @L["Dash.QtySold", product.Quantity.ToString("0.##")]</p>
+                                </div>
+                                <span class="text-sm font-bold text-slate-900" dir="ltr"><Money Value="product.Revenue" /></span>
+                            </li>
+                        }
+                    </ul>
+                }
+            </Panel>
+
+            <Panel Title="@L["Dash.RecentSales"]" LinkHref="sales" LinkText="@L["Dash.ViewAll"]" Flush="true">
+                @if (_summary.RecentSales.Count == 0)
+                {
+                    <div class="p-5"><EmptyState Icon="receipt" Title="@L["Dash.NoRecent"]" /></div>
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100">
+                        @foreach (var sale in _summary.RecentSales)
+                        {
+                            <li>
+                                <a href="@($"sales/{sale.Id}")" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-500"><Icon Name="receipt" Class="h-4 w-4" /></span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold text-slate-900" dir="ltr" style="text-align:start">@sale.Number</p>
+                                        <p class="text-xs text-slate-500">@sale.Cashier &middot; @sale.CreatedAtUtc.ToLocalTime().ToString("g")</p>
+                                    </div>
+                                    @if (sale.Returned > 0)
+                                    {
+                                        <span class="badge badge-amber">@L["Dash.Returned"]</span>
+                                    }
+                                    <span class="text-sm font-bold text-slate-900" dir="ltr"><Money Value="sale.Total" /></span>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </Panel>
+        </div>
+    </AuthorizeView>
+
+    <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <AuthorizeView Policy="@Permissions.InventoryView" Context="stockAuth">
+            <Panel Title="@L["Dash.LowStock"]" LinkHref="inventory/stock" LinkText="@L["Dash.ViewAll"]" Flush="true">
+                @if (_summary.LowStock.Count == 0)
+                {
+                    <div class="p-5"><EmptyState Icon="archive" Title="@L["Dash.StockHealthy"]" Hint="@L["Dash.StockHealthyHint"]" /></div>
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100">
+                        @foreach (var item in _summary.LowStock)
+                        {
+                            <li class="flex items-center gap-3 px-5 py-3">
+                                <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-red-50 text-red-600"><Icon Name="alert" Class="h-4 w-4" /></span>
+                                <div class="min-w-0 flex-1">
+                                    <p class="truncate text-sm font-semibold text-slate-900">@item.Name</p>
+                                    <p class="text-xs text-slate-500">@item.Warehouse &middot; @L["Dash.MinShort", item.Minimum.ToString("0.##")]</p>
+                                </div>
+                                <span class="badge badge-red" dir="ltr">@item.Quantity.ToString("0.##")</span>
+                            </li>
+                        }
+                    </ul>
+                    @if (_summary.LowStockItems > _summary.LowStock.Count)
+                    {
+                        <p class="border-t border-slate-100 px-5 py-3 text-xs text-slate-500">@L["Dash.MoreLow", _summary.LowStockItems - _summary.LowStock.Count]</p>
+                    }
+                }
+            </Panel>
+        </AuthorizeView>
+
+        <AuthorizeView Policy="@Permissions.CashView" Context="cashAuth">
+            <Panel Title="@L["Dash.OpenShifts"]" LinkHref="cash/shifts" LinkText="@L["Dash.ViewAll"]" Flush="true">
+                @if (_summary.OpenShifts.Count == 0)
+                {
+                    <div class="p-5">
+                        <EmptyState Icon="clipboard" Title="@L["Dash.NoOpenShift"]" Hint="@L["Dash.NoOpenShiftHint"]">
+                            <AuthorizeView Policy="@Permissions.CashShiftOpen" Context="openAuth">
+                                <a href="cash/shifts/open" class="btn btn-primary btn-sm">@L["Dash.OpenShiftBtn"]</a>
+                            </AuthorizeView>
+                        </EmptyState>
+                    </div>
+                }
+                else
+                {
+                    <ul class="divide-y divide-slate-100">
+                        @foreach (var shift in _summary.OpenShifts)
+                        {
+                            <li>
+                                <a href="@($"cash/shifts/{shift.ShiftId}")" class="flex items-center gap-3 px-5 py-3 hover:bg-slate-50">
+                                    <span class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-emerald-50 text-emerald-600"><Icon Name="wallet" Class="h-4 w-4" /></span>
+                                    <div class="min-w-0 flex-1">
+                                        <p class="truncate text-sm font-semibold text-slate-900">@shift.Register</p>
+                                        <p class="text-xs text-slate-500">@shift.Cashier &middot; @L["Dash.Since", shift.OpenedAtUtc.ToLocalTime().ToString("t")]</p>
+                                    </div>
+                                    <div class="text-end">
+                                        <p class="text-sm font-bold text-slate-900" dir="ltr"><Money Value="shift.ExpectedAmount" /></p>
+                                        <p class="text-xs text-slate-500">@L["Dash.ExpectedCash"]</p>
+                                    </div>
+                                </a>
+                            </li>
+                        }
+                    </ul>
+                }
+            </Panel>
+        </AuthorizeView>
+    </div>
+}

@@ -1,0 +1,182 @@
+@page "/settings"
+@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@using POS.Domain.Settings
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Settings.Title"]</PageTitle>
+
+<PageHeader Title="@L["Settings.Title"]" Subtitle="@L["Settings.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<div class="form-shell">
+    <FormSection Title="@L["Form.Settings.Business"]" Description="@L["Form.Settings.BusinessHint"]">
+        <div class="span-full">
+            <FormField Label="@L["Settings.BusinessName"]" For="business-name" Required="true">
+                <input id="business-name" class="input" @bind="_name" />
+            </FormField>
+        </div>
+        <FormField Label="@L["Settings.Phone"]" For="business-phone">
+            <input id="business-phone" dir="ltr" class="input" @bind="_phone" />
+        </FormField>
+        <FormField Label="@L["Settings.TaxNumber"]" For="business-taxno">
+            <input id="business-taxno" dir="ltr" class="input" @bind="_taxNumber" />
+        </FormField>
+        <div class="span-full">
+            <FormField Label="@L["Settings.Address"]" For="business-address">
+                <input id="business-address" class="input" @bind="_address" />
+            </FormField>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Form.Settings.Invoice"]" Description="@L["Form.Settings.InvoiceHint"]">
+        <FormField Label="@L["Settings.InvoicePrefix"]" For="prefix" Hint="@L["Settings.InvoicePrefixHint"]">
+            <input id="prefix" dir="ltr" class="input" maxlength="10" @bind="_prefix" />
+        </FormField>
+        <FormField Label="@L["Settings.TaxRate"]" For="tax-rate" Hint="@L["Form.Settings.TaxHint"]">
+            <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" @bind="_tax" />
+        </FormField>
+        <FormField Label="@L["Settings.ReceiptFormat"]" For="receipt-format">
+            <select id="receipt-format" class="input" value="@(_thermal ? "thermal" : "a4")" @onchange="OnFormatChanged">
+                <option value="thermal" selected="@_thermal">@L["Settings.Receipt.Thermal"]</option>
+                <option value="a4" selected="@(!_thermal)">@L["Settings.Receipt.A4"]</option>
+            </select>
+        </FormField>
+        <div class="span-full">
+            <FormField Label="@L["Settings.Logo"]" For="logo-file" Hint="@L["Settings.LogoHint"]">
+                <div class="logo-picker">
+                    <div class="logo-preview" id="logo-preview">
+                        @if (!string.IsNullOrEmpty(_logoPreview))
+                        {
+                            <img src="@_logoPreview" alt="" />
+                        }
+                        else if (!string.IsNullOrEmpty(_logo))
+                        {
+                            <img src="@($"media/products/{_logo}")" alt="" />
+                        }
+                        else
+                        {
+                            <Icon Name="cube" Class="h-8 w-8 text-slate-300" />
+                        }
+                    </div>
+                    <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
+                        <InputFile id="logo-file" OnChange="UploadLogoAsync" accept="image/jpeg,image/png,image/webp" class="file-input" />
+                        @if (!string.IsNullOrEmpty(_logo))
+                        {
+                            <button type="button" id="remove-logo" class="link-action !text-red-600" @onclick="RemoveLogoAsync">@L["Form.Product.ImageRemove"]</button>
+                        }
+                    </div>
+                </div>
+            </FormField>
+        </div>
+        <div class="span-full">
+            <FormField Label="@L["Settings.ReceiptFooter"]" For="receipt-footer">
+                <input id="receipt-footer" class="input" @bind="_footer" />
+            </FormField>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Settings.CurrencyTitle"]" Description="@L["Settings.CurrencyTitleHint"]">
+        <FormField Label="@L["Settings.CurrencyCode"]" For="currency-code" Hint="@L["Settings.CurrencyCode.Hint"]">
+            <input id="currency-code" dir="ltr" class="input uppercase" maxlength="3" @bind="_currencyCode" @bind:event="oninput" />
+        </FormField>
+        <FormField Label="@L["Settings.Currency"]" For="currency" Hint="@L["Settings.CurrencyHint"]">
+            <input id="currency" class="input" maxlength="10" @bind="_currency" @bind:event="oninput" />
+        </FormField>
+        <FormField Label="@L["Settings.CurrencySymbolPosition"]" For="currency-position">
+            <select id="currency-position" class="input" value="@(_symbolBefore ? "before" : "after")" @onchange="OnPositionChanged">
+                <option value="after" selected="@(!_symbolBefore)">@L["Settings.CurrencyAfter"]</option>
+                <option value="before" selected="@_symbolBefore">@L["Settings.CurrencyBefore"]</option>
+            </select>
+        </FormField>
+        <FormField Label="@L["Settings.CurrencyDecimals"]" For="currency-decimals">
+            <select id="currency-decimals" class="input" @bind="_decimals">
+                @foreach (var d in new[] { 0, 1, 2, 3 })
+                {
+                    <option value="@d">@d</option>
+                }
+            </select>
+        </FormField>
+        <div class="span-full settings-preview">
+            <span class="text-sm text-slate-500">@L["Settings.CurrencyPreview"]</span>
+            <strong id="currency-preview" class="text-lg tabular-nums"><bdi>@PreviewMoney</bdi></strong>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Settings.Rules"]" Description="@L["Settings.RulesHint"]">
+        <FormField Label="@L["Settings.MaxDiscount"]" For="max-discount" Hint="@L["Settings.MaxDiscountHint"]">
+            <input id="max-discount" type="number" step="any" min="0" max="100" dir="ltr" class="input" @bind="_maxDiscount" />
+        </FormField>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="allow-negative" type="checkbox" class="sr-only peer" @bind="_allowNegative" />
+                <span class="toggle-track"></span>
+                @L["Settings.AllowNegative"]
+            </label>
+        </div>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="expense-approval" type="checkbox" class="sr-only peer" @bind="_expenseApproval" />
+                <span class="toggle-track"></span>
+                @L["Settings.ExpenseApproval"]
+            </label>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Printer.Title"]" Description="@L["Printer.Hint"]">
+        <FormField Label="@L["Printer.Mode"]" For="printer-mode">
+            <select id="printer-mode" class="input" @bind="_printerMode">
+                <option value="@PrinterMode.Browser">@L["Printer.Mode.Browser"]</option>
+                <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+                <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+                <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+            </select>
+        </FormField>
+        @if (_printerMode != PrinterMode.Browser)
+        {
+            <FormField Label="@L["Printer.Target"]" For="printer-target" Hint="@TargetHint">
+                <input id="printer-target" class="input" dir="ltr" @bind="_printerTarget" />
+            </FormField>
+            <FormField Label="@L["Printer.Paper"]" For="printer-paper">
+                <select id="printer-paper" class="input" @bind="_paperMm">
+                    <option value="80">80 mm</option>
+                    <option value="58">58 mm</option>
+                </select>
+            </FormField>
+            <div class="flex items-end pb-2">
+                <label class="toggle">
+                    <input id="printer-raster" type="checkbox" class="sr-only peer" @bind="_printerRaster" />
+                    <span class="toggle-track"></span>
+                    @L["Printer.Raster"]
+                </label>
+            </div>
+            <div class="flex items-end pb-2">
+                <label class="toggle">
+                    <input id="print-after-sale" type="checkbox" class="sr-only peer" @bind="_printAfterSale" />
+                    <span class="toggle-track"></span>
+                    @L["Printer.AutoPrint"]
+                </label>
+            </div>
+            <div class="flex items-end pb-2">
+                <label class="toggle">
+                    <input id="kick-drawer" type="checkbox" class="sr-only peer" @bind="_kickDrawer" />
+                    <span class="toggle-track"></span>
+                    @L["Printer.KickDrawer"]
+                </label>
+            </div>
+            <div class="span-full flex flex-wrap items-center gap-3">
+                <button type="button" id="test-print" class="btn btn-secondary" disabled="@_testing" @onclick="TestPrintAsync">@L["Printer.Test"]</button>
+                @if (_testResult is not null)
+                {
+                    <span id="test-print-result" class="text-sm font-medium @(_testOk ? "text-emerald-700" : "text-red-700")">@_testResult</span>
+                }
+            </div>
+        }
+    </FormSection>
+
+    <div class="settings-savebar">
+        <span class="text-sm text-slate-500">@L["Settings.SaveBarHint"]</span>
+        <button type="button" id="save-settings" class="btn btn-primary min-w-32" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
+    </div>
+</div>

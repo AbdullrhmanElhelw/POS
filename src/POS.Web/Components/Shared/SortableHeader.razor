@@ -1,0 +1,11 @@
+@typeparam TField where TField : struct, Enum
+
+<th scope="col" aria-sort="@(IsSorted ? (Descending ? "descending" : "ascending") : "none")">
+    <button type="button" class="sort-btn @(IsSorted ? "is-sorted" : "")" @onclick="OnClickAsync">
+        @Label
+        <svg class="h-3.5 w-3.5 shrink-0" viewBox="0 0 12 16" fill="currentColor" aria-hidden="true">
+            <path d="M6 1L10 6H2z" class="@(IsSorted && !Descending ? "opacity-100" : "opacity-25")" />
+            <path d="M6 15L2 10h8z" class="@(IsSorted && Descending ? "opacity-100" : "opacity-25")" />
+        </svg>
+    </button>
+</th>

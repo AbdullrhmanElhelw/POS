@@ -1,0 +1,31 @@
+@page "/login"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+
+<PageTitle>@L["Login.Title"]</PageTitle>
+
+<p class="mb-2 text-xs font-bold text-brand-700">@L["Login.Welcome"]</p>
+<h1 class="mb-1 text-2xl font-bold text-brand-900">@L["Login.Title"]</h1>
+<p class="mb-6 text-sm text-slate-500">@L["Login.Subtitle"]</p>
+
+@if (_errorKey is not null)
+{
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">@L[_errorKey]</div>
+}
+
+<EditForm Model="Input!" FormName="login" OnSubmit="SubmitAsync" class="flex flex-col gap-4">
+    <FormField Label="@L["Login.UserName"]" For="username">
+        <InputText id="username" class="input" autocomplete="username" @bind-Value="Input!.UserName" />
+    </FormField>
+
+    <FormField Label="@L["Login.Password"]" For="password">
+        <InputText id="password" type="password" class="input" autocomplete="current-password" @bind-Value="Input!.Password" />
+    </FormField>
+
+    <label class="flex items-center gap-2 text-sm">
+        <InputCheckbox class="h-4 w-4 rounded border-slate-300 text-brand-600" @bind-Value="Input!.RememberMe" />
+        @L["Login.RememberMe"]
+    </label>
+
+    <button type="submit" class="btn btn-primary mt-2 w-full">@L["Login.Submit"]<Icon Name="arrow-left" Class="h-4 w-4 rtl:rotate-0 ltr:rotate-180" /></button>
+</EditForm>

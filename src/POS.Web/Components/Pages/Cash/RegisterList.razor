@@ -1,0 +1,76 @@
+@page "/cash/registers"
+@attribute [Authorize(Policy = Permissions.CashView)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Registers.Title"]</PageTitle>
+
+<PageHeader Title="@L["Registers.Title"]">
+    <AuthorizeView Policy="@Permissions.CashManage">
+        <a href="cash/registers/new" class="btn btn-primary">@L["Registers.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+@if (_registers is null)
+{
+    <LoadingSkeleton />
+}
+else if (_registers.Count == 0)
+{
+    <EmptyState Title="@L["Registers.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Registers.Field.Name"]</th>
+                    <th scope="col">@L["Registers.Field.Shift"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var register in _registers)
+                {
+                    <tr @key="register.Id" class="@(register.IsActive ? "" : "text-slate-400")">
+                        <td class="font-medium">@register.Name</td>
+                        <td>
+                            @if (register.OpenShiftId is { } shiftId)
+                            {
+                                <a href="@($"cash/shifts/{shiftId}")" class="link-action">@L["Registers.OpenShiftLink"]</a>
+                            }
+                            else
+                            {
+                                <span class="text-slate-400">-</span>
+                            }
+                        </td>
+                        <td><StatusBadge Active="@register.IsActive" /></td>
+                        <td class="flex gap-4">
+                            <AuthorizeView Policy="@Permissions.CashShiftOpen">
+                                @if (register.IsActive && register.OpenShiftId is null)
+                                {
+                                    <a href="@($"cash/shifts/open?registerId={register.Id}")" class="link-action">@L["Shifts.Open"]</a>
+                                }
+                            </AuthorizeView>
+                            <AuthorizeView Policy="@Permissions.CashManage">
+                                <a href="@($"cash/registers/{register.Id}/edit")" class="link-action">@L["Common.Edit"]</a>
+                                <button type="button" class="link-action !text-slate-600" @onclick="() => AskToggle(register)">
+                                    @(register.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])
+                                </button>
+                            </AuthorizeView>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
+               Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
+               Message="@L["Confirm.ToggleMessage"]"
+               OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

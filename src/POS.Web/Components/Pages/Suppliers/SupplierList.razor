@@ -1,0 +1,86 @@
+@attribute [Authorize(Policy = Permissions.PurchasesView)]
+@page "/suppliers"
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Suppliers.Title"]</PageTitle>
+
+<PageHeader Title="@L["Suppliers.Title"]">
+    <AuthorizeView Policy="@Permissions.SuppliersManage">
+        <a href="suppliers/new" class="btn btn-primary">@L["Suppliers.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+<form class="filter-bar" @onsubmit="SearchAsync">
+    <input type="search" class="input input-grow" aria-label="@L["Suppliers.SearchPlaceholder"]" placeholder="@L["Suppliers.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+
+    <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" @bind="_owedOnly" @bind:after="SearchAsync" />
+        @L["Suppliers.OwedOnly"]
+    </label>
+
+    <label class="flex items-center gap-2 text-sm">
+        <input type="checkbox" class="h-4 w-4 rounded border-slate-300 text-brand-600" @bind="_includeInactive" @bind:after="SearchAsync" />
+        @L["Products.ShowInactive"]
+    </label>
+</form>
+
+@if (_page is null)
+{
+    <LoadingSkeleton />
+}
+else if (_page.Items.Count == 0)
+{
+    <EmptyState Title="@L["Suppliers.Empty"]" />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Suppliers.Field.Name"]</th>
+                    <th scope="col">@L["Suppliers.Field.Phone"]</th>
+                    <th scope="col">@L["Suppliers.Field.Payable"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var supplier in _page.Items)
+                {
+                    <tr @key="supplier.Id" class="@(supplier.IsActive ? "" : "text-slate-400")">
+                        <td>@supplier.Name</td>
+                        <td dir="ltr" class="text-start">@supplier.Phone</td>
+                        <td class="@(supplier.Payable > 0 ? "font-semibold text-red-700" : "")"><Money Value="supplier.Payable" /></td>
+                        <td><StatusBadge Active="@supplier.IsActive" /></td>
+                        <td class="flex gap-4">
+                            <AuthorizeView Policy="@Permissions.SuppliersPay">
+                                @if (supplier.Payable > 0)
+                                {
+                                    <a href="@($"suppliers/{supplier.Id}/pay")" class="link-action">@L["Suppliers.Pay"]</a>
+                                }
+                            </AuthorizeView>
+                            <AuthorizeView Policy="@Permissions.SuppliersManage">
+                                <a href="@($"suppliers/{supplier.Id}/edit")" class="link-action">@L["Common.Edit"]</a>
+                                <button type="button" class="link-action !text-slate-600" @onclick="() => AskToggle(supplier)">
+                                    @(supplier.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])
+                                </button>
+                            </AuthorizeView>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <Pager Page="_page.Page" PageSize="_page.PageSize" TotalCount="_page.TotalCount" TotalPages="_page.TotalPages"
+           OnPageChanged="GoToPageAsync" OnPageSizeChanged="ChangePageSizeAsync" />
+}
+
+<ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
+               Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
+               Message="@L["Confirm.ToggleMessage"]"
+               OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

@@ -1,0 +1,5 @@
+@implements IDisposable
+
+<a href="@Href" title="@Text" aria-label="@Text" class="nav-link @(IsActive ? "active" : "")" aria-current="@(IsActive ? "page" : null)">
+    <Icon Name="@Icon" /><span class="nav-label">@Text</span>
+</a>

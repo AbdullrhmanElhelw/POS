@@ -1,0 +1,10 @@
+<section class="panel @Class">
+    <header class="flex items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+        <h2 class="text-base font-semibold text-slate-900">@Title</h2>
+        @if (!string.IsNullOrEmpty(LinkHref))
+        {
+            <a href="@LinkHref" class="link-action">@LinkText</a>
+        }
+    </header>
+    <div class="@(Flush ? "" : "p-5")">@ChildContent</div>
+</section>

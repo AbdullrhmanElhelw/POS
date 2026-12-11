@@ -1,0 +1,25 @@
+@inherits LayoutComponentBase
+
+<div class="login-shell">
+    <aside class="login-brand-panel">
+        <BrandMark Dark="true" />
+        <div class="login-brand-content">
+            <h2>@L["Login.BrandTitle"]</h2>
+            <p>@L["Login.BrandText"]</p>
+        </div>
+        <div class="login-brand-badges" aria-label="@L["Brand.Tagline"]">
+            <span>@L["Login.BrandBadge.Sales"]</span>
+            <span>@L["Login.BrandBadge.Stock"]</span>
+            <span>@L["Login.BrandBadge.Reports"]</span>
+        </div>
+    </aside>
+    <main class="login-form-side">
+        <div class="login-card">
+            <div class="mb-7 lg:hidden"><BrandMark /></div>
+            @Body
+            <div class="mt-6 flex justify-center">
+                <LanguageSwitcher />
+            </div>
+        </div>
+    </main>
+</div>

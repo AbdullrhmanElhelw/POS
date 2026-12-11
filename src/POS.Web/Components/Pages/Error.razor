@@ -1,0 +1,10 @@
+@page "/Error"
+
+<PageTitle>@L["Error.PageTitle"]</PageTitle>
+
+<h1 class="mb-2 text-2xl font-bold text-red-700">@L["Error.PageMessage"]</h1>
+
+@if (!string.IsNullOrEmpty(RequestId))
+{
+    <p class="text-sm text-slate-600">@L["Error.RequestId"]: <code>@RequestId</code></p>
+}

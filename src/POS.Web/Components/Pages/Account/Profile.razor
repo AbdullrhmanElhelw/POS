@@ -1,0 +1,41 @@
+@page "/account/profile"
+@attribute [Authorize]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Profile.Title"]</PageTitle>
+
+<PageHeader Title="@L["Profile.Title"]" Subtitle="@L["Profile.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<AuthorizeView>
+    <div class="form-shell form-compact">
+        <FormSection Title="@L["Profile.Account"]" Description="@L["Profile.AccountHint"]">
+            <FormField Label="@L["Login.UserName"]" For="profile-user">
+                <input id="profile-user" class="input" value="@context.User.Identity?.Name" readonly dir="ltr" />
+            </FormField>
+        </FormSection>
+    </div>
+</AuthorizeView>
+
+<EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="change-password" class="form-shell form-compact mt-6">
+    <DataAnnotationsValidator />
+    <FormSection Title="@L["Profile.Password"]" Description="@L["Profile.PasswordHint"]">
+        <div class="span-full">
+            <FormField Label="@L["Profile.Password.Current"]" For="current-password" Required="true">
+                <InputText id="current-password" type="password" class="input" autocomplete="current-password" @bind-Value="_model.CurrentPassword" />
+                <FieldError For="() => _model.CurrentPassword" />
+            </FormField>
+        </div>
+        <FormField Label="@L["Profile.Password.New"]" For="new-password" Required="true" Hint="@L["Profile.Password.Hint"]">
+            <InputText id="new-password" type="password" class="input" autocomplete="new-password" @bind-Value="_model.NewPassword" />
+            <FieldError For="() => _model.NewPassword" />
+        </FormField>
+        <FormField Label="@L["Profile.Password.Confirm"]" For="confirm-password" Required="true">
+            <InputText id="confirm-password" type="password" class="input" autocomplete="new-password" @bind-Value="_model.ConfirmPassword" />
+            <FieldError For="() => _model.ConfirmPassword" />
+        </FormField>
+    </FormSection>
+    <FormActions Saving="_saving" SaveText="@L["Profile.Password.Save"]" />
+</EditForm>

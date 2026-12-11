@@ -1,0 +1,46 @@
+@page "/customers/{Id:int}/pay"
+@attribute [Authorize(Policy = Permissions.CustomersCollect)]
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Customers.Collect"]</PageTitle>
+
+<PageHeader Title="@L["Customers.Collect"]" Subtitle="@_customer?.Name" />
+
+@if (_notFound)
+{
+    <p>@L["Customer.NotFound"]</p>
+}
+else if (_customer is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <div class="card mb-4">
+        <p class="text-sm text-slate-500">@L["Customers.Field.Balance"]</p>
+        <p class="text-2xl font-bold text-red-700"><Money Value="_customer.Balance" /></p>
+    </div>
+
+    <ErrorList Errors="_errors" />
+
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="customer-payment" class="form-shell form-compact">
+    <FormSection Title="@L["Form.CustPay.Details"]" Description="@L["Form.CustPay.DetailsHint"]">
+        <FormField Label="@L["Customers.Payment.Amount"]" For="amount">
+            <InputNumber id="amount" class="input" @bind-Value="_model.Amount" />
+        </FormField>
+
+        <FormField Label="@L["Movements.Field.Reference"]" For="reference">
+            <InputText id="reference" class="input" @bind-Value="_model.Reference" />
+        </FormField>
+
+        <div class="span-full">
+            <FormField Label="@L["Movements.Field.Note"]" For="note">
+                <InputText id="note" class="input" @bind-Value="_model.Note" />
+            </FormField>
+        </div>
+    </FormSection>
+
+    <FormActions Saving="_saving" CancelHref="@($"customers/{Id}")" />
+</EditForm>
+}

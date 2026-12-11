@@ -1,0 +1,57 @@
+@attribute [Authorize(Policy = Permissions.InventoryView)]
+@page "/inventory/warehouses"
+@rendermode InteractiveServer
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Warehouses.Title"]</PageTitle>
+
+<PageHeader Title="@L["Warehouses.Title"]">
+    <AuthorizeView Policy="@Permissions.InventoryManageWarehouses">
+        <a href="inventory/warehouses/new" class="btn btn-primary">@L["Warehouses.New"]</a>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+@if (_warehouses is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Warehouses.Field.Name"]</th>
+                    <th scope="col">@L["Warehouses.Field.Code"]</th>
+                    <th scope="col">@L["Products.Field.Status"]</th>
+                    <th scope="col">@L["Products.Field.Actions"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var warehouse in _warehouses)
+                {
+                    <tr @key="warehouse.Id" class="@(warehouse.IsActive ? "" : "text-slate-400")">
+                        <td>@warehouse.Name</td>
+                        <td>@warehouse.Code</td>
+                        <td><StatusBadge Active="@warehouse.IsActive" /></td>
+                        <td class="flex gap-4">
+                            <AuthorizeView Policy="@Permissions.InventoryManageWarehouses">
+                                <a href="@($"inventory/warehouses/{warehouse.Id}/edit")" class="link-action">@L["Common.Edit"]</a>
+                                <button type="button" class="link-action !text-slate-600" @onclick="() => AskToggle(warehouse)">
+                                    @(warehouse.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])
+                                </button>
+                            </AuthorizeView>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}
+
+<ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
+               Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
+               Message="@L["Confirm.ToggleMessage"]"
+               OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

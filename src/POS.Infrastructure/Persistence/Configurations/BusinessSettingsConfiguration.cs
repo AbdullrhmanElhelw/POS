@@ -1,0 +1,30 @@
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using POS.Domain.Settings;
+
+namespace POS.Infrastructure.Persistence.Configurations;
+
+public sealed class BusinessSettingsConfiguration : IEntityTypeConfiguration<BusinessSettings>
+{
+    public void Configure(EntityTypeBuilder<BusinessSettings> builder)
+    {
+        builder.ToTable("BusinessSettings");
+        builder.Property(s => s.BusinessName).HasMaxLength(BusinessSettings.NameMaxLength).IsRequired();
+        builder.Property(s => s.TaxRatePercent).HasPrecision(9, 4);
+        builder.Property(s => s.ReceiptFooter).HasMaxLength(BusinessSettings.FooterMaxLength);
+        builder.Property(s => s.CurrencySymbol).HasMaxLength(BusinessSettings.CurrencyMaxLength).IsRequired().HasDefaultValue(BusinessSettings.DefaultCurrencySymbol);
+        builder.Property(s => s.CurrencyCode).HasMaxLength(BusinessSettings.CurrencyCodeLength).IsRequired().HasDefaultValue(BusinessSettings.DefaultCurrencyCode);
+        builder.Property(s => s.CurrencySymbolBefore).HasDefaultValue(false);
+        builder.Property(s => s.CurrencyDecimals).HasDefaultValue(2);
+        builder.Property(s => s.InvoicePrefix).HasMaxLength(BusinessSettings.PrefixMaxLength).IsRequired().HasDefaultValue(BusinessSettings.DefaultInvoicePrefix);
+        builder.Property(s => s.MaxDiscountPercent).HasPrecision(5, 2).HasDefaultValue(100m);
+        builder.Property(s => s.AllowNegativeStock).HasDefaultValue(false);
+        builder.Property(s => s.Phone).HasMaxLength(BusinessSettings.ContactMaxLength);
+        builder.Property(s => s.Address).HasMaxLength(BusinessSettings.ContactMaxLength);
+        builder.Property(s => s.TaxNumber).HasMaxLength(BusinessSettings.ContactMaxLength);
+        builder.Property(s => s.ThermalReceipt).HasDefaultValue(true);
+        builder.Property(s => s.PrinterTarget).HasMaxLength(BusinessSettings.PrinterTargetMaxLength);
+        builder.Property(s => s.PrinterPaperMm).HasDefaultValue(80);
+        builder.Property(s => s.PrinterRaster).HasDefaultValue(true);
+    }
+}

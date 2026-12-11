@@ -1,0 +1,12 @@
+@if (Errors.Count > 0)
+{
+    <div class="mb-4 rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-800" role="alert">
+        <p class="mb-1 font-semibold">@(Title ?? L["Common.ErrorsTitle"])</p>
+        <ul class="list-disc ps-5">
+            @foreach (var error in Errors)
+            {
+                <li>@Translate(error)</li>
+            }
+        </ul>
+    </div>
+}

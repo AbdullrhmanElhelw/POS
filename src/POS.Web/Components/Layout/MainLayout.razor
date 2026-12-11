@@ -1,0 +1,67 @@
+@inherits LayoutComponentBase
+@implements IDisposable
+
+<div class="min-h-screen md:flex">
+    <input type="checkbox" id="sidebar-collapse" class="sr-only" @bind="_sidebarCollapsed" aria-hidden="true" tabindex="-1" />
+    <input type="checkbox" id="nav-toggle" class="peer sr-only" @bind="_mobileNavigationOpen" aria-label="@L["Nav.Menu"]" />
+    <label for="nav-toggle" class="fixed inset-0 z-30 hidden bg-slate-900/50 peer-checked:block md:!hidden" aria-hidden="true"></label>
+
+    <aside class="app-sidebar print:hidden fixed inset-y-0 start-0 z-40 w-64 -translate-x-full overflow-y-auto bg-brand-900 text-slate-100 transition-transform duration-200 peer-checked:translate-x-0 rtl:translate-x-full rtl:peer-checked:translate-x-0 md:sticky md:top-0 md:h-screen md:translate-x-0 md:rtl:translate-x-0 md:shrink-0">
+        <NavMenu />
+    </aside>
+
+    <div class="flex min-w-0 flex-1 flex-col">
+        <header class="print:hidden app-header">
+            <label for="nav-toggle" class="btn btn-secondary btn-sm cursor-pointer md:hidden" aria-label="@L["Nav.Menu"]">
+                <Icon Name="menu" />
+            </label>
+            <button type="button" class="btn btn-secondary btn-sm hidden md:inline-flex" aria-label="@SidebarToggleText" title="@SidebarToggleText" aria-pressed="@_sidebarCollapsed" @onclick="ToggleSidebar">
+                <Icon Name="menu" />
+            </button>
+            <span class="hidden sm:inline md:hidden"><BrandMark Compact="true" /></span>
+            <div class="hidden flex-col leading-tight md:flex">
+                <BrandMark Compact="true" />
+                <span class="text-xs text-slate-500">@DateTime.Now.ToString("dddd d MMMM yyyy")</span>
+            </div>
+            <div class="ms-auto flex items-center gap-2 sm:gap-3">
+                <LanguageSwitcher />
+                <AuthorizeView Context="bellAuth">
+                    <NotificationBell @rendermode="InteractiveServer" />
+                </AuthorizeView>
+                <AuthorizeView>
+                    <details class="relative" id="user-menu">
+                        <summary class="user-chip" aria-label="@context.User.Identity?.Name">
+                            <span class="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-brand-500 to-brand-700 text-sm font-bold uppercase text-white">@Initial(context.User.Identity?.Name)</span>
+                            <span class="hidden sm:inline">@context.User.Identity?.Name</span>
+                            <Icon Name="chevron-down" Class="hidden h-4 w-4 text-slate-400 sm:block" />
+                        </summary>
+                        <div class="menu-pop">
+                            <a href="account/profile" class="menu-item">@L["Profile.Title"]</a>
+                            <form method="post" action="/account/logout" class="border-t border-slate-100">
+                                <AntiforgeryToken />
+                                <button type="submit" class="menu-item w-full text-start !text-red-700 hover:!bg-red-50">@L["Nav.Logout"]</button>
+                            </form>
+                        </div>
+                    </details>
+                </AuthorizeView>
+            </div>
+        </header>
+
+        <main class="flex-1 p-4 md:p-8 print:p-0">
+            <div class="mx-auto w-full max-w-[1440px]">
+                @Body
+            </div>
+        </main>
+
+        <footer class="print:hidden app-footer">
+            <span class="font-semibold text-slate-600">© @DateTime.Now.Year @L["App.Name"] · @L["Footer.Version"]</span>
+        </footer>
+    </div>
+</div>
+
+<ToastHost @rendermode="InteractiveServer" />
+
+<div id="blazor-error-ui" data-nosnippet class="hidden fixed inset-x-0 bottom-0 z-50 bg-yellow-200 px-6 py-3 text-slate-900 shadow-lg">
+    @L["Layout.UnhandledError"]
+    <a href="." class="ms-2 font-semibold underline">@L["Layout.Reload"]</a>
+</div>
