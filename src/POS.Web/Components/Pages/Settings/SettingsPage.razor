@@ -9,8 +9,9 @@
 
 <ErrorList Errors="_errors" />
 
-<div class="form-shell">
-    <FormSection Title="@L["Form.Settings.Business"]" Description="@L["Form.Settings.BusinessHint"]">
+<div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+    <div class="flex flex-col gap-6">
+        <FormSection Title="@L["Form.Settings.Business"]" Description="@L["Form.Settings.BusinessHint"]">
         <div class="span-full">
             <FormField Label="@L["Settings.BusinessName"]" For="business-name" Required="true">
                 <input id="business-name" class="input" @bind="_name" />
@@ -75,7 +76,9 @@
             </FormField>
         </div>
     </FormSection>
+    </div>
 
+    <div class="flex flex-col gap-6">
     <FormSection Title="@L["Settings.CurrencyTitle"]" Description="@L["Settings.CurrencyTitleHint"]">
         <FormField Label="@L["Settings.CurrencyCode"]" For="currency-code" Hint="@L["Settings.CurrencyCode.Hint"]">
             <input id="currency-code" dir="ltr" class="input uppercase" maxlength="3" @bind="_currencyCode" @bind:event="oninput" />
@@ -173,8 +176,9 @@
             </div>
         }
     </FormSection>
+    </div>
 
-    <div class="settings-savebar">
+    <div class="settings-savebar lg:col-span-2">
         <span class="text-sm text-slate-500">@L["Settings.SaveBarHint"]</span>
         <button type="button" id="save-settings" class="btn btn-primary min-w-32" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
     </div>

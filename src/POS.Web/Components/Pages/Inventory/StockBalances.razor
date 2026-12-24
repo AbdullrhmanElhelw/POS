@@ -15,7 +15,7 @@
 <form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Products.SearchPlaceholder"]" placeholder="@L["Products.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
 
-    <select class="input" @bind="_warehouseId" @bind:after="SearchAsync">
+    <select class="input" aria-label="@L["Stock.Field.Warehouse"]" @bind="_warehouseId" @bind:after="SearchAsync">
         <option value="0">@L["Stock.Field.Warehouse"]: @L["Common.All"]</option>
         @foreach (var warehouse in _warehouses)
         {

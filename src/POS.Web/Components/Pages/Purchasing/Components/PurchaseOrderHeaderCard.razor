@@ -1,0 +1,52 @@
+@using POS.Application.Modules.Inventory.Warehouses
+@using POS.Application.Modules.Purchasing
+@inject IStringLocalizer<SharedResource> L
+
+<FormSection Title="@L["Form.Purchase.Header"]" Description="@L["Form.Purchase.HeaderHint"]">
+    <div class="span-full">
+        <FormField Label="@L["Purchases.Field.Supplier"]" For="supplier">
+            <select id="supplier" class="input" value="@SupplierId" @onchange="OnSupplierChanged">
+                <option value="0">@L["Common.Choose"]</option>
+                @foreach (var supplier in Suppliers)
+                {
+                    <option value="@supplier.Id">@supplier.Name</option>
+                }
+            </select>
+        </FormField>
+    </div>
+
+    <div class="span-full">
+        <FormField Label="@L["Stock.Field.Warehouse"]" For="warehouse">
+            <select id="warehouse" class="input" value="@WarehouseId" @onchange="OnWarehouseChanged">
+                <option value="0">@L["Common.Choose"]</option>
+                @foreach (var warehouse in Warehouses)
+                {
+                    <option value="@warehouse.Id">@warehouse.Name</option>
+                }
+            </select>
+        </FormField>
+    </div>
+
+    <div class="span-full">
+        <FormField Label="@L["Movements.Field.Note"]" For="notes">
+            <input id="notes" class="input" value="@Notes" @onchange="e => NotesChanged.InvokeAsync(e.Value?.ToString())" />
+        </FormField>
+    </div>
+</FormSection>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<SupplierDto> Suppliers { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<WarehouseDto> Warehouses { get; set; } = [];
+    [Parameter] public int SupplierId { get; set; }
+    [Parameter] public EventCallback<int> SupplierIdChanged { get; set; }
+    [Parameter] public int WarehouseId { get; set; }
+    [Parameter] public EventCallback<int> WarehouseIdChanged { get; set; }
+    [Parameter] public string? Notes { get; set; }
+    [Parameter] public EventCallback<string?> NotesChanged { get; set; }
+
+    private Task OnSupplierChanged(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var id) ? SupplierIdChanged.InvokeAsync(id) : Task.CompletedTask;
+
+    private Task OnWarehouseChanged(ChangeEventArgs e) =>
+        int.TryParse(e.Value?.ToString(), out var id) ? WarehouseIdChanged.InvokeAsync(id) : Task.CompletedTask;
+}

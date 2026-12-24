@@ -1,0 +1,100 @@
+@using POS.Application.Modules.Catalog.Products
+@using POS.Web.Models
+@inject IStringLocalizer<SharedResource> L
+
+<FormSection Title="@L["Form.Lines.Title"]" Description="@L["Form.Lines.Hint"]">
+    <div class="flex flex-col gap-3 rounded-xl bg-slate-50 p-4 md:col-span-2">
+        <div class="flex flex-col gap-3 md:flex-row md:items-end">
+            <div class="flex-1">
+                <FormField Label="@L["Stock.Field.Product"]" For="product">
+                    <ProductPicker Id="product" Options="Products" Value="PickedProductId" ValueChanged="PickedProductIdChanged" OnSearch="OnSearchProducts" />
+                </FormField>
+            </div>
+            <div class="w-full md:w-28">
+                <FormField Label="@L["Stock.Field.Quantity"]" For="quantity">
+                    <input id="quantity" type="number" step="any" class="input" value="@Quantity" @onchange="OnQuantityChanged" />
+                </FormField>
+            </div>
+            <div class="w-full md:w-32">
+                <FormField Label="@L["Purchases.Field.UnitCost"]" For="unit-cost">
+                    <input id="unit-cost" type="number" step="any" class="input" value="@UnitCost" @onchange="OnUnitCostChanged" />
+                </FormField>
+            </div>
+            <button type="button" id="add-line" class="btn btn-secondary w-full md:w-auto" @onclick="OnAddLine">@L["Purchases.AddLine"]</button>
+        </div>
+
+        @if (Picked is { PackSize: > 1 } picked)
+        {
+            <label class="toggle">
+                <input id="in-packs" type="checkbox" class="sr-only peer" checked="@InPacks" @onchange="OnInPacksChanged" />
+                <span class="toggle-track"></span>
+                @string.Format(L["Purchases.InPacks"], picked.PackName, picked.PackSize.ToString("0.##"), picked.UnitSymbol)
+            </label>
+        }
+    </div>
+
+    @if (Lines.Count > 0)
+    {
+        <div class="table-wrap span-full">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Stock.Field.Product"]</th>
+                        <th scope="col">@L["Stock.Field.Quantity"]</th>
+                        <th scope="col">@L["Purchases.Field.UnitCost"]</th>
+                        <th scope="col">@L["Purchases.Field.LineTotal"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in Lines)
+                    {
+                        <tr @key="line.ProductId">
+                            <td>@line.ProductName <span class="text-slate-400">(@line.Sku)</span></td>
+                            <td>@line.Quantity.ToString("N2")</td>
+                            <td><Money Value="line.UnitCost" /></td>
+                            <td><Money Value="line.LineTotal" /></td>
+                            <td><button type="button" class="link-action !text-red-600" @onclick="() => OnRemoveLine.InvokeAsync(line)">@L["Purchases.RemoveLine"]</button></td>
+                        </tr>
+                    }
+                </tbody>
+                <tfoot>
+                    <tr class="font-bold">
+                        <td colspan="3">@L["Purchases.Field.Total"]</td>
+                        <td colspan="2"><Money Value="Lines.Sum(l => l.LineTotal)" /></td>
+                    </tr>
+                </tfoot>
+            </table>
+        </div>
+    }
+    else
+    {
+        <div class="span-full"><EmptyState Title="@L["Form.Lines.Empty"]" Icon="clipboard" /></div>
+    }
+</FormSection>
+
+@code {
+    [Parameter, EditorRequired] public IReadOnlyList<ProductDto> Products { get; set; } = [];
+    [Parameter, EditorRequired] public IReadOnlyList<PurchaseLineModel> Lines { get; set; } = [];
+    [Parameter] public ProductDto? Picked { get; set; }
+    [Parameter] public int PickedProductId { get; set; }
+    [Parameter] public EventCallback<int> PickedProductIdChanged { get; set; }
+    [Parameter] public decimal Quantity { get; set; }
+    [Parameter] public EventCallback<decimal> QuantityChanged { get; set; }
+    [Parameter] public decimal UnitCost { get; set; }
+    [Parameter] public EventCallback<decimal> UnitCostChanged { get; set; }
+    [Parameter] public bool InPacks { get; set; }
+    [Parameter] public EventCallback<bool> InPacksChanged { get; set; }
+    [Parameter] public Func<string, Task> OnSearchProducts { get; set; } = _ => Task.CompletedTask;
+    [Parameter] public EventCallback OnAddLine { get; set; }
+    [Parameter] public EventCallback<PurchaseLineModel> OnRemoveLine { get; set; }
+
+    private Task OnQuantityChanged(ChangeEventArgs e) =>
+        decimal.TryParse(e.Value?.ToString(), out var value) ? QuantityChanged.InvokeAsync(value) : Task.CompletedTask;
+
+    private Task OnUnitCostChanged(ChangeEventArgs e) =>
+        decimal.TryParse(e.Value?.ToString(), out var value) ? UnitCostChanged.InvokeAsync(value) : Task.CompletedTask;
+
+    private Task OnInPacksChanged(ChangeEventArgs e) =>
+        InPacksChanged.InvokeAsync(e.Value is bool b && b);
+}

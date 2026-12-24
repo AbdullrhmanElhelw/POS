@@ -15,7 +15,7 @@
 <form class="filter-bar" @onsubmit="SearchAsync" @onsubmit:preventDefault>
     <input type="search" class="input input-grow" aria-label="@L["Purchases.SearchPlaceholder"]" placeholder="@L["Purchases.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
 
-    <select class="input" @bind="_status" @bind:after="SearchAsync">
+    <select class="input" aria-label="@L["Purchases.Field.Status"]" @bind="_status" @bind:after="SearchAsync">
         <option value="">@L["Purchases.Field.Status"]: @L["Common.All"]</option>
         @foreach (var status in Enum.GetValues<PurchaseOrderStatus>())
         {

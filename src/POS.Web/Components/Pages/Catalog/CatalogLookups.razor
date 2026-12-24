@@ -18,35 +18,47 @@
 <ErrorList Errors="_errors" />
 
 <AuthorizeView Policy="@Permissions.ProductsUpdate" Context="auth">
-    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="lookup" class="filter-bar mb-5">
+    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="lookup" class="card mb-5">
         <DataAnnotationsValidator />
-        <span class="text-sm font-bold text-slate-700">@(_model.Id is null ? L["Lookups.Add"] : L["Lookups.Edit"])</span>
-        <div class="input-grow">
-            <InputText id="lookup-name" class="input" placeholder="@L["Lookups.Field.Name"]" @bind-Value="_model.Name" />
-            <FieldError For="() => _model.Name" />
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h2 class="text-sm font-bold text-slate-800">@(_model.Id is null ? L["Lookups.Add"] : L["Lookups.Edit"])</h2>
+            @if (_model.Id is not null)
+            {
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="CancelEdit">@L["Common.Cancel"]</button>
+            }
         </div>
-        @if (_kind == LookupKind.Category)
-        {
-            <select class="input sm:!w-56" @bind="_model.ParentId" aria-label="@L["Lookups.Field.Parent"]">
-                <option value="">@L["Lookups.NoParent"]</option>
-                @foreach (var parent in _rows?.Where(r => r.ParentId is null && r.Id != _model.Id) ?? [])
-                {
-                    <option value="@parent.Id">@parent.Name</option>
-                }
-            </select>
-        }
-        @if (_kind == LookupKind.Unit)
-        {
-            <div class="w-40">
-                <InputText id="lookup-symbol" class="input" placeholder="@L["Lookups.Field.Symbol"]" @bind-Value="_model.Symbol" />
-                <FieldError For="() => _model.Symbol" />
+        <div class="flex flex-col gap-3 sm:flex-row md:items-end">
+            <div class="flex-1">
+                <FormField Label="@L["Lookups.Field.Name"]" For="lookup-name" Required="true">
+                    <InputText id="lookup-name" class="input" placeholder="@L["Lookups.Field.Name"]" @bind-Value="_model.Name" />
+                    <FieldError For="() => _model.Name" />
+                </FormField>
             </div>
-        }
-        <button type="submit" class="btn btn-primary" disabled="@_saving">@L["Common.Save"]</button>
-        @if (_model.Id is not null)
-        {
-            <button type="button" class="btn btn-secondary" @onclick="CancelEdit">@L["Common.Cancel"]</button>
-        }
+            @if (_kind == LookupKind.Category)
+            {
+                <div class="sm:!w-56">
+                    <FormField Label="@L["Lookups.Field.Parent"]" For="lookup-parent">
+                        <select id="lookup-parent" class="input" @bind="_model.ParentId">
+                            <option value="">@L["Lookups.NoParent"]</option>
+                            @foreach (var parent in _rows?.Where(r => r.ParentId is null && r.Id != _model.Id) ?? [])
+                            {
+                                <option value="@parent.Id">@parent.Name</option>
+                            }
+                        </select>
+                    </FormField>
+                </div>
+            }
+            @if (_kind == LookupKind.Unit)
+            {
+                <div class="sm:!w-40">
+                    <FormField Label="@L["Lookups.Field.Symbol"]" For="lookup-symbol" Required="true">
+                        <InputText id="lookup-symbol" class="input" placeholder="@L["Lookups.Field.Symbol"]" @bind-Value="_model.Symbol" />
+                        <FieldError For="() => _model.Symbol" />
+                    </FormField>
+                </div>
+            }
+            <button type="submit" class="btn btn-primary w-full sm:w-auto" disabled="@_saving">@L["Common.Save"]</button>
+        </div>
     </EditForm>
 </AuthorizeView>
 

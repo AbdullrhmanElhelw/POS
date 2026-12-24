@@ -10,25 +10,29 @@
 <ErrorList Errors="_errors" />
 
 <AuthorizeView Policy="@Permissions.InventoryAdjust" Context="auth">
-    <div class="form-shell mb-6">
-        <FormSection Title="@L["Counts.Start"]" Description="@L["Counts.StartHint"]">
-            <FormField Label="@L["Stock.Field.Warehouse"]" For="count-warehouse" Required="true">
-                <select id="count-warehouse" class="input" @bind="_warehouseId">
-                    <option value="0">@L["Common.Choose"]</option>
-                    @foreach (var warehouse in _warehouses)
-                    {
-                        <option value="@warehouse.Id">@warehouse.Name</option>
-                    }
-                </select>
-            </FormField>
-            <FormField Label="@L["Movements.Field.Note"]" For="count-note">
-                <input id="count-note" class="input" @bind="_note" />
-            </FormField>
-        </FormSection>
-        <div class="form-actions">
-            <button type="button" id="start-count" class="btn btn-primary" disabled="@(_busy || _warehouseId == 0)" @onclick="StartAsync">@L["Counts.Start"]</button>
+    <section class="card mb-6">
+        <h2 class="mb-1 text-base font-bold text-slate-900">@L["Counts.Start"]</h2>
+        <p class="mb-4 text-sm text-slate-500">@L["Counts.StartHint"]</p>
+        <div class="flex flex-col gap-4 sm:flex-row md:items-end">
+            <div class="sm:!w-56">
+                <FormField Label="@L["Stock.Field.Warehouse"]" For="count-warehouse" Required="true">
+                    <select id="count-warehouse" class="input" @bind="_warehouseId">
+                        <option value="0">@L["Common.Choose"]</option>
+                        @foreach (var warehouse in _warehouses)
+                        {
+                            <option value="@warehouse.Id">@warehouse.Name</option>
+                        }
+                    </select>
+                </FormField>
+            </div>
+            <div class="flex-1">
+                <FormField Label="@L["Movements.Field.Note"]" For="count-note">
+                    <input id="count-note" class="input" @bind="_note" />
+                </FormField>
+            </div>
+            <button type="button" id="start-count" class="btn btn-primary w-full sm:w-auto" disabled="@(_busy || _warehouseId == 0)" @onclick="StartAsync">@L["Counts.Start"]</button>
         </div>
-    </div>
+    </section>
 </AuthorizeView>
 
 @if (_counts is null)
@@ -57,7 +61,7 @@ else
                 @foreach (var count in _counts)
                 {
                     <tr @key="count.Id">
-                        <td class="font-medium" dir="ltr">@count.Reference</td>
+                        <td class="font-medium"><span dir="ltr">@count.Reference</span></td>
                         <td>@count.WarehouseName</td>
                         <td>@count.CountedCount / @count.LineCount</td>
                         <td>
