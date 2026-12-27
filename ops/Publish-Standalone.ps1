@@ -33,7 +33,7 @@ chcp 65001 >nul
 echo Starting General POS by Abdullrhman Elhelw on http://localhost:5000 ...
 sqllocaldb start mssqllocaldb >nul 2>&1
 start "" /min cmd /c "timeout /t 4 /nobreak >nul && start "" "http://localhost:5000""
-POS.Web.exe --urls "http://localhost:5000"
+POS.Web.exe --urls "http://0.0.0.0:5000"
 pause
 "@
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)

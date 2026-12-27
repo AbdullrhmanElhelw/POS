@@ -91,6 +91,9 @@ public partial class Pos : IAsyncDisposable
     [Inject]
     private POS.Application.Common.Abstractions.ICurrentUser CurrentUser { get; set; } = default!;
 
+    [Inject]
+    private POS.Web.Realtime.PosLiveSyncService LiveSync { get; set; } = default!;
+
     private decimal _taxRatePercent;
 
     private DeliveryZoneDto? SelectedZone => _orderType == OrderType.Delivery
@@ -246,7 +249,7 @@ public partial class Pos : IAsyncDisposable
             case "F3":
                 if (_orderType == OrderType.DineIn)
                 {
-                    _tableModalOpen = true;
+                    await OpenTablePickerAsync();
                 }
                 break;
             case "F7":
@@ -389,7 +392,7 @@ public partial class Pos : IAsyncDisposable
         _method = PosPayMethod.Cash;
     }
 
-    private void SetOrderType(OrderType type)
+    private async Task SetOrderType(OrderType type)
     {
         _orderType = type;
         if (type != OrderType.DineIn)
@@ -400,17 +403,25 @@ public partial class Pos : IAsyncDisposable
         }
         else
         {
-            if (_sectionId == 0 && _sections.Count > 0)
-            {
-                _sectionId = _sections[0].Id;
-            }
-            _tableModalOpen = true;
+            await OpenTablePickerAsync();
         }
 
         if (type == OrderType.Delivery && string.IsNullOrWhiteSpace(_deliveryAddress) && _customerId > 0)
         {
             _deliveryAddress = _customers.FirstOrDefault(c => c.Id == _customerId)?.Address;
         }
+    }
+
+    private async Task OpenTablePickerAsync()
+    {
+        _sections = await ExtendedPos.GetSectionsAsync(activeOnly: true);
+        _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+        if (_sectionId == 0 && _sections.Count > 0)
+        {
+            _sectionId = _sections[0].Id;
+        }
+
+        _tableModalOpen = true;
     }
 
     private void SelectModalSection(int sectionId)
@@ -512,6 +523,7 @@ public partial class Pos : IAsyncDisposable
                 items);
 
             _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+            await LiveSync.NotifyTablesChangedAsync();
             await PrintKitchenImmediateAsync(orderId);
             await ResetForNextSaleAsync();
             Toasts.Success(L["Pos.KitchenPrinted"]);
@@ -568,7 +580,16 @@ public partial class Pos : IAsyncDisposable
                 var saleDto = (await Sender.Send(new GetSaleQuery(result.Value))).Value;
                 var displayNumber = saleDto is { ReceiptSequence: > 0 } ? $"#{saleDto.ReceiptSequence}" : (saleDto?.Number ?? string.Empty);
 
+                var completedOrderType = _orderType;
                 await PrintSaleImmediateAsync(result.Value);
+                if (completedOrderType == OrderType.Delivery)
+                {
+                    await LiveSync.NotifyDeliveryChangedAsync();
+                }
+                else if (completedOrderType == OrderType.DineIn)
+                {
+                    await LiveSync.NotifyTablesChangedAsync();
+                }
                 await ResetForNextSaleAsync();
                 Toasts.Success($"{L["Pos.Done"]} {displayNumber}");
             }

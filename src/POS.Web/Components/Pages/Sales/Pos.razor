@@ -54,7 +54,7 @@ else if (_loaded)
             <PosOrderContext OrderType="_orderType"
                              OnOrderTypeChange="SetOrderType"
                              SelectedTable="@_tables.FirstOrDefault(t => t.Id == _tableId)"
-                             OnOpenTablePicker="() => _tableModalOpen = true"
+                             OnOpenTablePicker="OpenTablePickerAsync"
                              Zones="_zones"
                              @bind-DeliveryZoneId="_deliveryZoneId"
                              @bind-DeliveryAddress="_deliveryAddress"

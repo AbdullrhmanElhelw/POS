@@ -1,5 +1,6 @@
 @page "/sales"
 @attribute [Authorize(Policy = Permissions.SalesView)]
+@using POS.Domain.Sales
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Sales.Title"]</PageTitle>
@@ -12,10 +13,16 @@
 
 <ErrorList Errors="_errors" />
 
-<form class="mb-5 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-card sm:p-4" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
-    <div class="search-field w-full">
+<form class="mb-5 flex flex-col gap-3 rounded-2xl border border-slate-200/80 bg-white p-3 shadow-card sm:flex-row sm:items-center sm:p-4" role="search" @onsubmit="SearchAsync" @onsubmit:preventDefault>
+    <div class="search-field flex-1">
         <Icon Name="search" Class="search-icon" />
         <input type="search" class="input search-input" aria-label="@L["Sales.SearchPlaceholder"]" placeholder="@L["Sales.SearchPlaceholder"]" @bind="_term" @bind:event="oninput" @bind:after="() => Debounce(SearchAsync)" />
+    </div>
+    <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="@L["Pos.OrderType"]">
+        <button type="button" class="btn btn-sm @(_orderType is null ? "btn-primary" : "btn-secondary")" aria-pressed="@(_orderType is null)" @onclick="() => SelectOrderTypeAsync(null)">@L["Common.All"]</button>
+        <button type="button" class="btn btn-sm @(_orderType == OrderType.Takeaway ? "btn-primary" : "btn-secondary")" aria-pressed="@(_orderType == OrderType.Takeaway)" @onclick="() => SelectOrderTypeAsync(OrderType.Takeaway)">@L["OrderType.Takeaway"]</button>
+        <button type="button" class="btn btn-sm @(_orderType == OrderType.DineIn ? "btn-primary" : "btn-secondary")" aria-pressed="@(_orderType == OrderType.DineIn)" @onclick="() => SelectOrderTypeAsync(OrderType.DineIn)">@L["OrderType.DineIn"]</button>
+        <button type="button" class="btn btn-sm @(_orderType == OrderType.Delivery ? "btn-primary" : "btn-secondary")" aria-pressed="@(_orderType == OrderType.Delivery)" @onclick="() => SelectOrderTypeAsync(OrderType.Delivery)">@L["OrderType.Delivery"]</button>
     </div>
 </form>
 
@@ -58,7 +65,10 @@ else
                         <p class="mt-1 font-semibold @(sale.CreditAmount > 0 ? "text-red-700" : "text-slate-700")"><Money Value="sale.CreditAmount" /></p>
                     </div>
                 </div>
-                <a href="@($"sales/{sale.Id}")" class="mt-4 flex min-h-10 items-center justify-center rounded-xl border border-[#F07863]/30 bg-[#F07863]/10 px-3 text-sm font-bold text-brand-900 transition hover:bg-[#F07863]/20">@L["Purchases.Open"]</a>
+                <div class="mt-4 flex gap-2">
+                    <a href="@($"sales/{sale.Id}")" class="flex min-h-10 flex-1 items-center justify-center rounded-xl border border-[#F07863]/30 bg-[#F07863]/10 px-3 text-sm font-bold text-brand-900 transition hover:bg-[#F07863]/20">@L["Purchases.Open"]</a>
+                    <button type="button" class="btn btn-secondary btn-sm min-h-10" @onclick="() => PrintSaleAsync(sale.Id)">@L["Sales.Print"]</button>
+                </div>
             </article>
         }
     </div>
@@ -88,7 +98,12 @@ else
                         <td class="whitespace-nowrap font-bold text-brand-900"><Money Value="sale.Total" /></td>
                         <td class="whitespace-nowrap @(sale.CreditAmount > 0 ? "font-semibold text-red-700" : "text-slate-500")"><Money Value="sale.CreditAmount" /></td>
                         <td><SaleStatusBadge Status="sale.Status" /></td>
-                        <td><a href="@($"sales/{sale.Id}")" class="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#F07863]/30 bg-[#F07863]/10 px-3 text-sm font-bold text-brand-900 transition hover:bg-[#F07863]/20">@L["Purchases.Open"]</a></td>
+                        <td>
+                            <div class="flex items-center gap-2">
+                                <a href="@($"sales/{sale.Id}")" class="inline-flex min-h-9 items-center justify-center rounded-lg border border-[#F07863]/30 bg-[#F07863]/10 px-3 text-sm font-bold text-brand-900 transition hover:bg-[#F07863]/20">@L["Purchases.Open"]</a>
+                                <button type="button" class="btn btn-secondary btn-sm min-h-9" @onclick="() => PrintSaleAsync(sale.Id)">@L["Sales.Print"]</button>
+                            </div>
+                        </td>
                     </tr>
                 }
             </tbody>

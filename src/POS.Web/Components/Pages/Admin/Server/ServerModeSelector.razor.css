@@ -1,0 +1,23 @@
+.server-mode-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    padding: 1rem;
+    border-radius: 0.9rem;
+    border: 1.5px solid #e2e8f0;
+    background-color: #f8fafc;
+    text-align: start;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.server-mode-card:hover {
+    border-color: #cbd5e1;
+    background-color: #ffffff;
+}
+
+.server-mode-card-on {
+    border-color: #ef6c57;
+    background-color: #fff5f3;
+    box-shadow: 0 2px 8px rgba(239, 108, 87, 0.14);
+}

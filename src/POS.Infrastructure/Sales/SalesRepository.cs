@@ -54,6 +54,11 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             rows = rows.Where(s => s.CustomerId == customerId);
         }
 
+        if (query.OrderType is { } orderType)
+        {
+            rows = rows.Where(s => s.OrderType == orderType);
+        }
+
         if (query.Term is not null)
         {
             rows = rows.Where(s => s.Number.Contains(query.Term) || (s.CustomerName != null && s.CustomerName.Contains(query.Term)));

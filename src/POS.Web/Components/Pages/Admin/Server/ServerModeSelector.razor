@@ -1,0 +1,22 @@
+@using POS.Web.Configuration
+
+<section class="card mb-5">
+    <h2 class="mb-3 text-base font-bold text-slate-900">@L["Server.ModeTitle"]</h2>
+    <div class="grid gap-3 sm:grid-cols-2">
+        <button type="button"
+                class="server-mode-card @(Mode == TerminalMode.Server ? "server-mode-card-on" : "")"
+                aria-pressed="@(Mode == TerminalMode.Server)"
+                @onclick="() => OnModeChange.InvokeAsync(TerminalMode.Server)">
+            <span class="text-sm font-extrabold text-slate-900">@L["Server.ModeServer"]</span>
+            <span class="text-xs text-slate-500">@L["Server.ModeServerHint"]</span>
+        </button>
+
+        <button type="button"
+                class="server-mode-card @(Mode == TerminalMode.Client ? "server-mode-card-on" : "")"
+                aria-pressed="@(Mode == TerminalMode.Client)"
+                @onclick="() => OnModeChange.InvokeAsync(TerminalMode.Client)">
+            <span class="text-sm font-extrabold text-slate-900">@L["Server.ModeClient"]</span>
+            <span class="text-xs text-slate-500">@L["Server.ModeClientHint"]</span>
+        </button>
+    </div>
+</section>

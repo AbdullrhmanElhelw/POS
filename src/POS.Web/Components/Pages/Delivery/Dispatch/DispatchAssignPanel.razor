@@ -1,0 +1,76 @@
+<section class="pos-cart">
+    <div class="pos-cart-head print:hidden">
+        <h2>@L["Delivery.AssignDriver"]</h2>
+        @if (SelectedCount > 0)
+        {
+            <button type="button" class="btn btn-secondary btn-sm !text-red-700" @onclick="OnClearSelection">@L["Pos.Clear"]</button>
+        }
+    </div>
+
+    <div class="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto p-3 print:hidden">
+        <div>
+            <p class="mb-2 text-xs font-bold text-slate-500">@L["Delivery.Driver"]</p>
+            <div class="grid grid-cols-2 gap-2">
+                @foreach (var driver in Drivers)
+                {
+                    var active = DriverId == driver.Id;
+                    <button type="button"
+                            class="dispatch-driver-pill @(active ? "dispatch-driver-pill-on" : "")"
+                            aria-pressed="@active"
+                            @key="driver.Id"
+                            @onclick="() => DriverIdChanged.InvokeAsync(driver.Id)">
+                        @driver.Name
+                    </button>
+                }
+            </div>
+        </div>
+
+        <div class="rounded-xl border border-slate-200 bg-slate-50 p-3 text-sm">
+            <div class="flex justify-between text-slate-600">
+                <span>@L["Delivery.SelectedCount"]</span>
+                <strong class="tabular-nums">@SelectedCount</strong>
+            </div>
+            <div class="mt-1.5 flex justify-between border-t border-slate-200 pt-1.5 text-base font-extrabold text-slate-900">
+                <span>@L["Delivery.CashToCollect"]</span>
+                <strong class="text-brand-700 tabular-nums"><Money Value="SelectedCashTotal" /></strong>
+            </div>
+        </div>
+
+        <button type="button"
+                class="btn btn-primary w-full py-3 text-sm font-extrabold"
+                disabled="@(Busy || DriverId == 0 || SelectedCount == 0)"
+                @onclick="OnDispatch">
+            @L["Delivery.DispatchAndPrint"]
+        </button>
+    </div>
+
+    @if (Manifest is not null)
+    {
+        <style>@@page { size: 80mm auto; margin: 2mm; }</style>
+        <article class="receipt-thermal m-2.5 rounded-xl border border-dashed border-slate-300 bg-white p-3 print:m-0 print:border-0 print:p-0">
+            <div class="mb-2 flex items-center justify-between border-b border-dashed border-slate-300 pb-2">
+                <div>
+                    <h3 class="text-sm font-extrabold text-slate-900">@L["Delivery.ManifestTitle"]</h3>
+                    <p class="text-[11px] text-slate-500">@Manifest.DriverName · @Manifest.DispatchedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm print:hidden" @onclick="OnPrint">@L["Sales.Print"]</button>
+            </div>
+            <ul class="divide-y divide-slate-100 text-xs">
+                @foreach (var item in Manifest.Orders)
+                {
+                    <li class="py-1.5">
+                        <div class="flex justify-between font-semibold">
+                            <span>#@(item.ReceiptSequence > 0 ? item.ReceiptSequence : item.SaleId) · @(item.CustomerName ?? L["Pos.WalkIn"])</span>
+                            <Money Value="item.Total" />
+                        </div>
+                        <p class="text-[11px] text-slate-500">@item.DeliveryZoneName — @item.DeliveryAddress</p>
+                    </li>
+                }
+            </ul>
+            <div class="mt-2 border-t border-dashed border-slate-300 pt-2 text-xs">
+                <div class="flex justify-between"><span>@L["Delivery.TotalFees"]</span><Money Value="Manifest.TotalDeliveryFees" /></div>
+                <div class="mt-1 flex justify-between text-sm font-extrabold text-brand-700"><span>@L["Delivery.CashToCollect"]</span><Money Value="Manifest.TotalCashToCollect" /></div>
+            </div>
+        </article>
+    }
+</section>

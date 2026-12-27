@@ -1,183 +1,31 @@
 @page "/delivery/dispatch"
 @attribute [Authorize(Policy = Permissions.SalesView)]
-@using POS.Application.Modules.Restaurant
+@using POS.Web.Components.Pages.Delivery.Dispatch
+@layout PosLayout
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Delivery.DispatchTitle"]</PageTitle>
 
-<div class="print:hidden">
-    <PageHeader Title="@L["Delivery.DispatchTitle"]" Subtitle="@L["Delivery.DispatchSubtitle"]" />
+<DispatchTopBar Date="_date"
+                DateChanged="OnDateChangedAsync"
+                PendingOnly="_pendingOnly"
+                PendingOnlyChanged="OnPendingOnlyChangedAsync"
+                TotalOrders="@(_orders?.Count ?? 0)"
+                OnRefresh="LoadAsync" />
+
+<div class="pos-body">
+    <DispatchOrdersGrid Orders="_orders"
+                        SelectedIds="_selectedIds"
+                        Errors="_errors"
+                        OnToggleOrder="ToggleOrder" />
+
+    <DispatchAssignPanel Drivers="_drivers"
+                         @bind-DriverId="_driverId"
+                         SelectedCount="_selectedIds.Count"
+                         SelectedCashTotal="SelectedCashTotal"
+                         Busy="_busy"
+                         Manifest="_manifest"
+                         OnClearSelection="() => _selectedIds.Clear()"
+                         OnDispatch="DispatchAsync"
+                         OnPrint="PrintAsync" />
 </div>
-
-<ErrorList Errors="_errors" />
-
-<div class="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem] xl:items-start">
-    <div class="print:hidden">
-        <form class="filter-bar" @onsubmit="LoadAsync" @onsubmit:preventDefault>
-            <label class="report-date"><span>@L["Movements.Field.Date"]</span><input type="date" class="input" @bind="_date" /></label>
-            <label class="toggle">
-                <input type="checkbox" class="sr-only peer" @bind="_pendingOnly" @bind:after="LoadAsync" />
-                <span class="toggle-track"></span>
-                @L["Delivery.PendingOnly"]
-            </label>
-            <button type="submit" class="btn btn-primary">@L["Reports.Run"]</button>
-        </form>
-
-        @if (_orders is null)
-        {
-            <LoadingSkeleton />
-        }
-        else if (_orders.Count == 0)
-        {
-            <EmptyState Title="@L["Delivery.NoOrders"]" Icon="clipboard" />
-        }
-        else
-        {
-            <div class="table-wrap">
-                <table class="data-table">
-                    <thead>
-                        <tr>
-                            <th scope="col"></th>
-                            <th scope="col">@L["Sales.Invoice"]</th>
-                            <th scope="col">@L["Pos.Customer"]</th>
-                            <th scope="col">@L["Delivery.Zone"]</th>
-                            <th scope="col">@L["Delivery.Address"]</th>
-                            <th scope="col">@L["Sales.Total"]</th>
-                            <th scope="col">@L["Delivery.Driver"]</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach (var order in _orders)
-                        {
-                            var selected = _selectedIds.Contains(order.SaleId);
-                            <tr @key="order.SaleId">
-                                <td>
-                                    <input type="checkbox" checked="@selected" @onchange="e => ToggleSelect(order.SaleId, e)" aria-label="@order.Number" />
-                                </td>
-                                <td class="font-bold">#@(order.ReceiptSequence > 0 ? order.ReceiptSequence : order.SaleId)</td>
-                                <td>@(order.CustomerName ?? L["Pos.WalkIn"]) @if (!string.IsNullOrEmpty(order.CustomerPhone)) { <small class="block text-slate-400" dir="ltr">@order.CustomerPhone</small> }</td>
-                                <td>@(order.DeliveryZoneName ?? "-")</td>
-                                <td class="max-w-xs truncate">@(order.DeliveryAddress ?? "-")</td>
-                                <td><Money Value="order.Total" /></td>
-                                <td>
-                                    @if (order.DriverName is not null)
-                                    {
-                                        <span class="badge badge-green">@order.DriverName</span>
-                                    }
-                                    else
-                                    {
-                                        <span class="badge badge-amber">@L["Delivery.Unassigned"]</span>
-                                    }
-                                </td>
-                            </tr>
-                        }
-                    </tbody>
-                </table>
-            </div>
-        }
-    </div>
-
-    <aside class="flex flex-col gap-5">
-        <section class="card print:hidden">
-            <h2 class="mb-3 text-base font-bold text-slate-900">@L["Delivery.AssignDriver"]</h2>
-            <div class="flex flex-col gap-3">
-                <FormField Label="@L["Delivery.Driver"]" For="dispatch-driver" Required="true">
-                    <select id="dispatch-driver" class="input" @bind="_driverId">
-                        <option value="0">@L["Common.Choose"]</option>
-                        @foreach (var driver in _drivers)
-                        {
-                            <option value="@driver.Id">@driver.Name</option>
-                        }
-                    </select>
-                </FormField>
-                <div class="flex justify-between rounded-xl bg-slate-50 p-3 text-sm">
-                    <span>@L["Delivery.SelectedCount"]</span>
-                    <strong class="tabular-nums">@_selectedIds.Count</strong>
-                </div>
-                <button type="button" class="btn btn-primary w-full" disabled="@(_busy || _driverId == 0 || _selectedIds.Count == 0)" @onclick="DispatchAsync">
-                    @L["Delivery.DispatchAndPrint"]
-                </button>
-            </div>
-        </section>
-
-        @if (_manifest is not null)
-        {
-            <style>@@page { size: 80mm auto; margin: 3mm; }</style>
-            <article class="card receipt-thermal print:border-0 print:shadow-none">
-                <div class="mb-3 flex items-center justify-between border-b border-slate-200 pb-3">
-                    <div>
-                        <h3 class="text-base font-bold text-slate-900">@L["Delivery.ManifestTitle"]</h3>
-                        <p class="text-xs text-slate-500">@_manifest.DriverName · @_manifest.DispatchedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
-                    </div>
-                    <button type="button" class="btn btn-secondary btn-sm print:hidden" @onclick="PrintAsync">@L["Sales.Print"]</button>
-                </div>
-                <ul class="divide-y divide-slate-100 text-sm">
-                    @foreach (var item in _manifest.Orders)
-                    {
-                        <li class="py-2">
-                            <div class="flex justify-between font-semibold">
-                                <span>#@(item.ReceiptSequence > 0 ? item.ReceiptSequence : item.SaleId) · @(item.CustomerName ?? L["Pos.WalkIn"])</span>
-                                <Money Value="item.Total" />
-                            </div>
-                            <p class="text-xs text-slate-500">@item.DeliveryZoneName — @item.DeliveryAddress</p>
-                        </li>
-                    }
-                </ul>
-                <div class="mt-3 border-t border-slate-200 pt-3 text-sm">
-                    <div class="flex justify-between"><span>@L["Delivery.TotalFees"]</span><Money Value="_manifest.TotalDeliveryFees" /></div>
-                    <div class="mt-1 flex justify-between text-base font-extrabold text-brand-700"><span>@L["Delivery.CashToCollect"]</span><Money Value="_manifest.TotalCashToCollect" /></div>
-                </div>
-            </article>
-        }
-    </aside>
-</div>
-
-@code {
-    [Inject] private IExtendedPosService ExtendedPos { get; set; } = default!;
-    [Inject] private IJSRuntime Js { get; set; } = default!;
-    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
-
-    private IReadOnlyList<DispatchOrderDto>? _orders;
-    private IReadOnlyList<DeliveryDriverDto> _drivers = [];
-    private IReadOnlyList<string> _errors = [];
-    private readonly HashSet<int> _selectedIds = [];
-    private DispatchManifestDto? _manifest;
-    private DateOnly _date = DateOnly.FromDateTime(DateTime.Today);
-    private bool _pendingOnly = true;
-    private int _driverId;
-    private bool _busy;
-
-    protected override async Task InitializeAsync()
-    {
-        _drivers = await ExtendedPos.GetDriversAsync(activeOnly: true);
-        await LoadAsync();
-    }
-
-    private async Task LoadAsync() => _orders = await ExtendedPos.GetDeliveryOrdersAsync(_date, _pendingOnly);
-
-    private void ToggleSelect(int saleId, ChangeEventArgs e)
-    {
-        if (e.Value is bool b && b) _selectedIds.Add(saleId);
-        else _selectedIds.Remove(saleId);
-    }
-
-    private async Task DispatchAsync()
-    {
-        _busy = true;
-        _errors = [];
-        try
-        {
-            _manifest = await ExtendedPos.AssignDriverAsync(_driverId, _selectedIds.ToList());
-            _selectedIds.Clear();
-            await LoadAsync();
-            await Js.InvokeVoidAsync("window.print");
-        }
-        catch (POS.Domain.Common.DomainException ex)
-        {
-            _errors = [L[ex.Message].Value];
-        }
-        finally { _busy = false; }
-    }
-
-    private async Task PrintAsync() => await Js.InvokeVoidAsync("window.print");
-}

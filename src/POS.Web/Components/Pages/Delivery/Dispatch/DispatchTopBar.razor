@@ -1,0 +1,37 @@
+<header class="pos-top print:hidden">
+    @if (ToggleSidebar is not null)
+    {
+        <button type="button" class="btn btn-secondary btn-sm shrink-0" aria-label="@L["Nav.Menu"]" title="@L["Nav.Menu"]" @onclick="() => ToggleSidebar.Invoke()">
+            <Icon Name="menu" />
+        </button>
+    }
+
+    <div class="flex min-w-0 items-center gap-2">
+        <span class="truncate text-base font-extrabold text-slate-900">@L["Delivery.DispatchTitle"]</span>
+        <span class="hidden items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 sm:inline-flex">
+            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
+            <span>@TotalOrders</span>
+        </span>
+    </div>
+
+    <div class="ms-auto flex flex-wrap items-center gap-2">
+        <input type="date"
+               class="input input-sm w-auto"
+               aria-label="@L["Movements.Field.Date"]"
+               value="@Date.ToString("yyyy-MM-dd")"
+               @onchange="OnDateInput" />
+
+        <button type="button"
+                class="btn btn-sm @(PendingOnly ? "btn-primary" : "btn-secondary")"
+                aria-pressed="@PendingOnly"
+                @onclick="() => PendingOnlyChanged.InvokeAsync(!PendingOnly)">
+            @L["Delivery.PendingOnly"]
+        </button>
+
+        <button type="button" class="btn btn-secondary btn-sm" @onclick="OnRefresh">
+            @L["Reports.Run"]
+        </button>
+
+        <a href="dashboard" class="btn btn-secondary btn-sm shrink-0">@L["Pos.Exit"]</a>
+    </div>
+</header>

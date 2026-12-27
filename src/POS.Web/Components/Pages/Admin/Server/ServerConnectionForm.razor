@@ -1,0 +1,41 @@
+@using POS.Web.Configuration
+
+<section class="card">
+    <div class="grid gap-4 sm:grid-cols-2">
+        <FormField Label="@L["Server.Address"]" For="srv-address" Required="true">
+            <input id="srv-address" dir="ltr" class="input" placeholder="192.168.1.10,1433  or  .\SQLEXPRESS" @bind="Options.ServerAddress" />
+        </FormField>
+
+        <FormField Label="@L["Server.Database"]" For="srv-db" Required="true">
+            <input id="srv-db" dir="ltr" class="input" placeholder="GeneralPOS" @bind="Options.DatabaseName" />
+        </FormField>
+
+        <div class="sm:col-span-2">
+            <label class="toggle">
+                <input type="checkbox" class="sr-only peer" @bind="Options.UseWindowsAuth" />
+                <span class="toggle-track"></span>
+                @(Options.UseWindowsAuth ? L["Server.WindowsAuth"] : L["Server.SqlAuth"])
+            </label>
+        </div>
+
+        @if (!Options.UseWindowsAuth)
+        {
+            <FormField Label="@L["Server.Username"]" For="srv-user" Required="true">
+                <input id="srv-user" dir="ltr" class="input" @bind="Options.Username" />
+            </FormField>
+
+            <FormField Label="@L["Server.Password"]" For="srv-pass" Required="true">
+                <input id="srv-pass" type="password" dir="ltr" class="input" @bind="Options.Password" />
+            </FormField>
+        }
+    </div>
+
+    <div class="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-slate-100 pt-4">
+        <button type="button" class="btn btn-secondary" disabled="@Busy" @onclick="OnTest">
+            @L["Server.TestConnection"]
+        </button>
+        <button type="button" class="btn btn-primary" disabled="@Busy" @onclick="OnSave">
+            @L["Common.Save"]
+        </button>
+    </div>
+</section>

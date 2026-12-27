@@ -1,0 +1,40 @@
+@page "/admin/server-connection"
+@attribute [AllowAnonymous]
+@using POS.Web.Components.Pages.Admin.Server
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Server.Title"]</PageTitle>
+
+@if (!_allowed)
+{
+    <AccessDenied />
+}
+else
+{
+    <PageHeader Title="@L["Server.Title"]" Subtitle="@L["Server.Subtitle"]" />
+
+    @if (StartupState.DatabaseStartupFailed)
+    {
+        <div class="mb-5 rounded-xl border border-amber-300 bg-amber-50 p-4 text-sm text-amber-900" role="alert">
+            <p class="font-bold">@L["Server.StartupWarning"]</p>
+            @if (!string.IsNullOrWhiteSpace(StartupState.StartupError))
+            {
+                <p class="mt-1 font-mono text-xs text-amber-800" dir="ltr">@StartupState.StartupError</p>
+            }
+        </div>
+    }
+
+    @if (!string.IsNullOrWhiteSpace(_statusMessage))
+    {
+        <div class="mb-5 rounded-xl border p-3.5 text-sm font-semibold @(_statusOk ? "border-emerald-200 bg-emerald-50 text-emerald-800" : "border-red-200 bg-red-50 text-red-800")" role="status">
+            @_statusMessage
+        </div>
+    }
+
+    <ServerModeSelector Mode="_options.Mode" OnModeChange="OnModeChanged" />
+
+    <ServerConnectionForm Options="_options"
+                          Busy="_busy"
+                          OnTest="TestAsync"
+                          OnSave="SaveAsync" />
+}

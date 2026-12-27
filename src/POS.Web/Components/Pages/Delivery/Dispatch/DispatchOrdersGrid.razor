@@ -1,0 +1,63 @@
+<section class="pos-products print:hidden">
+    <ErrorList Errors="Errors" />
+
+    <div class="pos-grid-wrap">
+        @if (Orders is null)
+        {
+            <LoadingSkeleton />
+        }
+        else if (Orders.Count == 0)
+        {
+            <EmptyState Title="@L["Delivery.NoOrders"]" Icon="clipboard" />
+        }
+        else
+        {
+            <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                @foreach (var order in Orders)
+                {
+                    var selected = SelectedIds.Contains(order.SaleId);
+                    var seq = order.ReceiptSequence > 0 ? order.ReceiptSequence : order.SaleId;
+                    <button type="button"
+                            class="dispatch-order-card @(selected ? "dispatch-order-card-selected" : "")"
+                            aria-pressed="@selected"
+                            @key="order.SaleId"
+                            @onclick="() => OnToggleOrder.InvokeAsync(order.SaleId)">
+                        <div class="flex w-full items-center justify-between gap-2">
+                            <span dir="ltr" class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-900">#@seq</span>
+                            @if (order.DriverName is not null)
+                            {
+                                <span class="badge badge-green">@order.DriverName</span>
+                            }
+                            else
+                            {
+                                <span class="badge badge-amber">@L["Delivery.Unassigned"]</span>
+                            }
+                        </div>
+
+                        <div class="w-full text-start">
+                            <p class="truncate text-sm font-bold text-slate-900">@(order.CustomerName ?? L["Pos.WalkIn"])</p>
+                            @if (!string.IsNullOrWhiteSpace(order.CustomerPhone))
+                            {
+                                <p class="text-xs font-medium text-slate-500" dir="ltr">@order.CustomerPhone</p>
+                            }
+                        </div>
+
+                        <div class="w-full rounded-lg bg-slate-50 px-2.5 py-1.5 text-start text-xs text-slate-600">
+                            @if (!string.IsNullOrWhiteSpace(order.DeliveryZoneName))
+                            {
+                                <span class="font-bold text-brand-700">@order.DeliveryZoneName</span>
+                                <span> · </span>
+                            }
+                            <span>@(order.DeliveryAddress ?? "-")</span>
+                        </div>
+
+                        <div class="mt-auto flex w-full items-center justify-between border-t border-slate-100 pt-2">
+                            <span class="text-xs text-slate-500">@order.CreatedAtUtc.ToLocalTime().ToString("HH:mm")</span>
+                            <strong class="text-base font-extrabold text-slate-900 tabular-nums"><Money Value="order.Total" /></strong>
+                        </div>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -15,6 +15,10 @@ using POS.Web.Licensing;
 using POS.Web.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.Configuration.AddJsonFile(
+    Path.Combine(builder.Environment.ContentRootPath, "server-config.json"),
+    optional: true,
+    reloadOnChange: true);
 
 // Log files: one per day under App_Data/logs (change with Logging:File:Directory), kept for 14 days. Filters in the
 // Logging section apply to the file too, so Information and above are written by default.
@@ -29,6 +33,10 @@ builder.Services.AddSingleton<POS.Application.Modules.Printing.IReceiptImageRend
 builder.Services.AddPosSecurity();
 builder.Services.AddPosDataProtection(builder.Configuration, builder.Environment);
 builder.Services.AddSingleton<ProductLicenseService>();
+builder.Services.AddSingleton<ServerStartupState>();
+builder.Services.AddScoped<ServerConnectionService>();
+builder.Services.AddSignalR();
+builder.Services.AddSingleton<POS.Web.Realtime.PosLiveSyncService>();
 builder.Services.AddScoped<POS.Web.Components.Shared.ToastService>();
 builder.Services.AddHealthChecks()
     .AddCheck("application", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["live"])
@@ -64,17 +72,19 @@ app.UseRequestLocalization(options =>
     options.RequestCultureProviders = [new CookieRequestCultureProvider()];
 });
 
-if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+var startupState = app.Services.GetRequiredService<ServerStartupState>();
+try
 {
-    await using var migrationScope = app.Services.CreateAsyncScope();
-    var migrationDb = migrationScope.ServiceProvider.GetRequiredService<PosDbContext>();
-    await migrationDb.Database.MigrateAsync();
-}
+    if (app.Configuration.GetValue<bool>("Database:MigrateOnStartup"))
+    {
+        await using var migrationScope = app.Services.CreateAsyncScope();
+        var migrationDb = migrationScope.ServiceProvider.GetRequiredService<PosDbContext>();
+        await migrationDb.Database.MigrateAsync();
+    }
 
-// Reference data and built-in roles must also be initialized when a deployment applies SQL migrations
-// separately and sets Database:MigrateOnStartup=false.
-await using (var seedScope = app.Services.CreateAsyncScope())
-{
+    // Reference data and built-in roles must also be initialized when a deployment applies SQL migrations
+    // separately and sets Database:MigrateOnStartup=false.
+    await using var seedScope = app.Services.CreateAsyncScope();
     var db = seedScope.ServiceProvider.GetRequiredService<PosDbContext>();
     await DatabaseSeeder.SeedAsync(db);
     if (app.Configuration.GetValue<bool>("Seed:SampleData"))
@@ -86,6 +96,12 @@ await using (var seedScope = app.Services.CreateAsyncScope())
         app.Configuration["Seed:AdminUserName"] ?? "admin",
         app.Configuration["Seed:AdminPassword"],
         app.Configuration.GetValue<bool>("Seed:ResetExistingAdminPassword"));
+}
+catch (Exception ex)
+{
+    startupState.DatabaseStartupFailed = true;
+    startupState.StartupError = ex.Message;
+    app.Logger.LogError(ex, "Database initialization failed; redirecting requests to /admin/server-connection.");
 }
 
 if (!app.Environment.IsDevelopment())
@@ -102,11 +118,32 @@ app.UseAntiforgery();
 app.UseLoginAntiforgeryRecovery();
 
 app.MapStaticAssets();
+app.Use(async (context, next) =>
+{
+    if (startupState.DatabaseStartupFailed)
+    {
+        var path = context.Request.Path.Value ?? string.Empty;
+        var allowed = path.StartsWith("/admin/server-connection", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/_framework", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/_blazor", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/css", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/js", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/favicon", StringComparison.OrdinalIgnoreCase);
+        if (!allowed)
+        {
+            context.Response.Redirect("/admin/server-connection");
+            return;
+        }
+    }
+
+    await next();
+});
 app.UseProductLicenseGate();
 app.MapCultureEndpoints();
 app.MapAccountEndpoints();
 app.MapExportEndpoints();
 app.MapMediaEndpoints();
+app.MapHub<POS.Web.Realtime.PosSyncHub>("/hubs/pos-sync");
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {
     Predicate = check => check.Tags.Contains("live")

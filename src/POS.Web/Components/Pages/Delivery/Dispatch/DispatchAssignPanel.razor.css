@@ -1,0 +1,23 @@
+.dispatch-driver-pill {
+    padding: 0.6rem 0.75rem;
+    border-radius: 0.75rem;
+    border: 1.5px solid #e2e8f0;
+    background-color: #ffffff;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #334155;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.15s ease;
+}
+
+.dispatch-driver-pill:hover {
+    border-color: #cbd5e1;
+    background-color: #f8fafc;
+}
+
+.dispatch-driver-pill-on {
+    border-color: #ef6c57;
+    background-color: #fff1ee;
+    color: #c2412c;
+}

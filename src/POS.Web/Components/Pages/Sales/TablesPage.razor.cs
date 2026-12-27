@@ -6,12 +6,15 @@ using POS.Web.Components.Pages.Sales.Tables;
 
 namespace POS.Web.Components.Pages.Sales;
 
-public partial class TablesPage
+public partial class TablesPage : IAsyncDisposable
 {
     [Inject] private IExtendedPosService ExtendedPos { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
+    [Inject] private POS.Web.Realtime.PosLiveSyncService LiveSync { get; set; } = default!;
 
     private enum PanelMode { None, Section, Bulk, Table }
+
+    private CancellationTokenSource? _pollCts;
 
     private IReadOnlyList<TableSectionDto>? _sections;
     private IReadOnlyList<RestaurantTableDto>? _tables;
@@ -52,7 +55,54 @@ public partial class TablesPage
             _ => _tables.Where(t => t.SectionId == _selectedSectionId).ToList()
         };
 
-    protected override async Task InitializeAsync() => await LoadAllAsync(selectFirst: true);
+    protected override async Task InitializeAsync()
+    {
+        await LoadAllAsync(selectFirst: true);
+        LiveSync.TablesChanged += OnLiveTablesChangedAsync;
+        StartPolling();
+    }
+
+    private Task OnLiveTablesChangedAsync() => InvokeAsync(async () =>
+    {
+        await LoadAllAsync();
+        StateHasChanged();
+    });
+
+    private void StartPolling()
+    {
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+        _pollCts = new CancellationTokenSource();
+        var token = _pollCts.Token;
+
+        _ = Task.Run(async () =>
+        {
+            using var timer = new PeriodicTimer(TimeSpan.FromSeconds(5));
+            try
+            {
+                while (await timer.WaitForNextTickAsync(token))
+                {
+                    if (_saving || _activePanel != PanelMode.None) continue;
+                    await InvokeAsync(async () =>
+                    {
+                        await LoadAllAsync();
+                        StateHasChanged();
+                    });
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+        }, token);
+    }
+
+    public ValueTask DisposeAsync()
+    {
+        LiveSync.TablesChanged -= OnLiveTablesChangedAsync;
+        _pollCts?.Cancel();
+        _pollCts?.Dispose();
+        return ValueTask.CompletedTask;
+    }
 
     private async Task LoadAllAsync(bool selectFirst = false)
     {
