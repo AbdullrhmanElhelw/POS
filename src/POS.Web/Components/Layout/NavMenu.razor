@@ -45,10 +45,14 @@
 
     <AuthorizeView Policy="@Permissions.SalesCreate">
         <p class="nav-section">@L["Nav.Section.Sales"]</p>
-        <NavItem Href="pos" Icon="cart" Text="@L["Nav.Pos"]" />
+        <NavItem Href="pos" Icon="cart" Text="@L["Nav.Pos"]" Exclude="pos/tables" />
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.SalesView">
         <NavItem Href="sales" Icon="receipt" Text="@L["Nav.Sales"]" />
+        <NavItem Href="pos/tables" Icon="clipboard" Text="@L["Nav.Tables"]" />
+        <NavItem Href="delivery/dispatch" Icon="truck" Text="@L["Nav.DeliveryDispatch"]" />
+        <NavItem Href="delivery/zones" Icon="building" Text="@L["Nav.DeliveryZones"]" />
+        <NavItem Href="delivery/drivers" Icon="users" Text="@L["Nav.DeliveryDrivers"]" />
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.ExpensesView">
         <p class="nav-section">@L["Nav.Section.Finance"]</p>

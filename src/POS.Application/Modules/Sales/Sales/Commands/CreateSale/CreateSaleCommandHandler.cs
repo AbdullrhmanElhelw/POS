@@ -67,7 +67,10 @@ public sealed class CreateSaleCommandHandler(
         var business = await settings.GetAsync(cancellationToken);
         var sale = Sale.Create(
             shift.Id, userId, currentUser.UserName, customer?.Id, warehouse.Id, lines, request.InvoiceDiscount, business.TaxRatePercent,
-            new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent);
+            new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent, request.DeliveryFee);
+
+        sale.SetReceiptSequence(await sales.GetNextReceiptSequenceAsync(cancellationToken));
+        sale.SetOrderContext(request.OrderType, request.TableId, request.TableName, request.DeliveryZoneId, request.DeliveryZoneName, request.DeliveryAddress);
 
         if (request.SubmissionId is { } key)
         {
@@ -161,7 +164,7 @@ public sealed class CreateSaleCommandHandler(
 
             lines.Add(new SaleLineInput(
                 product.Id, product.Name, product.Sku, product.Unit?.Symbol ?? string.Empty,
-                line.Quantity, product.SellingPrice.Amount, product.PurchaseCost.Amount, line.Discount, product.TaxRatePercent));
+                line.Quantity, product.SellingPrice.Amount, product.PurchaseCost.Amount, line.Discount, product.TaxRatePercent, line.Note));
         }
 
         return lines;

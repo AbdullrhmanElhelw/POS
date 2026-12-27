@@ -1,0 +1,103 @@
+@using POS.Domain.Sales
+
+<div class="pos-pay-compact">
+    <div class="pos-totals-compact">
+        <div class="pos-totals-row">
+            <span>@L["Sales.Subtotal"]</span><span class="tabular-nums">@FormatMoney(Totals.Subtotal)</span>
+        </div>
+        @if (Totals.LineDiscounts + Totals.InvoiceDiscount > 0)
+        {
+            <div class="pos-totals-row"><span>@L["Sales.Discounts"]</span><span class="tabular-nums">-@FormatMoney(Totals.LineDiscounts + Totals.InvoiceDiscount)</span></div>
+        }
+        @if (Totals.Tax > 0)
+        {
+            <div class="pos-totals-row"><span>@L["Sales.Tax"]</span><span class="tabular-nums">@FormatMoney(Totals.Tax)</span></div>
+        }
+        @if (DeliveryFee > 0)
+        {
+            <div class="pos-totals-row"><span>@L["Delivery.Fee"]</span><span class="tabular-nums">@FormatMoney(DeliveryFee)</span></div>
+        }
+        <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="invoiceDiscountAuth">
+            <label class="pos-totals-row items-center">
+                <span>@L["Pos.InvoiceDiscount"]</span>
+                <input id="pos-discount" type="number" class="pos-disc-compact tabular-nums" step="any" min="0" placeholder="0"
+                       aria-label="@L["Pos.InvoiceDiscount"]" value="@InvoiceDiscount" @onchange="OnDiscountChanged" />
+            </label>
+        </AuthorizeView>
+        <div class="pos-total-compact">
+            <span class="text-sm font-bold text-slate-800">@L["Sales.Total"]</span>
+            <span class="text-xl font-extrabold text-brand-700 tabular-nums" id="pos-total-box"><span id="pos-total">@FormatNum(GrandTotal)</span> <small class="text-xs font-semibold text-slate-500">@Currency</small></span>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-4 gap-1" role="group" aria-label="@L["Pos.PayHow"]">
+        <button type="button" id="pay-cash" class="@MethodClass(PosPayMethod.Cash)" aria-pressed="@(Method == PosPayMethod.Cash ? "true" : "false")" @onclick="() => OnSetMethod.InvokeAsync(PosPayMethod.Cash)">@L["PaymentMethod.Cash"]</button>
+        <button type="button" id="pay-card" class="@MethodClass(PosPayMethod.Card)" aria-pressed="@(Method == PosPayMethod.Card ? "true" : "false")" @onclick="() => OnSetMethod.InvokeAsync(PosPayMethod.Card)">@L["PaymentMethod.Card"]</button>
+        <AuthorizeView Policy="@Permissions.SalesCredit" Context="creditAuth">
+            <button type="button" id="pay-credit" class="@MethodClass(PosPayMethod.Credit)" aria-pressed="@(Method == PosPayMethod.Credit ? "true" : "false")" @onclick="() => OnSetMethod.InvokeAsync(PosPayMethod.Credit)">@L["PaymentMethod.Credit"]</button>
+        </AuthorizeView>
+        <button type="button" id="pay-split" class="@MethodClass(PosPayMethod.Split)" aria-pressed="@(Method == PosPayMethod.Split ? "true" : "false")" @onclick="() => OnSetMethod.InvokeAsync(PosPayMethod.Split)">@L["Pos.Split"]</button>
+    </div>
+
+    @if (Method is PosPayMethod.Cash or PosPayMethod.Split)
+    {
+        <div class="grid grid-cols-2 items-center gap-1.5">
+            <label class="flex min-w-0 flex-col gap-0.5">
+                <span class="text-[11px] font-semibold text-slate-600">@L["Pos.PaidAmount"] <kbd dir="ltr">F4</kbd></span>
+                <input id="pos-cash" type="number" dir="ltr" class="input input-sm tabular-nums" step="any" min="0" value="@Cash" @onchange="OnCashChanged" />
+            </label>
+            <div class="flex flex-col items-end justify-center rounded-lg border border-slate-200 bg-white px-2.5 py-1">
+                <span class="text-[10px] font-semibold text-slate-500">@L["Pos.Change"]</span>
+                <strong class="text-sm font-extrabold tabular-nums text-emerald-700"><bdi>@FormatMoney(Change)</bdi></strong>
+            </div>
+        </div>
+        <div class="grid grid-cols-5 gap-1">
+            <button type="button" class="btn btn-secondary btn-sm whitespace-nowrap px-1 py-1 text-[10px]" disabled="@IsCartEmpty" @onclick="OnPayExact">@L["Pos.ExactCash"]</button>
+            @foreach (var amount in QuickCash)
+            {
+                var value = amount;
+                <button type="button" class="btn btn-secondary btn-sm whitespace-nowrap px-1 py-1 text-[11px] tabular-nums" disabled="@IsCartEmpty" @onclick="() => CashChanged.InvokeAsync(value)">@value</button>
+            }
+        </div>
+    }
+
+    @if (Method == PosPayMethod.Split)
+    {
+        <div class="grid grid-cols-2 gap-1.5">
+            <label class="flex flex-col gap-0.5">
+                <span class="text-[11px] font-semibold text-slate-600">@L["PaymentMethod.Card"]</span>
+                <input id="pos-card" type="number" class="input input-sm tabular-nums" step="any" min="0" value="@Card" @onchange="OnCardChanged" />
+            </label>
+            <AuthorizeView Policy="@Permissions.SalesCredit" Context="splitCreditAuth">
+                <label class="flex flex-col gap-0.5">
+                    <span class="text-[11px] font-semibold text-slate-600">@L["PaymentMethod.Credit"]</span>
+                    <input id="pos-credit" type="number" class="input input-sm tabular-nums" step="any" min="0" value="@Credit" @onchange="OnCreditChanged" />
+                </label>
+            </AuthorizeView>
+        </div>
+    }
+
+    <p class="@(HintIsProblem ? "pos-hint-compact pos-hint-warn" : "pos-hint-compact")" id="pos-hint" aria-live="polite">@Hint</p>
+
+    @if (OrderType == OrderType.DineIn)
+    {
+        <div class="flex flex-col gap-1.5">
+            <button type="button" id="pos-kitchen-print" class="btn btn-secondary btn-sm w-full justify-center py-1.5 text-xs font-bold" disabled="@(Saving || IsCartEmpty || TableId == 0)" @onclick="OnPrintKitchen">
+                @L["Pos.PrintKitchen"] <kbd class="ms-1">F7</kbd>
+            </button>
+            <button type="button" id="pos-checkout" class="pos-checkout-compact" disabled="@(!CanCheckout)" @onclick="OnCheckout">
+                <span class="truncate">@L["Pos.CompleteSale"]</span>
+                <span class="tabular-nums"><bdi>@FormatMoney(GrandTotal)</bdi></span>
+                <kbd>F9</kbd>
+            </button>
+        </div>
+    }
+    else
+    {
+        <button type="button" id="pos-checkout" class="pos-checkout-compact" disabled="@(!CanCheckout)" @onclick="OnCheckout">
+            <span class="truncate">@L["Pos.CompleteSale"]</span>
+            <span class="tabular-nums"><bdi>@FormatMoney(GrandTotal)</bdi></span>
+            <kbd>F9</kbd>
+        </button>
+    }
+</div>

@@ -31,7 +31,7 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
 
         var sale = await db.Sales.AsNoTracking().AsSplitQuery().Include(s => s.Items).Include(s => s.Payments).Include(s => s.Returns).ThenInclude(r => r.Items).FirstAsync(s => s.Id == id, cancellationToken);
         var items = sale.Items.OrderBy(i => i.Id)
-            .Select(i => new SaleItemDto(i.ProductId, i.ProductName, i.Sku, i.UnitSymbol, i.Quantity, i.UnitPrice, i.Discount, i.LineTotal, i.ReturnedQuantity))
+            .Select(i => new SaleItemDto(i.ProductId, i.ProductName, i.Sku, i.UnitSymbol, i.Quantity, i.UnitPrice, i.Discount, i.LineTotal, i.ReturnedQuantity, i.Note))
             .ToList();
         var totals = SaleTotals.Calculate(sale.Items.Select(i => new PricedLine(i.Quantity, i.UnitPrice, i.Discount, i.TaxRatePercent)), sale.InvoiceDiscount, sale.TaxRate);
 
@@ -41,7 +41,8 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             sale.Status, sale.ReturnedTotal, items, sale.Payments.Select(p => new SalePaymentDto(p.Method, p.Amount)).ToList(),
             sale.Returns.OrderBy(r => r.Id).Select(r => new SalesReturnDto(
                 r.Id, r.Number, r.CreatedAtUtc, r.UserName, r.Reason, r.Method, r.Total, r.CashRefunded, r.AccountCredited,
-                r.Items.Select(i => new SalesReturnItemDto(i.ProductName, i.Quantity, i.Amount, i.Restock)).ToList())).ToList());
+                r.Items.Select(i => new SalesReturnItemDto(i.ProductName, i.Quantity, i.Amount, i.Restock)).ToList())).ToList(),
+            sale.ReceiptSequence, sale.OrderType, sale.TableName, sale.DeliveryZoneName, sale.DeliveryFee, sale.DeliveryAddress, sale.DriverName, sale.DispatchedAtUtc);
     }
 
     public async Task<PagedResult<SaleListItemDto>> SearchSalesAsync(SearchSalesQuery query, CancellationToken cancellationToken)
@@ -63,7 +64,7 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             .OrderByDescending(s => s.CreatedAtUtc).ThenByDescending(s => s.Id)
             .Skip((query.Page - 1) * query.PageSize)
             .Take(query.PageSize)
-            .Select(s => new SaleListItemDto(s.Id, s.Number, s.CreatedAtUtc, s.CashierName, s.CustomerName, s.Total, s.CreditAmount, s.ReturnedTotal, s.IsVoided))
+            .Select(s => new SaleListItemDto(s.Id, s.Number, s.CreatedAtUtc, s.CashierName, s.CustomerName, s.Total, s.CreditAmount, s.ReturnedTotal, s.IsVoided, s.ReceiptSequence, s.OrderType, s.TableName, s.DriverName))
             .ToListAsync(cancellationToken);
 
         return new PagedResult<SaleListItemDto>(items, totalCount, query.Page, query.PageSize);
@@ -74,6 +75,9 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
 
     public async Task<int?> GetSaleIdBySubmissionAsync(Guid submissionId, CancellationToken cancellationToken) =>
         await db.Sales.AsNoTracking().Where(s => s.SubmissionId == submissionId).Select(s => (int?)s.Id).FirstOrDefaultAsync(cancellationToken);
+
+    public async Task<int> GetNextReceiptSequenceAsync(CancellationToken cancellationToken) =>
+        (await db.Sales.AsNoTracking().MaxAsync(s => (int?)s.ReceiptSequence, cancellationToken) ?? 0) + 1;
 
     public void AddSale(Sale sale) => db.Sales.Add(sale);
 
@@ -93,5 +97,9 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             CreditAmount = s.Payments.Where(p => p.Method == PaymentMethod.Credit).Sum(p => (decimal?)p.Amount) ?? 0m,
             ReturnedTotal = s.Returns.Sum(r => (decimal?)r.Total) ?? 0m,
             IsVoided = s.VoidedAtUtc != null,
+            ReceiptSequence = s.ReceiptSequence,
+            OrderType = s.OrderType,
+            TableName = s.TableName,
+            DriverName = s.DriverName,
         };
 }

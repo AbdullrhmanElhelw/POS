@@ -1,4 +1,4 @@
-// Keyboard flow for the POS screen. F2 focuses search, F4 focuses cash, F8 holds the cart, F9 completes the sale.
+// Keyboard flow for the POS screen. F2 focuses search, F3 opens tables, F4 focuses cash, F7 prints kitchen, F8 holds cart, F9 completes sale.
 // One document-level listener, so the keys work wherever the focus is (including inside inputs).
 window.posShortcuts = (() => {
   let handler = null;
@@ -6,7 +6,7 @@ window.posShortcuts = (() => {
     register(dotNetRef) {
       this.unregister();
       handler = (event) => {
-        if (!['F2', 'F4', 'F8', 'F9'].includes(event.key)) return;
+        if (!['F2', 'F3', 'F4', 'F7', 'F8', 'F9'].includes(event.key)) return;
         event.preventDefault();
         if (event.key === 'F2' || event.key === 'F4') {
           const el = document.getElementById(event.key === 'F2' ? 'pos-search' : 'pos-cash');
@@ -27,3 +27,28 @@ window.posShortcuts = (() => {
     },
   };
 })();
+
+// Prints a receipt or kitchen ticket URL in a hidden iframe so the cashier stays on a fresh POS screen.
+window.posPrintSilent = (url) => {
+  const iframe = document.createElement('iframe');
+  iframe.style.position = 'fixed';
+  iframe.style.right = '0';
+  iframe.style.bottom = '0';
+  iframe.style.width = '0';
+  iframe.style.height = '0';
+  iframe.style.border = '0';
+  iframe.style.visibility = 'hidden';
+  iframe.setAttribute('aria-hidden', 'true');
+  iframe.src = url;
+  document.body.appendChild(iframe);
+
+  const cleanup = () => {
+    setTimeout(() => iframe.remove(), 1500);
+  };
+  iframe.addEventListener('load', () => {
+    try {
+      iframe.contentWindow?.addEventListener('afterprint', cleanup, { once: true });
+    } catch { /* cross-origin guard */ }
+    setTimeout(cleanup, 60000);
+  }, { once: true });
+};

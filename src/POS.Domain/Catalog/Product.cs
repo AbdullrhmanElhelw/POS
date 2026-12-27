@@ -38,6 +38,20 @@ public sealed class Product : Entity
     /// <summary>False means the cashier cannot give a line discount on this product.</summary>
     public bool DiscountAllowed { get; private set; } = true;
 
+    /// <summary>False means the product is stock-only (raw material) and hidden from POS checkout.</summary>
+    public ProductType Type { get; private set; } = ProductType.Sellable;
+
+    public void SetType(ProductType type)
+    {
+        if (!Enum.IsDefined(type))
+        {
+            throw new DomainException(CatalogErrors.NameRequired);
+        }
+
+        Type = type;
+        MarkUpdated();
+    }
+
     /// <summary>Name of the bigger selling or buying pack (carton, box). Empty when the product has no pack.</summary>
     public string? PackName { get; private set; }
 

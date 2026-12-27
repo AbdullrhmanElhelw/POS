@@ -24,4 +24,6 @@ public sealed record BusinessSettingsDto(
     bool PrinterRaster = true,
     string CurrencyCode = "EGP",
     bool CurrencySymbolBefore = false,
-    int CurrencyDecimals = 2);
+    int CurrencyDecimals = 2,
+    POS.Domain.Settings.PrinterMode KitchenPrinterMode = POS.Domain.Settings.PrinterMode.Browser,
+    string? KitchenPrinterTarget = null);

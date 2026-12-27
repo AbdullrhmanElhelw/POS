@@ -17,73 +17,245 @@
     }
 </div>
 
-@if (_tab is ReportTab.Sales or ReportTab.Profit)
+@if (_tab is ReportTab.Sales or ReportTab.Purchases or ReportTab.Customers or ReportTab.Shifts or ReportTab.DeliveryZones or ReportTab.Profit)
 {
-    <form class="filter-bar" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+    <form class="filter-bar print:hidden" @onsubmit="LoadAsync" @onsubmit:preventDefault>
         <label class="report-date"><span>@L["Reports.From"]</span><input type="date" class="input" @bind="_from" /></label>
         <label class="report-date"><span>@L["Reports.To"]</span><input type="date" class="input" @bind="_to" /></label>
+        @if (_tab is ReportTab.Sales or ReportTab.Shifts)
+        {
+            <select class="input" aria-label="@L["Shifts.Field.Cashier"]" @bind="_selectedUserId" @bind:after="LoadAsync">
+                <option value="">@L["Shifts.Field.Cashier"]: @L["Common.All"]</option>
+                @foreach (var user in _users)
+                {
+                    <option value="@user.Id">@user.FullName (@user.UserName)</option>
+                }
+            </select>
+        }
         <button type="submit" class="btn btn-primary">@L["Reports.Run"]</button>
-        <ExportMenu Dataset="@(_tab == ReportTab.Sales ? "sales" : "profit")" Query="@($"from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" />
+        @if (_tab is ReportTab.Sales or ReportTab.Profit)
+        {
+            <ExportMenu Dataset="@(_tab == ReportTab.Sales ? "sales" : "profit")" Query="@($"from={_from:yyyy-MM-dd}&to={_to:yyyy-MM-dd}")" />
+        }
+    </form>
+}
+else if (_tab == ReportTab.EndOfDay)
+{
+    <form class="filter-bar print:hidden" @onsubmit="LoadAsync" @onsubmit:preventDefault>
+        <label class="report-date"><span>@L["Movements.Field.Date"]</span><input type="date" class="input" @bind="_day" /></label>
+        <select class="input" aria-label="@L["Shifts.Field.Cashier"]" @bind="_selectedUserId" @bind:after="LoadAsync">
+            <option value="">@L["Shifts.Field.Cashier"]: @L["Common.All"]</option>
+            @foreach (var user in _users)
+            {
+                <option value="@user.Id">@user.FullName (@user.UserName)</option>
+            }
+        </select>
+        <button type="submit" class="btn btn-primary">@L["Reports.Run"]</button>
+        <button type="button" class="btn btn-secondary" @onclick="PrintEndOfDayAsync">@L["Sales.Print"]</button>
     </form>
 }
 
 @switch (_tab)
 {
-    case ReportTab.Sales when _sales is not null:
+    case ReportTab.Sales when _filteredSales is not null:
         <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-            <StatCard Label="@L["Reports.Invoices"]" Value="@_sales.InvoiceCount.ToString("N0")" Icon="receipt" />
-            <StatCard Label="@L["Reports.GrossSales"]" Value="@Money(_sales.GrossSales)" Icon="cart" />
-            <StatCard Label="@L["Reports.Returns"]" Value="@Money(_sales.Returns)" Icon="arrows" Tone="red" />
-            <StatCard Label="@L["Reports.NetSales"]" Value="@Money(_sales.NetSales)" Icon="wallet" />
+            <StatCard Label="@L["Reports.Invoices"]" Value="@_filteredSales.InvoiceCount.ToString("N0")" Icon="receipt" />
+            <StatCard Label="@L["Reports.GrossSales"]" Value="@Money(_filteredSales.GrossSales)" Icon="cart" />
+            <StatCard Label="@L["Reports.Returns"]" Value="@Money(_filteredSales.Returns)" Icon="arrows" Tone="red" />
+            <StatCard Label="@L["Reports.NetSales"]" Value="@Money(_filteredSales.NetSales)" Icon="wallet" />
         </div>
         <div class="mt-4 grid gap-4 lg:grid-cols-2">
             <section class="card">
                 <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.Payments"]</h2>
                 <dl class="flex flex-col gap-1 text-sm">
-                    <div class="flex justify-between"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_sales.CashReceived" /></dd></div>
-                    <div class="flex justify-between"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_sales.CardReceived" /></dd></div>
-                    <div class="flex justify-between"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="_sales.CreditSold" /></dd></div>
-                    <div class="flex justify-between"><dt>@L["Sales.Tax"]</dt><dd><Money Value="_sales.Tax" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_filteredSales.CashTotal" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_filteredSales.CardTotal" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="_filteredSales.CreditTotal" /></dd></div>
+                    <div class="flex justify-between"><dt>@L["Delivery.Fee"]</dt><dd><Money Value="_filteredSales.DeliveryFeesTotal" /></dd></div>
                 </dl>
             </section>
             <section class="card">
-                <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopProducts"]</h2>
-                @if (_sales.TopProducts.Count == 0)
+                <h2 class="mb-3 font-semibold text-slate-900">@L["Pos.OrderType"]</h2>
+                @if (_filteredSales.ByOrderType.Count == 0)
                 {
                     <EmptyState Title="@L["Reports.NoData"]" />
                 }
                 else
                 {
                     <ul class="divide-y divide-slate-100 text-sm">
-                        @foreach (var product in _sales.TopProducts)
+                        @foreach (var row in _filteredSales.ByOrderType)
                         {
-                            <li class="flex justify-between py-2" @key="product.Sku"><span>@product.ProductName <span class="text-slate-400">x @product.Quantity.ToString("0.##")</span></span><span class="font-semibold"><Money Value="product.Revenue" /></span></li>
+                            <li class="flex justify-between py-2">
+                                <span>@L[$"OrderType.{row.OrderType}"] <span class="text-slate-400">(@row.InvoiceCount)</span></span>
+                                <span class="font-semibold"><Money Value="row.NetSales" /></span>
+                            </li>
                         }
                     </ul>
                 }
             </section>
         </div>
-        <section class="card mt-4">
-            <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.Daily"]</h2>
-            @if (_sales.Daily.Count == 0)
-            {
-                <EmptyState Title="@L["Reports.NoData"]" />
-            }
-            else
-            {
-                var max = _sales.Daily.Max(d => d.Total);
-                <ul class="flex flex-col gap-2 text-sm">
-                    @foreach (var day in _sales.Daily)
+        @if (_sales is not null && SelectedUserGuid is null)
+        {
+            <div class="mt-4 grid gap-4 lg:grid-cols-2">
+                <section class="card">
+                    <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopProducts"]</h2>
+                    @if (_sales.TopProducts.Count == 0)
                     {
-                        <li class="flex items-center gap-3" @key="day.Date">
-                            <span class="w-24 shrink-0 text-slate-500" dir="ltr">@day.Date.ToString("yyyy-MM-dd")</span>
-                            <span class="h-3 rounded bg-brand-500" style="@($"width:{(max == 0 ? 0 : day.Total / max * 100):0}%")"></span>
-                            <span class="ms-auto font-semibold"><Money Value="day.Total" /> <span class="text-slate-400">(@day.InvoiceCount)</span></span>
-                        </li>
+                        <EmptyState Title="@L["Reports.NoData"]" />
+                    }
+                    else
+                    {
+                        <ul class="divide-y divide-slate-100 text-sm">
+                            @foreach (var product in _sales.TopProducts)
+                            {
+                                <li class="flex justify-between py-2" @key="product.Sku"><span>@product.ProductName <span class="text-slate-400">x @product.Quantity.ToString("0.##")</span></span><span class="font-semibold"><Money Value="product.Revenue" /></span></li>
+                            }
+                        </ul>
+                    }
+                </section>
+                <section class="card">
+                    <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.ByCashier"]</h2>
+                    @if (_filteredSales.ByCashier.Count == 0)
+                    {
+                        <EmptyState Title="@L["Reports.NoData"]" />
+                    }
+                    else
+                    {
+                        <ul class="divide-y divide-slate-100 text-sm">
+                            @foreach (var row in _filteredSales.ByCashier)
+                            {
+                                <li class="flex justify-between py-2"><span>@row.CashierName <span class="text-slate-400">(@row.InvoiceCount)</span></span><span class="font-semibold"><Money Value="row.NetSales" /></span></li>
+                            }
+                        </ul>
+                    }
+                </section>
+            </div>
+        }
+        break;
+
+    case ReportTab.EndOfDay when _endOfDay is not null:
+        <style>@@page { size: 80mm auto; margin: 3mm; }</style>
+        <article class="card receipt-thermal mx-auto max-w-sm print:max-w-none print:border-0 print:shadow-none">
+            <header class="mb-4 border-b border-slate-200 pb-3 text-center">
+                <h2 class="text-xl font-bold text-slate-900">@L["Reports.Tab.EndOfDay"]</h2>
+                <p class="mt-1 text-sm text-slate-600">@_day.ToString("yyyy-MM-dd")</p>
+            </header>
+            <dl class="divide-y divide-slate-100 text-sm">
+                <div class="flex justify-between py-2"><dt>@L["Reports.Invoices"]</dt><dd class="font-semibold tabular-nums">@_endOfDay.InvoiceCount</dd></div>
+                <div class="flex justify-between py-2"><dt>@L["Reports.GrossSales"]</dt><dd><Money Value="_endOfDay.GrossSales" /></dd></div>
+                <div class="flex justify-between py-2"><dt>@L["Reports.Returns"]</dt><dd class="text-red-700">-<Money Value="_endOfDay.Returns" /></dd></div>
+                <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Reports.NetSales"]</dt><dd><Money Value="_endOfDay.NetSales" /></dd></div>
+                <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_endOfDay.CashTotal" /></dd></div>
+                <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_endOfDay.CardTotal" /></dd></div>
+                <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="_endOfDay.CreditTotal" /></dd></div>
+                <div class="flex justify-between py-2"><dt>@L["Delivery.Fee"]</dt><dd><Money Value="_endOfDay.DeliveryFeesTotal" /></dd></div>
+            </dl>
+            @if (_endOfDay.ByCashier.Count > 0)
+            {
+                <h3 class="mt-4 border-t border-slate-200 pt-3 text-sm font-bold text-slate-900">@L["Reports.ByCashier"]</h3>
+                <ul class="mt-2 divide-y divide-slate-100 text-sm">
+                    @foreach (var row in _endOfDay.ByCashier)
+                    {
+                        <li class="flex justify-between py-1.5"><span>@row.CashierName (@row.InvoiceCount)</span><Money Value="row.NetSales" /></li>
                     }
                 </ul>
             }
-        </section>
+        </article>
+        break;
+
+    case ReportTab.Purchases when _purchases is not null:
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <StatCard Label="@L["Nav.Purchases"]" Value="@_purchases.OrderCount.ToString("N0")" Icon="clipboard" />
+            <StatCard Label="@L["Reports.TotalPurchased"]" Value="@Money(_purchases.TotalPurchased)" Icon="cart" />
+            <StatCard Label="@L["Nav.PurchaseReturn"]" Value="@_purchases.ReturnCount.ToString("N0")" Icon="arrows" Tone="red" />
+            <StatCard Label="@L["Reports.TotalReturned"]" Value="@Money(_purchases.TotalReturned)" Icon="wallet" Tone="red" />
+        </div>
+        break;
+
+    case ReportTab.Customers when _customersReport is not null:
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Pos.Customer"]</th>
+                        <th scope="col">@L["Customers.Field.Phone"]</th>
+                        <th scope="col">@L["Reports.Invoices"]</th>
+                        <th scope="col">@L["Sales.Total"]</th>
+                        <th scope="col">@L["PaymentMethod.Credit"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _customersReport)
+                    {
+                        <tr @key="row.Id">
+                            <td class="font-medium">@row.Name</td>
+                            <td><span dir="ltr">@(row.Phone ?? "-")</span></td>
+                            <td>@row.InvoiceCount</td>
+                            <td class="font-semibold"><Money Value="row.TotalSpent" /></td>
+                            <td><Money Value="row.CreditAmount" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        break;
+
+    case ReportTab.Shifts when _shiftsReport is not null:
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Shifts.Field.Register"]</th>
+                        <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                        <th scope="col">@L["Shifts.Field.OpenedAt"]</th>
+                        <th scope="col">@L["Shifts.Field.Expected"]</th>
+                        <th scope="col">@L["Shifts.Field.Counted"]</th>
+                        <th scope="col">@L["Shifts.Field.Variance"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _shiftsReport)
+                    {
+                        <tr @key="row.Id">
+                            <td class="font-medium">@row.RegisterName</td>
+                            <td>@row.CashierName</td>
+                            <td>@row.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                            <td><Money Value="row.ExpectedCash" /></td>
+                            <td>@(row.CountedCash is { } c ? Money(c) : "-")</td>
+                            <td>@(row.Variance is { } v ? Money(v) : "-")</td>
+                            <td><a href="@($"cash/shifts/{row.Id}/report")" class="link-action">@L["Shifts.PrintReport"]</a></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        break;
+
+    case ReportTab.DeliveryZones when _zonesReport is not null:
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Delivery.ZoneName"]</th>
+                        <th scope="col">@L["Reports.Invoices"]</th>
+                        <th scope="col">@L["Delivery.Fee"]</th>
+                        <th scope="col">@L["Sales.Total"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var row in _zonesReport)
+                    {
+                        <tr @key="row.ZoneName">
+                            <td class="font-medium">@row.ZoneName</td>
+                            <td>@row.OrderCount</td>
+                            <td><Money Value="row.DeliveryFees" /></td>
+                            <td class="font-semibold"><Money Value="row.SalesTotal" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
         break;
 
     case ReportTab.Profit when _profit is not null:

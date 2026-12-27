@@ -25,6 +25,7 @@ public sealed class CreateProductCommandHandler(ICatalogRepository repository, I
         product.SetExtraBarcodes(request.ExtraBarcodes);
         product.SetTaxAndDiscount(request.TaxRatePercent, request.DiscountAllowed);
         product.SetPack(request.PackName, request.PackSize);
+        product.SetType(request.Type);
         repository.AddProduct(product);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

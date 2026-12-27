@@ -1,0 +1,35 @@
+{
+  "stickers": 31,
+  "exact_phrases": 16,
+  "pages": 1,
+  "page_mm": [
+    210.00000015833328,
+    297.00000007777777
+  ],
+  "png_pixels": [
+    2480,
+    3508
+  ],
+  "png_dpi": [
+    299.9994,
+    299.9994
+  ],
+  "outer_background": "pure white",
+  "artwork_pixel_bounds": [
+    108,
+    85,
+    2379,
+    3425
+  ],
+  "cell_gaps_mm": {
+    "horizontal": 3,
+    "vertical": 2.5
+  },
+  "fonts": [
+    "Dubai Medium",
+    "Dubai Bold",
+    "Segoe Script Bold",
+    "Georgia"
+  ],
+  "artwork": "Original locally authored vector illustrations, not AI image generation"
+}

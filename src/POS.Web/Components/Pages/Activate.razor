@@ -1,0 +1,28 @@
+@page "/activate"
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@attribute [ExcludeFromInteractiveRouting]
+
+<PageTitle>@L["License.Title"]</PageTitle>
+
+<p class="mb-2 text-xs font-bold text-brand-700">@L["License.DeveloperCredit"]</p>
+<h1 class="mb-1 text-2xl font-bold text-brand-900">@L["License.Title"]</h1>
+<p class="mb-5 text-sm text-slate-500">@L["License.Subtitle"]</p>
+
+<div class="mb-5 rounded-xl border border-slate-200 bg-slate-50 p-3.5">
+    <div class="text-xs font-semibold text-slate-500">@L["License.MachineId"]</div>
+    <div class="mt-1 select-all font-mono text-base font-bold tracking-wider text-brand-900" dir="ltr">@LicenseService.MachineId</div>
+</div>
+
+@if (_errorKey is not null)
+{
+    <div class="mb-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800" role="alert">@L[_errorKey]</div>
+}
+
+<EditForm Model="Input!" FormName="activate-license" OnSubmit="SubmitAsync" class="flex flex-col gap-4">
+    <FormField Label="@L["License.ProductKey"]" For="product-key" Required="true">
+        <InputTextArea id="product-key" rows="3" dir="ltr" class="input font-mono text-xs" placeholder="GPOS1...." @bind-Value="Input!.ProductKey" />
+    </FormField>
+
+    <button type="submit" class="btn btn-primary w-full">@L["License.Activate"]</button>
+</EditForm>

@@ -21,6 +21,7 @@ public sealed class UpdateProductCommandHandler(ICatalogRepository repository, I
         product.SetExtraBarcodes(request.ExtraBarcodes);
         product.SetTaxAndDiscount(request.TaxRatePercent, request.DiscountAllowed);
         product.SetPack(request.PackName, request.PackSize);
+        product.SetType(request.Type);
         product.ChangePricing(request.PurchaseCost, request.SellingPrice);
         product.ChangeMinimumStock(request.MinimumStock);
 

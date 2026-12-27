@@ -1,0 +1,53 @@
+<section class="card mb-5">
+    <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">
+            @(IsEditing ? L["Tables.Edit"] : L["Tables.Add"])
+        </h2>
+        <button type="button" class="icon-btn" title="@L["Common.Cancel"]" aria-label="@L["Common.Cancel"]" @onclick="OnCancel">
+            <Icon Name="x" Class="h-4 w-4" />
+        </button>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-12 sm:items-end">
+        <div class="sm:col-span-3">
+            <FormField Label="@L["Tables.Section"]" For="table-section">
+                <select id="table-section" class="input" @bind="SectionId">
+                    <option value="">@L["Tables.Unassigned"]</option>
+                    @foreach (var sec in Sections)
+                    {
+                        <option value="@sec.Id">@sec.Name</option>
+                    }
+                </select>
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-3">
+            <FormField Label="@L["Tables.Name"]" For="table-name" Required="true">
+                <input id="table-name" class="input" @bind="Name" @bind:event="oninput" />
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Tables.Code"]" For="table-code" Required="true">
+                <input id="table-code" dir="ltr" class="input" @bind="Code" @bind:event="oninput" />
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Tables.Capacity"]" For="table-cap">
+                <input id="table-cap" type="number" min="1" class="input tabular-nums" @bind="Capacity" />
+            </FormField>
+        </div>
+
+        <div class="flex items-center justify-between gap-2 pb-1 sm:col-span-2">
+            <label class="toggle">
+                <input type="checkbox" class="sr-only peer" @bind="IsActive" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+            <button type="button" class="btn btn-primary" disabled="@Saving" @onclick="HandleSubmit">
+                @L["Common.Save"]
+            </button>
+        </div>
+    </div>
+</section>

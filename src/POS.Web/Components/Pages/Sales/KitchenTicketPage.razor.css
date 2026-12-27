@@ -1,0 +1,49 @@
+.kitchen-roll {
+    width: 76mm;
+    max-width: 76mm;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.kitchen-header {
+    text-align: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.kitchen-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.4rem;
+}
+
+.kitchen-table th {
+    padding: 0.3rem 0.15rem;
+    border-bottom: 1px dashed #cbd5e1;
+    font-size: 11px;
+    font-weight: 700;
+    color: #334155;
+    text-align: start;
+}
+
+.kitchen-table td {
+    padding: 0.35rem 0.15rem;
+    border-bottom: 1px dotted #e2e8f0;
+    vertical-align: top;
+}
+
+@media print {
+    .kitchen-roll {
+        width: 74mm !important;
+        max-width: 74mm !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+    }
+}

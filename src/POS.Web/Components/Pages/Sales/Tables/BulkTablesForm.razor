@@ -1,0 +1,45 @@
+<section class="card mb-5">
+    <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">@L["Tables.BulkCreate"]</h2>
+        <button type="button" class="icon-btn" title="@L["Common.Cancel"]" aria-label="@L["Common.Cancel"]" @onclick="OnCancel">
+            <Icon Name="x" Class="h-4 w-4" />
+        </button>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-12 sm:items-end">
+        <div class="sm:col-span-4">
+            <FormField Label="@L["Tables.Section"]" For="bulk-section" Required="true">
+                <select id="bulk-section" class="input" @bind="SectionId">
+                    @foreach (var sec in Sections)
+                    {
+                        <option value="@sec.Id">@sec.Name</option>
+                    }
+                </select>
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Tables.BulkPrefix"]" For="bulk-prefix">
+                <input id="bulk-prefix" dir="ltr" class="input" placeholder="R-" @bind="Prefix" @bind:event="oninput" />
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Tables.BulkCount"]" For="bulk-count">
+                <input id="bulk-count" type="number" min="1" max="50" class="input tabular-nums" @bind="Count" />
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Tables.Capacity"]" For="bulk-cap">
+                <input id="bulk-cap" type="number" min="1" class="input tabular-nums" @bind="Capacity" />
+            </FormField>
+        </div>
+
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="btn w-full whitespace-nowrap bg-slate-700 text-white hover:bg-slate-800 sm:w-auto" disabled="@Saving" @onclick="HandleSubmit">
+                @L["Tables.QuickAdd"]
+            </button>
+        </div>
+    </div>
+</section>

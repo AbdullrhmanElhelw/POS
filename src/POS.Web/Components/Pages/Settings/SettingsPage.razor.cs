@@ -42,6 +42,8 @@ public partial class SettingsPage
     private bool _printAfterSale;
     private bool _kickDrawer;
     private bool _printerRaster = true;
+    private PrinterMode _kitchenPrinterMode = PrinterMode.Browser;
+    private string? _kitchenPrinterTarget;
     private bool _testing;
     private string? _testResult;
     private bool _testOk;
@@ -78,6 +80,8 @@ public partial class SettingsPage
             _printAfterSale = settings.PrintAfterSale;
             _kickDrawer = settings.KickDrawer;
             _printerRaster = settings.PrinterRaster;
+            _kitchenPrinterMode = settings.KitchenPrinterMode;
+            _kitchenPrinterTarget = settings.KitchenPrinterTarget;
             _logo = settings.LogoFileName;
         }
     }
@@ -152,7 +156,7 @@ public partial class SettingsPage
     }
 
     private Task<POS.Application.Common.Results.Result> SavePrinterAsync() =>
-        Sender.Send(new UpdatePrinterCommand(_printerMode, _printerTarget, _paperMm, _printAfterSale, _kickDrawer, _printerRaster));
+        Sender.Send(new UpdatePrinterCommand(_printerMode, _printerTarget, _paperMm, _printAfterSale, _kickDrawer, _printerRaster, _kitchenPrinterMode, _kitchenPrinterTarget));
 
     private string TargetHint => _printerMode switch
     {

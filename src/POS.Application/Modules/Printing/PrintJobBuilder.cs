@@ -10,6 +10,11 @@ public static class PrintJobBuilder
             ? null
             : new PrinterConfig(settings.PrinterMode, settings.PrinterTarget, settings.PrinterPaperMm, settings.PrinterRaster, settings.KickDrawer);
 
+    public static PrinterConfig? KitchenConfigFrom(BusinessSettingsDto settings) =>
+        settings.KitchenPrinterMode == POS.Domain.Settings.PrinterMode.Browser || string.IsNullOrWhiteSpace(settings.KitchenPrinterTarget)
+            ? null
+            : new PrinterConfig(settings.KitchenPrinterMode, settings.KitchenPrinterTarget, settings.PrinterPaperMm, settings.PrinterRaster, false);
+
     public static byte[] Build(ReceiptDocument document, PrinterConfig config, IReceiptImageRenderer renderer)
     {
         if (!config.Raster)

@@ -22,7 +22,8 @@ public sealed class BusinessSettingsProvider(IBusinessSettingsRepository reposit
             s.BusinessName, s.TaxRatePercent, s.ReceiptFooter, s.CurrencySymbol, s.InvoicePrefix, s.MaxDiscountPercent,
             s.AllowNegativeStock, s.Phone, s.Address, s.TaxNumber, s.ThermalReceipt, s.LogoFileName, s.BackupAutomatic, s.BackupHour, s.ExpensesNeedApproval,
             s.PrinterMode, s.PrinterTarget, s.PrinterPaperMm, s.PrintAfterSale, s.KickDrawer, s.PrinterRaster,
-            s.CurrencyCode, s.CurrencySymbolBefore, s.CurrencyDecimals);
+            s.CurrencyCode, s.CurrencySymbolBefore, s.CurrencyDecimals,
+            s.KitchenPrinterMode, s.KitchenPrinterTarget);
         cache.Set(CacheKey, dto, TimeSpan.FromMinutes(10));
         return dto;
     }

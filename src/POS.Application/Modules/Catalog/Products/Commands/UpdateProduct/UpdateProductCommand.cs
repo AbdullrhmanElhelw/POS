@@ -23,6 +23,7 @@ public sealed record UpdateProductCommand : ICommand, IProductFields, IRequirePe
     public decimal PurchaseCost { get; init; }
     public decimal SellingPrice { get; init; }
     public decimal MinimumStock { get; init; }
+    public POS.Domain.Catalog.ProductType Type { get; init; } = POS.Domain.Catalog.ProductType.Sellable;
 
     int? IProductFields.ExcludedProductId => Id;
 

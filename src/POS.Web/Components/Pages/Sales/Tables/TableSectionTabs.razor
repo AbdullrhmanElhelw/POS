@@ -1,0 +1,40 @@
+<div class="tables-tabs-bar mb-5" role="tablist" aria-label="@L["Tables.Section"]">
+    @foreach (var sec in Sections)
+    {
+        var active = FilterMode == SectionFilterMode.Section && SelectedSectionId == sec.Id;
+        <button type="button"
+                role="tab"
+                aria-selected="@active"
+                class="tables-tab @(active ? "tables-tab-active" : "")"
+                @key="sec.Id"
+                @onclick="() => OnSelectSection.InvokeAsync(sec.Id)">
+            <span>@sec.Name</span>
+            <span class="tabular-nums opacity-85">(@sec.TableCount)</span>
+        </button>
+    }
+
+    @if (UnassignedCount > 0)
+    {
+        var active = FilterMode == SectionFilterMode.Unassigned;
+        <button type="button"
+                role="tab"
+                aria-selected="@active"
+                class="tables-tab @(active ? "tables-tab-active" : "")"
+                @onclick="OnSelectUnassigned">
+            <span>@L["Tables.Unassigned"]</span>
+            <span class="tabular-nums opacity-85">(@UnassignedCount)</span>
+        </button>
+    }
+
+    @{
+        var allActive = FilterMode == SectionFilterMode.All;
+    }
+    <button type="button"
+            role="tab"
+            aria-selected="@allActive"
+            class="tables-tab @(allActive ? "tables-tab-active" : "")"
+            @onclick="OnSelectAll">
+        <span>@L["Common.All"]</span>
+        <span class="tabular-nums opacity-85">(@TotalCount)</span>
+    </button>
+</div>

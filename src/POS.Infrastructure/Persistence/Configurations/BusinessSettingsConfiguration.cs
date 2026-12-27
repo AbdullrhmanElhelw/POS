@@ -24,6 +24,7 @@ public sealed class BusinessSettingsConfiguration : IEntityTypeConfiguration<Bus
         builder.Property(s => s.TaxNumber).HasMaxLength(BusinessSettings.ContactMaxLength);
         builder.Property(s => s.ThermalReceipt).HasDefaultValue(true);
         builder.Property(s => s.PrinterTarget).HasMaxLength(BusinessSettings.PrinterTargetMaxLength);
+        builder.Property(s => s.KitchenPrinterTarget).HasMaxLength(BusinessSettings.PrinterTargetMaxLength);
         builder.Property(s => s.PrinterPaperMm).HasDefaultValue(80);
         builder.Property(s => s.PrinterRaster).HasDefaultValue(true);
     }

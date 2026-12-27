@@ -19,5 +19,7 @@ public interface ISalesRepository
 
     Task<int?> GetSaleIdBySubmissionAsync(Guid submissionId, CancellationToken cancellationToken);
 
+    Task<int> GetNextReceiptSequenceAsync(CancellationToken cancellationToken) => Task.FromResult(1);
+
     void AddSale(Sale sale);
 }

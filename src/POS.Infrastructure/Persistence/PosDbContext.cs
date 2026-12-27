@@ -5,6 +5,7 @@ using POS.Domain.Audit;
 using POS.Domain.Cash;
 using POS.Domain.Catalog;
 using POS.Domain.Customers;
+using POS.Domain.Delivery;
 using POS.Domain.Expenses;
 using POS.Domain.Inventory;
 using POS.Domain.Purchasing;
@@ -70,6 +71,18 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
     public DbSet<BusinessSettings> BusinessSettings => Set<BusinessSettings>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
+
+    public DbSet<DeliveryZone> DeliveryZones => Set<DeliveryZone>();
+
+    public DbSet<DeliveryDriver> DeliveryDrivers => Set<DeliveryDriver>();
+
+    public DbSet<RestaurantTable> RestaurantTables => Set<RestaurantTable>();
+
+    public DbSet<TableSection> TableSections => Set<TableSection>();
+
+    public DbSet<TableOrder> TableOrders => Set<TableOrder>();
+
+    public DbSet<TableOrderItem> TableOrderItems => Set<TableOrderItem>();
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {

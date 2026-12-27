@@ -72,7 +72,7 @@ public class PrintingCommandTests : IAsyncLifetime
         await _app.Sender.Send(new PrintSaleReceiptCommand(_saleId, Arabic: false));
 
         var text = System.Text.Encoding.ASCII.GetString(_app.Printer.Jobs.Single().Data);
-        Assert.Contains("INV", text);
+        Assert.Contains("#1", text);
         Assert.Contains("Total", text);
     }
 

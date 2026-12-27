@@ -12,9 +12,19 @@ public sealed class PosCartLine
     public decimal Discount { get; set; }
     public decimal? TaxRatePercent { get; init; }
     public bool DiscountAllowed { get; init; } = true;
+    public string? Note { get; set; }
 
     public PosCartLine Copy() => new()
     {
-        ProductId = ProductId, Name = Name, Sku = Sku, UnitSymbol = UnitSymbol, UnitPrice = UnitPrice, Quantity = Quantity, Discount = Discount, TaxRatePercent = TaxRatePercent, DiscountAllowed = DiscountAllowed,
+        ProductId = ProductId,
+        Name = Name,
+        Sku = Sku,
+        UnitSymbol = UnitSymbol,
+        UnitPrice = UnitPrice,
+        Quantity = Quantity,
+        Discount = Discount,
+        TaxRatePercent = TaxRatePercent,
+        DiscountAllowed = DiscountAllowed,
+        Note = Note,
     };
 }

@@ -71,6 +71,12 @@ else
                 </InputSelect>
                 <FieldError For="() => _model.UnitId" />
             </FormField>
+            <FormField Label="@L["Products.Field.Type"]" For="product-type">
+                <InputSelect id="product-type" class="input" @bind-Value="_model.Type">
+                    <option value="@POS.Domain.Catalog.ProductType.Sellable">@L["ProductType.Sellable"]</option>
+                    <option value="@POS.Domain.Catalog.ProductType.StockOnly">@L["ProductType.StockOnly"]</option>
+                </InputSelect>
+            </FormField>
         </FormSection>
 
         <FormSection Title="@L["Form.Product.Pricing"]" Description="@L["Form.Product.PricingHint"]">

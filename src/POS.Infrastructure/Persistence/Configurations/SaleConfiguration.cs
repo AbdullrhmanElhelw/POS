@@ -18,6 +18,11 @@ public sealed class SaleConfiguration : IEntityTypeConfiguration<Sale>
         builder.Property(s => s.TaxRate).HasPrecision(9, 4);
         builder.Property(s => s.TaxAmount).HasPrecision(18, 4);
         builder.Property(s => s.Total).HasPrecision(18, 4);
+        builder.Property(s => s.DeliveryFee).HasPrecision(18, 2);
+        builder.Property(s => s.TableName).HasMaxLength(60);
+        builder.Property(s => s.DeliveryZoneName).HasMaxLength(100);
+        builder.Property(s => s.DeliveryAddress).HasMaxLength(250);
+        builder.Property(s => s.DriverName).HasMaxLength(Sale.NameMaxLength);
         builder.Property(s => s.ChangeGiven).HasPrecision(18, 4);
         builder.Ignore(s => s.CashAmount);
         builder.Ignore(s => s.CreditAmount);

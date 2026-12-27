@@ -38,9 +38,8 @@
             <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" @bind="_tax" />
         </FormField>
         <FormField Label="@L["Settings.ReceiptFormat"]" For="receipt-format">
-            <select id="receipt-format" class="input" value="@(_thermal ? "thermal" : "a4")" @onchange="OnFormatChanged">
-                <option value="thermal" selected="@_thermal">@L["Settings.Receipt.Thermal"]</option>
-                <option value="a4" selected="@(!_thermal)">@L["Settings.Receipt.A4"]</option>
+            <select id="receipt-format" class="input" disabled>
+                <option value="thermal" selected>@L["Settings.Receipt.Thermal"]</option>
             </select>
         </FormField>
         <div class="span-full">
@@ -175,6 +174,25 @@
                 }
             </div>
         }
+        <div class="span-full mt-2 border-t border-slate-100 pt-4">
+            <h3 class="mb-3 text-sm font-bold text-slate-800">@L["Printer.KitchenTitle"]</h3>
+            <div class="grid gap-4 md:grid-cols-2">
+                <FormField Label="@L["Printer.Mode"]" For="kitchen-printer-mode">
+                    <select id="kitchen-printer-mode" class="input" @bind="_kitchenPrinterMode">
+                        <option value="@PrinterMode.Browser">@L["Printer.Mode.None"]</option>
+                        <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+                        <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+                        <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+                    </select>
+                </FormField>
+                @if (_kitchenPrinterMode != PrinterMode.Browser)
+                {
+                    <FormField Label="@L["Printer.Target"]" For="kitchen-printer-target">
+                        <input id="kitchen-printer-target" class="input" dir="ltr" @bind="_kitchenPrinterTarget" />
+                    </FormField>
+                }
+            </div>
+        </div>
     </FormSection>
     </div>
 

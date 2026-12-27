@@ -1,0 +1,289 @@
+{
+  "page_mm": [
+    210,
+    297
+  ],
+  "dpi": 300,
+  "count": 31,
+  "layout": [
+    {
+      "number": 1,
+      "id": "hero-aya",
+      "phrase": "AYA · آية",
+      "x_mm": 6.5,
+      "y_mm": 6.5,
+      "width_mm": 97,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 2,
+      "id": "teddy-heart",
+      "phrase": null,
+      "x_mm": 106.5,
+      "y_mm": 6.5,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 3,
+      "id": "cuddling-cats",
+      "phrase": null,
+      "x_mm": 156.5,
+      "y_mm": 6.5,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 4,
+      "id": "aya-heart",
+      "phrase": "Aya ❤️",
+      "x_mm": 6.5,
+      "y_mm": 42.3125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 5,
+      "id": "my-aya",
+      "phrase": "My Aya",
+      "x_mm": 56.5,
+      "y_mm": 42.3125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 6,
+      "id": "aya-my-love",
+      "phrase": "Aya, My Love",
+      "x_mm": 106.5,
+      "y_mm": 42.3125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 7,
+      "id": "arabic-love-aya",
+      "phrase": "بحبك يا آية",
+      "x_mm": 156.5,
+      "y_mm": 42.3125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 8,
+      "id": "boy-girl-roses",
+      "phrase": null,
+      "x_mm": 6.5,
+      "y_mm": 78.125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 9,
+      "id": "favorite-person",
+      "phrase": "My Favorite Person",
+      "x_mm": 56.5,
+      "y_mm": 78.125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 10,
+      "id": "arabic-soul",
+      "phrase": "يا آية يا روح قلبي",
+      "x_mm": 106.5,
+      "y_mm": 78.125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 11,
+      "id": "love-letters",
+      "phrase": null,
+      "x_mm": 156.5,
+      "y_mm": 78.125,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 12,
+      "id": "you-are-moon",
+      "phrase": "You Are My Moon",
+      "x_mm": 6.5,
+      "y_mm": 113.9375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 13,
+      "id": "moon-stars",
+      "phrase": null,
+      "x_mm": 56.5,
+      "y_mm": 113.9375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 14,
+      "id": "arabic-fate",
+      "phrase": "آية أجمل أقداري",
+      "x_mm": 106.5,
+      "y_mm": 113.9375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 15,
+      "id": "flower-girl",
+      "phrase": null,
+      "x_mm": 156.5,
+      "y_mm": 113.9375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 16,
+      "id": "couple-hug",
+      "phrase": null,
+      "x_mm": 6.5,
+      "y_mm": 149.75,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 17,
+      "id": "forever-yours",
+      "phrase": "Forever Yours",
+      "x_mm": 56.5,
+      "y_mm": 149.75,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 18,
+      "id": "arabic-heart-piece",
+      "phrase": "إنتِ حتة من قلبي",
+      "x_mm": 106.5,
+      "y_mm": 149.75,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 19,
+      "id": "coffee-for-two",
+      "phrase": null,
+      "x_mm": 156.5,
+      "y_mm": 149.75,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 20,
+      "id": "ayas-world",
+      "phrase": "Aya's World",
+      "x_mm": 6.5,
+      "y_mm": 185.5625,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 21,
+      "id": "heart-balloons",
+      "phrase": null,
+      "x_mm": 56.5,
+      "y_mm": 185.5625,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 22,
+      "id": "arabic-lucky",
+      "phrase": "يا بختي بيكي",
+      "x_mm": 106.5,
+      "y_mm": 185.5625,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 23,
+      "id": "rose-bouquet",
+      "phrase": null,
+      "x_mm": 156.5,
+      "y_mm": 185.5625,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 24,
+      "id": "a-plus-a",
+      "phrase": "A + A = ❤️",
+      "x_mm": 6.5,
+      "y_mm": 221.375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 25,
+      "id": "bear-couple",
+      "phrase": null,
+      "x_mm": 56.5,
+      "y_mm": 221.375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 26,
+      "id": "arabic-smile",
+      "phrase": "ضحكتك دنيتي",
+      "x_mm": 106.5,
+      "y_mm": 221.375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 27,
+      "id": "aya-ribbon",
+      "phrase": "AYA",
+      "x_mm": 156.5,
+      "y_mm": 221.375,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 28,
+      "id": "arabic-moon",
+      "phrase": "إنتِ قمري",
+      "x_mm": 6.5,
+      "y_mm": 257.1875,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 29,
+      "id": "love-star",
+      "phrase": null,
+      "x_mm": 56.5,
+      "y_mm": 257.1875,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 30,
+      "id": "arabic-all-love",
+      "phrase": "كل الحب ليكي",
+      "x_mm": 106.5,
+      "y_mm": 257.1875,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    },
+    {
+      "number": 31,
+      "id": "aya-floral-name",
+      "phrase": "آية",
+      "x_mm": 156.5,
+      "y_mm": 257.1875,
+      "width_mm": 47,
+      "height_mm": 33.3125
+    }
+  ]
+}

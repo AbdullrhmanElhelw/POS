@@ -32,6 +32,11 @@ public partial class SaleDetail
     [Parameter]
     public int Id { get; set; }
 
+    [SupplyParameterFromQuery(Name = "autoprint")]
+    public int? AutoPrint { get; set; }
+
+    private bool _autoPrinted;
+
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
@@ -39,6 +44,15 @@ public partial class SaleDetail
     private IJSRuntime Js { get; set; } = default!;
 
     protected override Task ParametersChangedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!_autoPrinted && AutoPrint == 1 && _sale is not null)
+        {
+            _autoPrinted = true;
+            await PrintAsync();
+        }
+    }
 
     private async Task LoadAsync()
     {

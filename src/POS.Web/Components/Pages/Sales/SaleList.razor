@@ -81,7 +81,7 @@ else
                 @foreach (var sale in _page.Items)
                 {
                     <tr @key="sale.Id">
-                        <td dir="ltr" class="text-start font-medium"><a href="@($"sales/{sale.Id}")" class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 font-bold text-brand-900 transition hover:bg-brand-100">@sale.Number</a></td>
+                        <td dir="ltr" class="text-start font-medium"><a href="@($"sales/{sale.Id}")" class="inline-flex rounded-lg bg-brand-50 px-2.5 py-1 font-bold text-brand-900 transition hover:bg-brand-100">#@(sale.ReceiptSequence > 0 ? sale.ReceiptSequence : sale.Id)</a></td>
                         <td class="whitespace-nowrap text-slate-600">@sale.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
                         <td>@sale.CashierName</td>
                         <td>@(sale.CustomerName ?? "-")</td>

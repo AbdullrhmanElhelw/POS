@@ -16,7 +16,8 @@ public sealed class PrintSaleReceiptCommandHandler(
     {
         var business = await settings.GetAsync(cancellationToken);
         var config = PrintJobBuilder.ConfigFrom(business);
-        if (config is null)
+        var kitchenConfig = PrintJobBuilder.KitchenConfigFrom(business);
+        if (config is null && kitchenConfig is null)
         {
             return Result.Failure(PrinterException.NotConfigured);
         }
@@ -29,8 +30,23 @@ public sealed class PrintSaleReceiptCommandHandler(
 
         try
         {
-            var document = ReceiptDocumentFactory.FromSale(sale, business, request.Arabic);
-            await transport.SendAsync(config, PrintJobBuilder.Build(document, config, renderer), cancellationToken);
+            if (config is not null)
+            {
+                var document = ReceiptDocumentFactory.FromSale(sale, business, request.Arabic);
+                var job = PrintJobBuilder.Build(document, config, renderer);
+                await transport.SendAsync(config, job, cancellationToken);
+                if (sale.OrderType == OrderType.DineIn)
+                {
+                    await transport.SendAsync(config, job, cancellationToken);
+                }
+            }
+
+            if (kitchenConfig is not null)
+            {
+                var kitchenDoc = ReceiptDocumentFactory.KitchenFromSale(sale, business, request.Arabic);
+                await transport.SendAsync(kitchenConfig, PrintJobBuilder.Build(kitchenDoc, kitchenConfig, renderer), cancellationToken);
+            }
+
             return Result.Success();
         }
         catch (PrinterException ex)

@@ -1,0 +1,26 @@
+.pos-layout-root {
+    display: flex;
+    height: 100dvh;
+    width: 100%;
+    overflow: hidden;
+}
+
+.pos-layout-drawer {
+    position: fixed;
+    inset-block: 0;
+    inset-inline-start: 0;
+    z-index: 50;
+    width: 15rem;
+    height: 100%;
+    overflow-y: auto;
+    background-color: #1e293b;
+    color: #ffffff;
+    box-shadow: 0 20px 50px rgba(15, 23, 42, 0.35);
+}
+
+.pos-sidebar-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 45;
+    background-color: rgba(15, 23, 42, 0.45);
+}

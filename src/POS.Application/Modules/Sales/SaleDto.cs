@@ -4,7 +4,7 @@ namespace POS.Application.Modules.Sales;
 
 public sealed record SaleItemDto(
     int ProductId, string ProductName, string Sku, string UnitSymbol, decimal Quantity, decimal UnitPrice, decimal Discount, decimal LineTotal,
-    decimal ReturnedQuantity)
+    decimal ReturnedQuantity, string? Note = null)
 {
     public decimal RemainingQuantity => Quantity - ReturnedQuantity;
 }
@@ -37,4 +37,12 @@ public sealed record SaleDto(
     decimal ReturnedTotal,
     IReadOnlyList<SaleItemDto> Items,
     IReadOnlyList<SalePaymentDto> Payments,
-    IReadOnlyList<SalesReturnDto> Returns);
+    IReadOnlyList<SalesReturnDto> Returns,
+    int ReceiptSequence = 0,
+    OrderType OrderType = OrderType.Takeaway,
+    string? TableName = null,
+    string? DeliveryZoneName = null,
+    decimal DeliveryFee = 0m,
+    string? DeliveryAddress = null,
+    string? DriverName = null,
+    DateTime? DispatchedAtUtc = null);

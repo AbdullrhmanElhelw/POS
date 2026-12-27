@@ -45,6 +45,7 @@ public static class DependencyInjection
         services.AddScoped<POS.Application.Modules.Customers.ICustomersRepository, Customers.CustomersRepository>();
         services.AddScoped<POS.Application.Modules.Cash.ICashRepository, Cash.CashRepository>();
         services.AddScoped<POS.Application.Modules.Sales.ISalesRepository, Sales.SalesRepository>();
+        services.AddScoped<POS.Application.Modules.Restaurant.IExtendedPosService, Sales.ExtendedPosService>();
         services.AddScoped<POS.Application.Modules.Settings.IBusinessSettingsRepository, Settings.BusinessSettingsRepository>();
         services.AddScoped<POS.Application.Modules.Audit.IAuditRepository, Audit.AuditRepository>();
         services.AddScoped<POS.Application.Modules.Reports.IReportsRepository, Reports.ReportsRepository>();

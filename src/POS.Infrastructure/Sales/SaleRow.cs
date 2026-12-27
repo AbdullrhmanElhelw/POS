@@ -13,4 +13,8 @@ internal sealed class SaleRow
     public decimal CreditAmount { get; init; }
     public decimal ReturnedTotal { get; init; }
     public bool IsVoided { get; init; }
+    public int ReceiptSequence { get; init; }
+    public POS.Domain.Sales.OrderType OrderType { get; init; }
+    public string? TableName { get; init; }
+    public string? DriverName { get; init; }
 }

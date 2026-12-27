@@ -85,7 +85,21 @@ public sealed class BusinessSettings : Entity
     /// <summary>Send the receipt as a picture so Arabic always prints correctly. Off sends plain Latin text.</summary>
     public bool PrinterRaster { get; private set; } = true;
 
+    public PrinterMode KitchenPrinterMode { get; private set; } = PrinterMode.Browser;
+
+    /// <summary>Second printer (Kitchen) target: Windows printer name, host:port, or serial port.</summary>
+    public string? KitchenPrinterTarget { get; private set; }
+
     public const int PrinterTargetMaxLength = 120;
+
+    public void SetKitchenPrinter(PrinterMode mode, string? target)
+    {
+        KitchenPrinterMode = mode;
+        KitchenPrinterTarget = mode == PrinterMode.Browser
+            ? null
+            : Text.Optional(target, PrinterTargetMaxLength, SettingsErrors.ContactTooLong);
+        MarkUpdated();
+    }
 
     public void SetPrinter(PrinterMode mode, string? target, int paperMm, bool printAfterSale, bool kickDrawer, bool raster)
     {

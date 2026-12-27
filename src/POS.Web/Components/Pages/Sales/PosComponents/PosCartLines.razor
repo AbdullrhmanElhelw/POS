@@ -1,0 +1,101 @@
+<div class="pos-cart-head">
+    <h2>@L["Pos.Cart"] <span class="text-slate-400">(@Cart.Count)</span></h2>
+    <div class="flex gap-1.5">
+        <button type="button" class="btn btn-secondary btn-sm" disabled="@(Cart.Count == 0)" @onclick="OnHold">@L["Pos.Hold"] <kbd>F8</kbd></button>
+        <button type="button" id="pos-clear" class="btn btn-secondary btn-sm !text-red-700" disabled="@(Cart.Count == 0)" @onclick="OnRequestClear">@L["Pos.Clear"]</button>
+    </div>
+</div>
+
+@if (Held.Count > 0)
+{
+    <div class="pos-held">
+        <span class="text-xs font-semibold text-slate-500">@L["Pos.HeldBills"]</span>
+        @for (var i = 0; i < Held.Count; i++)
+        {
+            var index = i;
+            <button type="button" class="badge badge-amber cursor-pointer" @onclick="() => OnResume.InvokeAsync(index)">@L["Pos.Resume"] #@(index + 1) (@Held[index].Count)</button>
+        }
+    </div>
+}
+
+<div class="pos-lines-area">
+    @if (Cart.Count == 0)
+    {
+        <div class="pos-empty-box">
+            <Icon Name="cart" Class="h-8 w-8 text-slate-300" />
+            <span class="text-xs font-medium text-slate-400">@L["Pos.EmptyCart"]</span>
+        </div>
+    }
+    else
+    {
+        <div class="flex flex-col gap-2 py-2">
+            @foreach (var line in Cart)
+            {
+                var showNote = _noteOpen.Contains(line.ProductId) || !string.IsNullOrWhiteSpace(line.Note);
+                <div class="pos-cart-card" @key="line.ProductId">
+                    <div class="flex items-start justify-between gap-2">
+                        <div class="min-w-0 flex-1">
+                            <span class="block truncate text-sm font-bold text-slate-900">@line.Name</span>
+                            <span class="text-[11px] text-slate-500 tabular-nums">@FormatNum(line.UnitPrice) @line.UnitSymbol</span>
+                        </div>
+                        <span class="shrink-0 text-sm font-extrabold text-slate-900 tabular-nums">
+                            <bdi>@FormatMoney(line.Quantity * line.UnitPrice - line.Discount)</bdi>
+                        </span>
+                    </div>
+
+                    <div class="mt-2 flex items-center gap-1.5">
+                        <div class="pos-pill-stepper" dir="ltr">
+                            <button type="button" class="pos-pill-btn" aria-label="@L["Pos.DecreaseQuantity", line.Name]" @onclick="() => OnAdjustQuantity.InvokeAsync((line, -1))">&minus;</button>
+                            <input type="number" class="pos-pill-qty tabular-nums" step="any" min="0" value="@line.Quantity" aria-label="@L["Pos.Qty"]"
+                                   @onchange="e => OnSetQuantity.InvokeAsync((line, e))" />
+                            <button type="button" class="pos-pill-btn" aria-label="@L["Pos.IncreaseQuantity", line.Name]" @onclick="() => OnAdjustQuantity.InvokeAsync((line, 1))">+</button>
+                        </div>
+
+                        <button type="button"
+                                class="pos-note-toggle @(showNote ? "pos-note-toggle-on" : "")"
+                                aria-expanded="@showNote"
+                                aria-label="@($"{L["Pos.ItemNote"]}: {line.Name}")"
+                                @onclick="() => ToggleNote(line.ProductId)">
+                            @L["Pos.ItemNote"]
+                        </button>
+
+                        <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="discountAuth">
+                            @if (line.DiscountAllowed && line.Discount == 0 && !DiscountOpen.Contains(line.ProductId))
+                            {
+                                <button type="button" class="pos-link" @onclick="() => OnOpenDiscount.InvokeAsync(line.ProductId)">@L["Pos.LineDiscount"]</button>
+                            }
+                        </AuthorizeView>
+
+                        <span class="flex-1"></span>
+                        <button type="button" class="icon-btn pos-remove" title="@L["Purchases.RemoveLine"]" aria-label="@L["Purchases.RemoveLine"]" @onclick="() => OnRemoveLine.InvokeAsync(line)">
+                            <Icon Name="trash" Class="h-4 w-4" />
+                        </button>
+                    </div>
+
+                    @if (showNote)
+                    {
+                        <div class="mt-2">
+                            <input type="text"
+                                   class="pos-note-input"
+                                   maxlength="200"
+                                   placeholder="@L["Pos.ItemNotePlaceholder"]"
+                                   aria-label="@L["Pos.ItemNote"]"
+                                   @bind="line.Note" />
+                        </div>
+                    }
+
+                    <AuthorizeView Policy="@Permissions.SalesApplyDiscount" Context="discountAuth2">
+                        @if (line.DiscountAllowed && (line.Discount != 0 || DiscountOpen.Contains(line.ProductId)))
+                        {
+                            <label class="mt-2 flex items-center justify-between gap-2 text-xs text-slate-600">
+                                <span>@L["Pos.LineDiscount"]</span>
+                                <input type="number" class="pos-disc-pill tabular-nums" step="any" min="0" value="@line.Discount"
+                                       aria-label="@L["Pos.LineDiscount"]" @onchange="e => OnSetLineDiscount.InvokeAsync((line, e))" />
+                            </label>
+                        }
+                    </AuthorizeView>
+                </div>
+            }
+        </div>
+    }
+</div>

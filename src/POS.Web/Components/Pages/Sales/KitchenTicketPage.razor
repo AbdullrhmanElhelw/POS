@@ -1,0 +1,58 @@
+@page "/pos/kitchen/{OrderId:int}"
+@attribute [Authorize(Policy = Permissions.SalesView)]
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Kitchen.Title"]</PageTitle>
+
+<div class="print:hidden">
+    <PageHeader Title="@L["Kitchen.Title"]">
+        <button type="button" class="btn btn-primary" @onclick="PrintAsync">@L["Sales.Print"]</button>
+    </PageHeader>
+</div>
+
+@if (_order is null && _loaded)
+{
+    <EmptyState Title="@L["Sales.NotFound"]" Icon="clipboard" />
+}
+else if (_order is not null)
+{
+    <style>@@page { size: 80mm auto; margin: 2mm; }</style>
+    <article class="kitchen-roll receipt-thermal mx-auto print:border-0 print:shadow-none">
+        <header class="kitchen-header">
+            <h2 class="text-base font-extrabold text-slate-900">@L["Kitchen.TicketTitle"] #@_order.KitchenTicketNumber</h2>
+            @if (!string.IsNullOrWhiteSpace(_order.SectionName))
+            {
+                <p class="mt-0.5 text-xs font-bold text-slate-700">@_order.SectionName</p>
+            }
+            <p class="mt-0.5 text-sm font-extrabold text-slate-900">@L["Tables.Table"]: @_order.TableName</p>
+            <p class="mt-1 text-[11px] text-slate-600">
+                @_order.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm") · @L["Shifts.Field.Cashier"]: @_order.CashierName
+            </p>
+        </header>
+
+        <table class="kitchen-table">
+            <thead>
+                <tr>
+                    <th scope="col">@L["Products.Field.Name"]</th>
+                    <th scope="col" class="text-end">@L["Stock.Field.Quantity"]</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in PrintableItems)
+                {
+                    var qty = Delta == 1 && item.LastDeltaQuantity > 0 ? item.LastDeltaQuantity : item.Quantity;
+                    <tr @key="(item.ProductId, item.Note)">
+                        <td>
+                            <div class="text-xs font-bold text-slate-900">@item.ProductName</div>
+                            @if (!string.IsNullOrWhiteSpace(item.Note))
+                            {
+                                <div class="text-[11px] font-semibold text-slate-700">• @item.Note</div>
+                            }
+                        </td>
+                        <td class="text-end text-sm font-extrabold tabular-nums">@qty.ToString("0.##")</td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </article>
+}

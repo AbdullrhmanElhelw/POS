@@ -1,0 +1,38 @@
+<section class="card mb-5">
+    <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <h2 class="text-base font-bold text-slate-900">
+            @(IsEditing ? L["Tables.EditSection"] : L["Tables.AddSection"])
+        </h2>
+        <button type="button" class="icon-btn" title="@L["Common.Cancel"]" aria-label="@L["Common.Cancel"]" @onclick="OnCancel">
+            <Icon Name="x" Class="h-4 w-4" />
+        </button>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-12 sm:items-end">
+        <div class="sm:col-span-6">
+            <FormField Label="@L["Tables.SectionName"]" For="section-name" Required="true">
+                <input id="section-name" class="input" placeholder="جاردن / الدور الأول..." @bind="Name" @bind:event="oninput" />
+            </FormField>
+        </div>
+
+        <div class="sm:col-span-2">
+            <FormField Label="@L["Common.Order"]" For="section-order">
+                <input id="section-order" type="number" min="1" class="input tabular-nums" @bind="DisplayOrder" />
+            </FormField>
+        </div>
+
+        <div class="flex items-center pb-2 sm:col-span-2">
+            <label class="toggle">
+                <input type="checkbox" class="sr-only peer" @bind="IsActive" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+        </div>
+
+        <div class="flex justify-end gap-2 sm:col-span-2">
+            <button type="button" class="btn btn-primary w-full sm:w-auto" disabled="@Saving" @onclick="HandleSubmit">
+                @L["Common.Save"]
+            </button>
+        </div>
+    </div>
+</section>

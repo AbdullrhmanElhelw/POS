@@ -12,6 +12,7 @@ public sealed record SearchProductsQuery : IQuery<PagedResult<ProductDto>>, IReq
     public int? CategoryId { get; init; }
     public int? BrandId { get; init; }
     public bool IncludeInactive { get; init; }
+    public bool OnlySellable { get; init; }
     public ProductSortField SortBy { get; init; } = ProductSortField.Name;
     public bool SortDescending { get; init; }
     public int Page { get; init; } = 1;

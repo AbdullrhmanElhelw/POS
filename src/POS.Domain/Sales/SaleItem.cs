@@ -28,6 +28,8 @@ public sealed class SaleItem : Entity
     /// <summary>Tax rate fixed for this product when sold, or null when the invoice rate applied.</summary>
     public decimal? TaxRatePercent { get; private set; }
 
+    public string? Note { get; private set; }
+
     public decimal ReturnedQuantity { get; private set; }
 
     /// <summary>Money already given back for this line.</summary>
@@ -81,6 +83,7 @@ public sealed class SaleItem : Entity
             UnitCost = line.UnitCost,
             Discount = line.Discount,
             TaxRatePercent = line.TaxRatePercent,
+            Note = string.IsNullOrWhiteSpace(line.Note) ? null : line.Note.Trim(),
         };
     }
 }

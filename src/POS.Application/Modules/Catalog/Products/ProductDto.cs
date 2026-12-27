@@ -21,4 +21,5 @@ public sealed record ProductDto(
     decimal? TaxRatePercent = null,
     bool DiscountAllowed = true,
     string? PackName = null,
-    decimal PackSize = 1);
+    decimal PackSize = 1,
+    POS.Domain.Catalog.ProductType Type = POS.Domain.Catalog.ProductType.Sellable);

@@ -54,6 +54,11 @@ public sealed class IdentitySeeder(UserManager<ApplicationUser> users, RoleManag
         {
             var resetToken = await users.GeneratePasswordResetTokenAsync(adminUser);
             Ensure(await users.ResetPasswordAsync(adminUser, resetToken, adminPassword));
+            if (adminUser.LockoutEnabled)
+            {
+                Ensure(await users.SetLockoutEndDateAsync(adminUser, null));
+                Ensure(await users.ResetAccessFailedCountAsync(adminUser));
+            }
         }
     }
 

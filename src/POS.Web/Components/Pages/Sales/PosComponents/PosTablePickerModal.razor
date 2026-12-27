@@ -1,0 +1,83 @@
+@if (IsOpen)
+{
+    <div class="pos-table-modal-backdrop" role="dialog" aria-modal="true" aria-label="@L["Pos.ChooseTableModal"]" tabindex="-1" @onkeydown="HandleKeyDown">
+        <div class="pos-table-modal-card">
+            <div class="flex items-center justify-between gap-3 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-base font-extrabold text-slate-900">@L["Pos.ChooseTableModal"]</h2>
+                    <p class="text-xs text-slate-500">@L["Tables.Subtitle"]</p>
+                </div>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label="@L["Common.Cancel"]"
+                        @onclick="OnClose">
+                    &times;
+                </button>
+            </div>
+
+            @if (Sections.Count > 0)
+            {
+                <div class="mt-3">
+                    <p class="mb-1.5 text-xs font-bold text-slate-500">@L["Tables.Section"]</p>
+                    <div class="flex flex-wrap gap-2">
+                        @foreach (var sec in Sections)
+                        {
+                            var active = SelectedSectionId == sec.Id;
+                            <button type="button"
+                                    class="pos-sec-pill @(active ? "pos-sec-pill-active" : "")"
+                                    aria-pressed="@active"
+                                    @key="sec.Id"
+                                    @onclick="() => SelectSection(sec.Id)">
+                                <span>@sec.Name</span>
+                                <span class="rounded-full px-1.5 py-0.5 text-[11px] tabular-nums @(active ? "bg-white/20 text-white" : "bg-slate-200 text-slate-700")">
+                                    @sec.TableCount
+                                </span>
+                            </button>
+                        }
+                    </div>
+                </div>
+            }
+
+            <div class="mt-3 min-h-0 flex-1 overflow-y-auto">
+                <p class="mb-2 text-xs font-bold text-slate-500">@L["Tables.Select"]</p>
+                @if (VisibleTables.Count == 0)
+                {
+                    <EmptyState Title="@L["Tables.Empty"]" Icon="clipboard" />
+                }
+                else
+                {
+                    <div class="grid gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                        @foreach (var table in VisibleTables)
+                        {
+                            var occupied = table.OpenOrderId is not null;
+                            var selected = SelectedTableId == table.Id;
+                            <button type="button"
+                                    class="pos-table-tile @(occupied ? "pos-table-tile-busy" : "pos-table-tile-free") @(selected ? "ring-2 ring-brand-500" : "")"
+                                    aria-pressed="@selected"
+                                    @key="table.Id"
+                                    @onclick="() => OnSelectTable.InvokeAsync(table.Id)">
+                                <div class="flex w-full items-center justify-between gap-1.5">
+                                    <span class="truncate text-sm font-bold text-slate-900">@table.Name</span>
+                                    <span class="badge shrink-0 @(occupied ? "badge-red" : "badge-green")">
+                                        @(occupied ? L["Tables.Occupied"] : L["Tables.Available"])
+                                    </span>
+                                </div>
+                                <div class="flex w-full items-center justify-between gap-2 text-xs text-slate-500">
+                                    <bdi dir="ltr" class="truncate rounded bg-white/70 px-1.5 py-0.5 font-mono text-[11px] font-semibold text-slate-600">@table.Code</bdi>
+                                    @if (occupied)
+                                    {
+                                        <strong class="shrink-0 font-bold text-rose-700 tabular-nums"><bdi>@table.OpenTotal.ToString("0.00")</bdi></strong>
+                                    }
+                                    else
+                                    {
+                                        <span class="shrink-0">@L["Tables.Seats", table.Capacity]</span>
+                                    }
+                                </div>
+                            </button>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

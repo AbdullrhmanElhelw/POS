@@ -580,10 +580,15 @@
   .pos-chip { @apply inline-flex h-11 shrink-0 items-center whitespace-nowrap rounded-xl border border-slate-200 bg-white px-5 text-sm font-bold text-slate-700 transition hover:border-brand-500; }
   .pos-chip-on { @apply border-[#9CC7DB] bg-[#DFEEF4] text-brand-900 hover:border-[#33657B]; }
   .pos-grid-wrap { @apply min-h-0 flex-1 overflow-y-auto pe-1; }
-  .pos-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4 2xl:grid-cols-5; }
+  .pos-grid { @apply grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-3 2xl:grid-cols-4; }
   .pos-tile { @apply flex min-w-0 flex-col gap-2 rounded-2xl border border-slate-200 bg-white p-3 text-start shadow-card transition hover:border-brand-500 hover:shadow-lift active:scale-[0.98]; }
   .pos-tile-name { @apply line-clamp-2 min-h-[2.5rem] text-sm font-bold leading-snug text-slate-900; }
-  .pos-tile-foot { @apply mt-auto flex flex-wrap items-center justify-between gap-1; }
+  .pos-tile-foot { @apply mt-auto flex items-end justify-between gap-2; }
+  .pos-price-col { @apply flex min-w-0 flex-col items-start gap-1; }
+  .pos-tile-add { @apply flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200 bg-slate-50 text-lg font-bold text-slate-600 transition group-hover:bg-brand-500 group-hover:text-white; }
+  .pos-segmented { @apply grid grid-cols-3 gap-1 rounded-xl bg-slate-100 p-1; }
+  .pos-seg-btn { @apply h-9 truncate rounded-lg px-2 text-xs font-bold text-slate-600 transition hover:text-slate-900; }
+  .pos-seg-on { @apply bg-white text-brand-700 shadow-sm; }
   .pos-price { @apply whitespace-nowrap text-base font-extrabold tabular-nums text-slate-900; }
   .pos-stock { @apply whitespace-nowrap rounded-full px-2.5 py-0.5 text-xs font-bold tabular-nums; }
   .pos-stock-ok { @apply bg-emerald-100 text-emerald-800; }
@@ -620,7 +625,7 @@
   .pos-disc-input { @apply h-10 w-24 shrink-0 rounded-lg border border-slate-300 bg-white px-2 text-center text-sm tabular-nums text-slate-900 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/30; }
   .pos-inv-disc { @apply items-center gap-2 whitespace-nowrap; }
   .pos-inv-disc > span { @apply min-w-0 flex-1 truncate; }
-  .pos-pay { @apply flex shrink-0 flex-col gap-2 overflow-y-auto border-t border-slate-200 bg-slate-50 p-3; }
+  .pos-pay { @apply flex shrink-0 flex-col gap-1.5 overflow-y-auto border-t border-slate-200 bg-slate-50 p-2.5; }
   .pos-mobile-checkout { display: none; }
   @media (min-width: 768px) and (max-width: 1023px) {
     .pos-top { flex-wrap: wrap; }
@@ -661,8 +666,8 @@
     .table-wrap .data-table tbody tr.bg-red-50 td:first-child,
     .table-wrap .data-table tbody tr.bg-red-50 td:last-child { background: #fef2f2; }
   }
-  @media (max-height: 800px) { .pos-quick { display: none !important; } }
-  @media (max-height: 700px) { .pos-steps { display: none; } .pos-pay { gap: 0.375rem; padding: 0.5rem 0.75rem; } }
+  @media (max-height: 820px) { .pos-steps { display: none; } }
+  @media (max-height: 680px) { .pos-quick { display: none !important; } .pos-pay { gap: 0.375rem; padding: 0.5rem 0.75rem; } }
   .pos-totals { @apply flex flex-col gap-0.5; }
   .pos-totals-sub { @apply flex items-center justify-between gap-2 text-xs text-slate-500; }
   .pos-total { @apply flex items-baseline justify-between gap-2 border-t border-slate-200 pt-1.5; }
@@ -676,7 +681,7 @@
   .pos-quick { @apply flex flex-wrap gap-1.5; }
   .pos-hint { @apply min-h-[1.25rem] text-center text-sm font-semibold text-emerald-700; }
   .pos-hint-warn { @apply text-amber-700; }
-  .pos-checkout { @apply flex min-h-[3.75rem] w-full shrink-0 items-center justify-between gap-3 rounded-xl bg-brand-500 px-5 text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-white disabled:shadow-none; }
+  .pos-checkout { @apply flex min-h-[3.25rem] w-full shrink-0 items-center justify-between gap-3 rounded-xl bg-brand-500 px-5 text-white shadow-sm shadow-brand-600/20 transition hover:bg-brand-600 hover:text-white disabled:cursor-not-allowed disabled:bg-slate-200 disabled:text-slate-500 disabled:shadow-none; }
   .pos-checkout-text { @apply min-w-0 truncate whitespace-nowrap text-base xl:text-lg font-extrabold; }
   .pos-checkout-amount { @apply shrink-0 whitespace-nowrap text-base xl:text-lg font-extrabold; }
   .pos-checkout kbd { @apply hidden; }

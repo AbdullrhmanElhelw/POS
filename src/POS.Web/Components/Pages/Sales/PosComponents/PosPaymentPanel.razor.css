@@ -1,0 +1,128 @@
+.pos-pay-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
+    border-top: 1px solid #e2e8f0;
+    background-color: #f8fafc;
+    padding: 0.5rem 0.7rem;
+    flex-shrink: 0;
+    overflow-y: auto;
+}
+
+.pos-totals-compact {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+}
+
+.pos-totals-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.75rem;
+    color: #475569;
+}
+
+.pos-disc-compact {
+    width: 4.5rem;
+    height: 1.65rem;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    padding: 0 0.5rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: #0f172a;
+    text-align: end;
+    outline: none;
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.pos-disc-compact:focus,
+.pos-pay-compact input[type="number"]:focus {
+    border-color: #ef6c57;
+    box-shadow: 0 0 0 2px rgba(239, 108, 87, 0.15);
+}
+
+.pos-pay-compact input[type="number"] {
+    -moz-appearance: textfield;
+    appearance: textfield;
+}
+
+.pos-pay-compact input[type="number"]::-webkit-outer-spin-button,
+.pos-pay-compact input[type="number"]::-webkit-inner-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+}
+
+.pos-total-compact {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    padding-top: 0.25rem;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.pos-method {
+    padding: 0.35rem 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 700;
+    border-radius: 0.5rem;
+    border: 1px solid #e2e8f0;
+    background-color: #ffffff;
+    color: #334155;
+    cursor: pointer;
+    text-align: center;
+}
+
+.pos-method-on {
+    border-color: #ef6c57;
+    background-color: #fff1ee;
+    color: #c2412c;
+}
+
+.pos-hint-compact {
+    font-size: 0.7rem;
+    font-weight: 600;
+    text-align: center;
+    color: #64748b;
+    margin: 0;
+}
+
+.pos-hint-warn {
+    color: #b45309;
+}
+
+.pos-checkout-compact {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.55rem 0.75rem;
+    border-radius: 0.75rem;
+    background-color: #ef6c57;
+    color: #ffffff;
+    font-size: 0.875rem;
+    font-weight: 800;
+    cursor: pointer;
+    transition: background-color 0.15s ease;
+}
+
+.pos-checkout-compact:hover:not(:disabled) {
+    background-color: #e0533c;
+}
+
+.pos-checkout-compact:disabled {
+    background-color: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.pos-checkout-compact kbd {
+    background-color: rgba(255, 255, 255, 0.22);
+    color: inherit;
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+    font-size: 0.7rem;
+}

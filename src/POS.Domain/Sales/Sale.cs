@@ -21,6 +21,29 @@ public sealed class Sale : Entity
 
     public string Number { get; private set; } = string.Empty;
 
+    /// <summary>Sequential customer-facing invoice number starting at 1.</summary>
+    public int ReceiptSequence { get; private set; }
+
+    public OrderType OrderType { get; private set; } = OrderType.Takeaway;
+
+    public int? TableId { get; private set; }
+
+    public string? TableName { get; private set; }
+
+    public int? DeliveryZoneId { get; private set; }
+
+    public string? DeliveryZoneName { get; private set; }
+
+    public decimal DeliveryFee { get; private set; }
+
+    public string? DeliveryAddress { get; private set; }
+
+    public int? DriverId { get; private set; }
+
+    public string? DriverName { get; private set; }
+
+    public DateTime? DispatchedAtUtc { get; private set; }
+
     public int ShiftId { get; private set; }
 
     public Guid CashierUserId { get; private set; }
@@ -76,6 +99,33 @@ public sealed class Sale : Entity
 
     public void TagSubmission(Guid submissionId) => SubmissionId = submissionId;
 
+    public void SetReceiptSequence(int sequence) => ReceiptSequence = sequence;
+
+    public void SetOrderContext(
+        OrderType orderType,
+        int? tableId,
+        string? tableName,
+        int? deliveryZoneId,
+        string? deliveryZoneName,
+        string? deliveryAddress)
+    {
+        OrderType = orderType;
+        TableId = tableId;
+        TableName = Text.Optional(tableName, 60, SalesErrors.PaymentInvalid);
+        DeliveryZoneId = deliveryZoneId;
+        DeliveryZoneName = Text.Optional(deliveryZoneName, 100, SalesErrors.PaymentInvalid);
+        DeliveryAddress = Text.Optional(deliveryAddress, 250, SalesErrors.PaymentInvalid);
+        MarkUpdated();
+    }
+
+    public void AssignDriver(int driverId, string driverName)
+    {
+        DriverId = driverId;
+        DriverName = Text.Required(driverName, NameMaxLength, SalesErrors.PaymentInvalid, SalesErrors.PaymentInvalid);
+        DispatchedAtUtc = DateTime.UtcNow;
+        MarkUpdated();
+    }
+
     public static Sale Create(
         int shiftId,
         Guid cashierUserId,
@@ -87,7 +137,8 @@ public sealed class Sale : Entity
         decimal taxRatePercent,
         SaleTender tender,
         string invoicePrefix = "INV",
-        decimal maxDiscountPercent = 100m)
+        decimal maxDiscountPercent = 100m,
+        decimal deliveryFee = 0m)
     {
         if (lines.Count == 0)
         {
@@ -128,9 +179,15 @@ public sealed class Sale : Entity
             throw new DomainException(SalesErrors.TotalInvalid);
         }
 
+        if (deliveryFee < 0)
+        {
+            throw new DomainException("Delivery.FeeInvalid");
+        }
+
         sale.InvoiceDiscount = invoiceDiscount;
         sale.TaxAmount = totals.Tax;
-        sale.Total = totals.Total;
+        sale.DeliveryFee = deliveryFee;
+        sale.Total = totals.Total + deliveryFee;
         sale.ApplyTender(tender);
         return sale;
     }

@@ -1,0 +1,54 @@
+<section class="pos-products">
+    @if (Errors.Count > 0)
+    {
+        <div class="pos-alert" role="alert">
+            <ErrorList Errors="Errors" Title="@(Errors.Any(e => e.StartsWith("Stock.Insufficient")) ? L["Pos.Stock.CardTitle"].Value : null)" />
+            <button type="button" class="icon-btn shrink-0" aria-label="@L["Common.Cancel"]" @onclick="OnDismissErrors"><span aria-hidden="true">&times;</span></button>
+        </div>
+    }
+
+    <div class="pos-chips" role="group" aria-label="@L["Lookups.Kind.Category"]">
+        <button type="button" class="@ChipClass(null)" aria-pressed="@(CategoryId is null ? "true" : "false")" @onclick="() => OnSelectCategory.InvokeAsync(null)">@L["Pos.AllCategories"]</button>
+        @foreach (var category in Categories)
+        {
+            var id = category.Id;
+            <button type="button" class="@ChipClass(id)" aria-pressed="@(CategoryId == id ? "true" : "false")" @key="id" @onclick="() => OnSelectCategory.InvokeAsync(id)">@category.Name</button>
+        }
+    </div>
+
+    <div class="pos-grid-wrap">
+        @if (Products.Count == 0)
+        {
+            <EmptyState Title="@L["Pos.NoProducts"]" />
+        }
+        else
+        {
+            <div class="pos-grid">
+                @foreach (var product in Products)
+                {
+                    var stock = Stock.GetValueOrDefault(product.Id);
+                    var outOfStock = !AllowNegativeStock && stock <= 0;
+                    <button type="button"
+                            class="pos-tile @(outOfStock ? "opacity-55 grayscale cursor-not-allowed" : "")"
+                            disabled="@outOfStock"
+                            aria-disabled="@outOfStock"
+                            @key="product.Id"
+                            @onclick="() => OnAddProduct.InvokeAsync(product)">
+                        @if (!string.IsNullOrEmpty(product.ImageFileName))
+                        {
+                            <ProductThumb FileName="@product.ImageFileName" Alt="@product.Name" Size="h-24 w-full" />
+                        }
+                        <span class="pos-tile-name">@product.Name</span>
+                        <span class="pos-tile-foot">
+                            <span class="pos-price-col">
+                                <span class="pos-price tabular-nums"><bdi>@FormatMoney(product.SellingPrice)</bdi></span>
+                                <span class="@StockBadge(stock)">@StockText(stock)</span>
+                            </span>
+                            <span class="pos-tile-add @(outOfStock ? "!bg-slate-200 !text-slate-400" : "")" aria-hidden="true">+</span>
+                        </span>
+                    </button>
+                }
+            </div>
+        }
+    </div>
+</section>

@@ -1,0 +1,54 @@
+@using POS.Domain.Sales
+
+<div class="p-2.5 pb-1.5">
+    <div class="pos-segmented" role="group" aria-label="@L["Pos.OrderType"]">
+        <button type="button" class="@(OrderType == OrderType.Takeaway ? "pos-seg-btn pos-seg-on" : "pos-seg-btn")" @onclick="() => OnOrderTypeChange.InvokeAsync(OrderType.Takeaway)">@L["OrderType.Takeaway"]</button>
+        <button type="button" class="@(OrderType == OrderType.DineIn ? "pos-seg-btn pos-seg-on" : "pos-seg-btn")" @onclick="() => OnOrderTypeChange.InvokeAsync(OrderType.DineIn)">@L["OrderType.DineIn"]</button>
+        <button type="button" class="@(OrderType == OrderType.Delivery ? "pos-seg-btn pos-seg-on" : "pos-seg-btn")" @onclick="() => OnOrderTypeChange.InvokeAsync(OrderType.Delivery)">@L["OrderType.Delivery"]</button>
+    </div>
+</div>
+
+@if (OrderType == OrderType.DineIn)
+{
+    <div class="mx-2.5 mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+        <div class="min-w-0">
+            <span class="block text-[11px] font-bold text-slate-500">@L["Tables.Table"]</span>
+            @if (SelectedTable is not null)
+            {
+                <span class="truncate text-sm font-bold text-slate-900">
+                    @if (!string.IsNullOrWhiteSpace(SelectedTable.SectionName))
+                    {
+                        <span class="text-brand-700">@SelectedTable.SectionName · </span>
+                    }
+                    @SelectedTable.Name
+                </span>
+            }
+            else
+            {
+                <span class="text-xs font-semibold text-amber-700">@L["Tables.Select"]</span>
+            }
+        </div>
+        <button type="button" id="pos-open-tables" class="btn btn-secondary btn-sm shrink-0" @onclick="OnOpenTablePicker">
+            @L["Pos.ChangeTable"] <kbd class="ms-1">F3</kbd>
+        </button>
+    </div>
+}
+else if (OrderType == OrderType.Delivery)
+{
+    <div class="mx-2.5 mb-1.5 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
+        <label class="flex min-w-0 flex-col gap-0.5">
+            <span class="text-[11px] font-bold text-slate-600">@L["Delivery.Zone"]</span>
+            <select id="pos-zone" class="input input-sm" value="@DeliveryZoneId" @onchange="OnZoneChanged">
+                <option value="0">@L["Common.Choose"]</option>
+                @foreach (var zone in Zones)
+                {
+                    <option value="@zone.Id">@zone.Name (@FormatMoney(zone.Fee))</option>
+                }
+            </select>
+        </label>
+        <label class="flex min-w-0 flex-col gap-0.5">
+            <span class="text-[11px] font-bold text-slate-600">@L["Delivery.Address"]</span>
+            <input id="pos-address" class="input input-sm" placeholder="@L["Delivery.AddressPlaceholder"]" value="@DeliveryAddress" @oninput="OnAddressInput" />
+        </label>
+    </div>
+}

@@ -29,9 +29,18 @@ public static class ReceiptDocumentFactory
         AddIfAny(header, string.IsNullOrWhiteSpace(settings.Phone) ? null : $"{l.Phone}: {settings.Phone}");
         AddIfAny(header, string.IsNullOrWhiteSpace(settings.TaxNumber) ? null : $"{l.TaxNumber}: {settings.TaxNumber}");
 
+        var displayNumber = sale.ReceiptSequence > 0 ? $"#{sale.ReceiptSequence}" : sale.Number;
+        var orderTypeText = sale.OrderType switch
+        {
+            OrderType.DineIn => arabic
+                ? (string.IsNullOrWhiteSpace(sale.TableName) ? "صالة" : $"صالة - {sale.TableName}")
+                : (string.IsNullOrWhiteSpace(sale.TableName) ? "Dine-In" : $"Dine-In - {sale.TableName}"),
+            OrderType.Delivery => arabic ? "دليفري" : "Delivery",
+            _ => arabic ? "تيك أواي" : "Takeaway",
+        };
         var info = new List<string>
         {
-            $"{l.Invoice}: {sale.Number}",
+            $"{l.Invoice}: {displayNumber} ({orderTypeText})",
             $"{l.Date}: {local:yyyy-MM-dd HH:mm}",
             $"{l.Cashier}: {sale.CashierName}",
         };
@@ -41,7 +50,11 @@ public static class ReceiptDocumentFactory
             info.Add(l.Cancelled);
         }
 
-        var items = sale.Items.Select(i => new ReceiptItemLine(i.ProductName, Trim(i.Quantity), Money(i.UnitPrice), Money(i.LineTotal))).ToList();
+        var items = sale.Items.Select(i =>
+        {
+            var name = string.IsNullOrWhiteSpace(i.Note) ? i.ProductName : $"{i.ProductName} ({i.Note})";
+            return new ReceiptItemLine(name, Trim(i.Quantity), Money(i.UnitPrice), Money(i.LineTotal));
+        }).ToList();
 
         var totals = new List<ReceiptTotalLine> { new(l.Subtotal, Money(sale.Subtotal)) };
         var discount = sale.LineDiscounts + sale.InvoiceDiscount;
@@ -65,6 +78,54 @@ public static class ReceiptDocumentFactory
         var footer = new List<string>();
         AddIfAny(footer, settings.ReceiptFooter);
         return new ReceiptDocument(l.Invoice, header, info, items, totals, footer, arabic, [l.Item, l.Qty, l.Price, l.Total]);
+    }
+
+    public static ReceiptDocument KitchenFromSale(SaleDto sale, BusinessSettingsDto settings, bool arabic, TimeZoneInfo? zone = null)
+    {
+        var l = arabic ? Arabic : English;
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(sale.CreatedAtUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local);
+        var displayNumber = sale.ReceiptSequence > 0 ? $"#{sale.ReceiptSequence}" : sale.Number;
+        var title = arabic ? $"أمر تحضير {displayNumber}" : $"Kitchen {displayNumber}";
+        var orderLabel = sale.OrderType switch
+        {
+            OrderType.DineIn => arabic ? $"صالة: {sale.TableName}" : $"Table: {sale.TableName}",
+            OrderType.Delivery => arabic ? $"دليفري: {sale.DeliveryZoneName}" : $"Delivery: {sale.DeliveryZoneName}",
+            _ => arabic ? "تيك أواي" : "Takeaway",
+        };
+
+        var header = new List<string> { title, orderLabel };
+        var info = new List<string>
+        {
+            $"{l.Date}: {local:yyyy-MM-dd HH:mm}",
+            $"{l.Cashier}: {sale.CashierName}",
+        };
+        var items = sale.Items.Select(i => new ReceiptItemLine(i.ProductName, Trim(i.Quantity), "", "")).ToList();
+        return new ReceiptDocument(title, header, info, items, [], [], arabic, [l.Item, l.Qty, "", ""]);
+    }
+
+    public static ReceiptDocument KitchenFromTableOrder(POS.Application.Modules.Restaurant.TableOrderDto order, bool arabic, TimeZoneInfo? zone = null)
+    {
+        var l = arabic ? Arabic : English;
+        var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAtUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local);
+        var title = arabic ? $"تذكرة تحضير #{order.KitchenTicketNumber}" : $"Kitchen #{order.KitchenTicketNumber}";
+        var tableLabel = string.IsNullOrWhiteSpace(order.SectionName)
+            ? (arabic ? $"طاولة: {order.TableName}" : $"Table: {order.TableName}")
+            : (arabic ? $"{order.SectionName} · طاولة: {order.TableName}" : $"{order.SectionName} · Table: {order.TableName}");
+        var header = new List<string> { title, tableLabel };
+        var info = new List<string>
+        {
+            $"{l.Date}: {local:yyyy-MM-dd HH:mm}",
+            $"{l.Cashier}: {order.CashierName}",
+        };
+        var deltaItems = order.Items.Where(i => i.LastDeltaQuantity > 0).ToList();
+        var source = deltaItems.Count > 0 ? deltaItems : order.Items;
+        var items = source.Select(i =>
+        {
+            var name = string.IsNullOrWhiteSpace(i.Note) ? i.ProductName : $"{i.ProductName} ({i.Note})";
+            var qty = i.LastDeltaQuantity > 0 ? i.LastDeltaQuantity : i.Quantity;
+            return new ReceiptItemLine(name, Trim(qty), "", "");
+        }).ToList();
+        return new ReceiptDocument(title, header, info, items, [], [], arabic, [l.Item, l.Qty, "", ""]);
     }
 
     public static ReceiptDocument Test(BusinessSettingsDto settings, bool arabic, DateTime nowLocal)

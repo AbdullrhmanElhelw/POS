@@ -1,0 +1,48 @@
+<article class="table-card @(IsOccupied ? "table-card-occupied" : "")">
+    <div class="table-card-header">
+        <h3 class="truncate text-base font-bold text-slate-900">@Table.Name</h3>
+        <span class="badge shrink-0 @(IsOccupied ? "badge-red" : Table.IsActive ? "badge-green" : "badge-slate")">
+            @(IsOccupied ? L["Tables.Occupied"] : Table.IsActive ? L["Tables.Available"] : L["Common.Inactive"])
+        </span>
+    </div>
+
+    <div class="table-card-code-row">
+        <span dir="ltr" class="table-code-pill">@Table.Code</span>
+    </div>
+
+    <div class="table-card-meta">
+        <span>@L["Tables.Seats", Table.Capacity]</span>
+        @if (IsOccupied)
+        {
+            <span class="text-slate-300">|</span>
+            <span>@L["Tables.OpenItems"]: <strong class="tabular-nums">@Table.OpenItemCount</strong></span>
+            <span class="text-slate-300">|</span>
+            <strong class="font-bold text-rose-700 tabular-nums"><Money Value="Table.OpenTotal" /></strong>
+        }
+    </div>
+
+    <div class="table-card-actions">
+        @if (IsOccupied)
+        {
+            <a href="@($"pos/kitchen/{Table.OpenOrderId}")" target="_blank" class="table-btn-outline">
+                <Icon Name="printer" Class="h-3.5 w-3.5" />
+                <span>@L["Tables.ViewOrder"]</span>
+            </a>
+        }
+        else if (Table.IsActive)
+        {
+            <a href="pos" class="table-btn-green">
+                <Icon Name="cart" Class="h-3.5 w-3.5" />
+                <span>@L["Tables.NewOrder"]</span>
+            </a>
+        }
+
+        @if (CanManage)
+        {
+            <button type="button" class="table-btn-outline" @onclick="() => OnEdit.InvokeAsync(Table)">
+                <Icon Name="pencil" Class="h-3.5 w-3.5" />
+                <span>@L["Common.Edit"]</span>
+            </button>
+        }
+    </div>
+</article>

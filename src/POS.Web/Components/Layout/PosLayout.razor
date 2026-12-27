@@ -1,12 +1,18 @@
 @inherits LayoutComponentBase
 
-@* Full-screen cashier shell with desktop navigation and independently scrolling product/cart panels. *@
-<div class="flex h-[100dvh] overflow-hidden">
-    <aside class="hidden h-full w-56 shrink-0 overflow-y-auto bg-brand-900 text-white xl:block">
-        <NavMenu />
-    </aside>
+<div class="pos-layout-root" @onkeydown="HandleKeyDown">
+    @if (_drawerOpen)
+    {
+        <button type="button" class="pos-sidebar-backdrop" aria-label="@L["Common.Close"]" @onclick="CloseDrawer"></button>
+        <aside class="pos-layout-drawer" @onclick="CloseDrawer">
+            <NavMenu />
+        </aside>
+    }
+
     <div class="pos-shell min-w-0 flex-1">
-        @Body
+        <CascadingValue Value="@ToggleDrawerAction" Name="PosToggleSidebar">
+            @Body
+        </CascadingValue>
     </div>
 </div>
 

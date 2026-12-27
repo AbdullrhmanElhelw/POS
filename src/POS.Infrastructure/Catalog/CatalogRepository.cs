@@ -26,6 +26,11 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
             products = products.Where(p => p.IsActive);
         }
 
+        if (query.OnlySellable)
+        {
+            products = products.Where(p => p.Type == ProductType.Sellable);
+        }
+
         if (query.CategoryId is { } categoryId)
         {
             products = products.Where(p => p.CategoryId == categoryId);
@@ -121,5 +126,6 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
             p.TaxRatePercent,
             p.DiscountAllowed,
             p.PackName,
-            p.PackSize));
+            p.PackSize,
+            p.Type));
 }

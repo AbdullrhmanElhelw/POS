@@ -13,7 +13,7 @@ public sealed class UserFieldsValidator<T> : AbstractValidator<T> where T : IUse
         RuleFor(x => x.UserName.Trim())
             .NotEmpty().WithMessage(IdentityErrors.UserNameRequired)
             .MaximumLength(UserNameMaxLength).WithMessage(IdentityErrors.UserNameTooLong)
-            .Matches("^[A-Za-z0-9._-]+$").WithMessage(IdentityErrors.UserNameInvalid);
+            .Matches(@"^[\p{L}\p{N}._-]+$").WithMessage(IdentityErrors.UserNameInvalid);
 
         RuleFor(x => x.FullName)
             .NotEmpty().WithMessage(IdentityErrors.FullNameRequired)

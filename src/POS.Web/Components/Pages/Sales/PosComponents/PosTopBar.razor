@@ -1,0 +1,67 @@
+<header class="pos-top">
+    @if (ToggleSidebar is not null)
+    {
+        <button type="button" class="btn btn-secondary btn-sm shrink-0" aria-label="@L["Nav.Menu"]" title="@L["Nav.Menu"]" @onclick="() => ToggleSidebar.Invoke()">
+            <Icon Name="menu" />
+        </button>
+    }
+    <a href="dashboard" class="pos-brand" title="@L["Pos.Exit"]">
+        @if (!string.IsNullOrEmpty(Logo))
+        {
+            <img src="@($"media/products/{Logo}")" alt="" class="h-9 w-9 rounded-lg object-contain" />
+        }
+        else
+        {
+            <BrandMark Compact="true" />
+        }
+        @if (!string.IsNullOrEmpty(Logo))
+        {
+            <span class="pos-brand-name">@BusinessName</span>
+        }
+    </a>
+
+    <div class="search-field pos-search">
+        <Icon Name="search" Class="search-icon" />
+        <input id="pos-search" type="search" class="input input-lg search-input" autofocus autocomplete="off"
+               placeholder="@L["Pos.SearchPlaceholder"]" aria-label="@L["Pos.SearchPlaceholder"]"
+               value="@Term"
+               @oninput="OnTermInput"
+               @onkeydown="OnSearchKeyDown" />
+    </div>
+
+    @if (Warehouses.Count > 1)
+    {
+        <label class="pos-pick">
+            <span>@L["Stock.Field.Warehouse"]</span>
+            <select id="pos-warehouse" class="input" value="@WarehouseId" @onchange="OnWarehouseChanged">
+                @foreach (var warehouse in Warehouses)
+                {
+                    <option value="@warehouse.Id">@warehouse.Name</option>
+                }
+            </select>
+        </label>
+    }
+
+    <label class="pos-pick">
+        <span>@L["Pos.Customer"]</span>
+        <select id="pos-customer" class="input" value="@CustomerId" @onchange="OnCustomerChanged">
+            <option value="0">@L["Pos.WalkIn"]</option>
+            @foreach (var customer in Customers)
+            {
+                <option value="@customer.Id">@customer.Name</option>
+            }
+        </select>
+    </label>
+
+    <div class="pos-user">
+        <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 lg:inline-flex">
+            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>@L["Pos.ShiftOpen"]
+        </span>
+        <LanguageSwitcher />
+        <span class="pos-user-chip" title="@RegisterName">
+            <span class="pos-avatar">@CashierInitial</span>
+            <span class="hidden min-w-0 truncate xl:inline">@CashierName</span>
+        </span>
+        <a href="dashboard" class="btn btn-secondary btn-sm shrink-0">@L["Pos.Exit"]</a>
+    </div>
+</header>

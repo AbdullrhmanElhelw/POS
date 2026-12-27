@@ -12,10 +12,12 @@ using POS.Application.Modules.Customers.Customers.Queries.SearchCustomers;
 using POS.Application.Modules.Inventory.Stock.Queries.GetWarehouseStock;
 using POS.Application.Modules.Inventory.Warehouses;
 using POS.Application.Modules.Inventory.Warehouses.Queries.ListWarehouses;
+using POS.Application.Modules.Restaurant;
 using POS.Application.Modules.Sales;
 using POS.Application.Modules.Sales.Sales.Commands.CreateSale;
 using POS.Application.Modules.Sales.Sales.Queries.GetSale;
 using POS.Domain.Sales;
+using POS.Web.Components.Pages.Sales.PosComponents;
 using POS.Web.Models;
 
 namespace POS.Web.Components.Pages.Sales;
@@ -36,6 +38,9 @@ public partial class Pos : IAsyncDisposable
     private IReadOnlyList<CustomerDto> _customers = [];
     private IReadOnlyList<WarehouseDto> _warehouses = [];
     private IReadOnlyList<LookupRow> _categories = [];
+    private IReadOnlyList<RestaurantTableDto> _tables = [];
+    private IReadOnlyList<TableSectionDto> _sections = [];
+    private IReadOnlyList<DeliveryZoneDto> _zones = [];
     private IReadOnlyList<string> _errors = [];
     private CashShiftDto? _shift;
     private IReadOnlyDictionary<int, decimal> _stock = new Dictionary<int, decimal>();
@@ -44,27 +49,29 @@ public partial class Pos : IAsyncDisposable
     private int? _categoryId;
     private int _customerId;
     private int _warehouseId;
+    private OrderType _orderType = OrderType.Takeaway;
+    private int _sectionId;
+    private int _tableId;
+    private int? _openTableOrderId;
+    private int _deliveryZoneId;
+    private string? _deliveryAddress;
     private decimal _invoiceDiscount;
     private decimal _cash;
     private bool _cashEdited;
     private decimal _card;
     private decimal _credit;
-    private PayMethod _method = PayMethod.Cash;
+    private PosPayMethod _method = PosPayMethod.Cash;
     private string _currency = string.Empty;
     private POS.Application.Modules.Settings.CurrencyFormat _format = POS.Application.Modules.Settings.CurrencyFormat.Default;
     private string _businessName = string.Empty;
     private string? _logo;
+    private bool _allowNegativeStock;
     private bool _loaded;
     private bool _saving;
     private bool _confirmClear;
+    private bool _tableModalOpen;
     private readonly HashSet<int> _discountOpen = new();
-    private SaleDone? _done;
     private Guid _submissionId = Guid.NewGuid();
-    private static readonly decimal[] QuickCash = [50, 100, 200, 500];
-
-    private enum PayMethod { Cash, Card, Credit, Split }
-
-    private sealed record SaleDone(int Id, string Number, decimal Total, decimal Change);
 
     [Inject]
     private POS.Application.Modules.Settings.BusinessSettingsProvider BusinessSettings { get; set; } = default!;
@@ -78,21 +85,35 @@ public partial class Pos : IAsyncDisposable
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
+    [Inject]
+    private IExtendedPosService ExtendedPos { get; set; } = default!;
+
+    [Inject]
+    private POS.Application.Common.Abstractions.ICurrentUser CurrentUser { get; set; } = default!;
+
     private decimal _taxRatePercent;
+
+    private DeliveryZoneDto? SelectedZone => _orderType == OrderType.Delivery
+        ? _zones.FirstOrDefault(z => z.Id == _deliveryZoneId)
+        : null;
+
+    private decimal DeliveryFee => SelectedZone?.Fee ?? 0m;
 
     private SaleTotals Totals => SaleTotals.Calculate(
         _cart.Select(l => new PricedLine(l.Quantity, l.UnitPrice, l.Discount, l.TaxRatePercent)), _invoiceDiscount, _taxRatePercent);
 
-    private decimal CardAmount => _method switch { PayMethod.Card => Totals.Total, PayMethod.Split => _card, _ => 0 };
+    private decimal GrandTotal => Totals.Total + DeliveryFee;
 
-    private decimal CreditAmount => _method switch { PayMethod.Credit => Totals.Total, PayMethod.Split => _credit, _ => 0 };
+    private decimal CardAmount => _method switch { PosPayMethod.Card => GrandTotal, PosPayMethod.Split => _card, _ => 0 };
 
-    private decimal CashDue => Totals.Total - CardAmount - CreditAmount;
+    private decimal CreditAmount => _method switch { PosPayMethod.Credit => GrandTotal, PosPayMethod.Split => _credit, _ => 0 };
+
+    private decimal CashDue => GrandTotal - CardAmount - CreditAmount;
 
     /// <summary>Cash received. Until the cashier types an amount it follows what is still due, so a plain sale needs no typing.</summary>
     private decimal Cash
     {
-        get => _method is PayMethod.Card or PayMethod.Credit ? 0 : _cashEdited ? _cash : (_cart.Count == 0 ? 0 : Math.Max(0, CashDue));
+        get => _method is PosPayMethod.Card or PosPayMethod.Credit ? 0 : _cashEdited ? _cash : (_cart.Count == 0 ? 0 : Math.Max(0, CashDue));
         set { _cash = value; _cashEdited = true; }
     }
 
@@ -102,13 +123,16 @@ public partial class Pos : IAsyncDisposable
 
     private bool NeedsCustomer => CreditAmount > 0 && _customerId == 0;
 
-    private bool CanCheckout => !_saving && _cart.Count > 0 && Short <= 0 && !NeedsCustomer;
+    private bool NeedsTable => _orderType == OrderType.DineIn && _tableId == 0;
 
-    private bool HintIsProblem => _cart.Count == 0 || Short > 0 || NeedsCustomer;
+    private bool CanCheckout => !_saving && _cart.Count > 0 && Short <= 0 && !NeedsCustomer && !NeedsTable;
+
+    private bool HintIsProblem => _cart.Count == 0 || Short > 0 || NeedsCustomer || NeedsTable;
 
     /// <summary>One plain sentence that says what to do next (or why the big button is off).</summary>
     private string Hint =>
         _cart.Count == 0 ? L["Pos.Hint.AddItems"]
+        : NeedsTable ? L["Pos.Hint.PickTable"]
         : NeedsCustomer ? L["Pos.Hint.PickCustomer"]
         : Short > 0 ? string.Format(L["Pos.Hint.Short"].Value, Num(Short))
         : Change > 0 ? $"{L["Pos.Change"]}: {Num(Change)}"
@@ -120,21 +144,11 @@ public partial class Pos : IAsyncDisposable
 
     private string Num(decimal amount) => _format.Number(amount);
 
-    private string ChipClass(int? id) => id == _categoryId ? "pos-chip pos-chip-on" : "pos-chip";
-
-    private string MethodClass(PayMethod method) => method == _method ? "pos-method pos-method-on" : "pos-method";
-
     private string StepClass(int step)
     {
-        var current = _done is not null ? 3 : _cart.Count == 0 ? 1 : 2;
+        var current = _cart.Count == 0 ? 1 : 2;
         return step == current ? "pos-step pos-step-on" : step < current ? "pos-step pos-step-done" : "pos-step";
     }
-
-    private decimal StockOf(int productId) => _stock.GetValueOrDefault(productId);
-
-    private static string StockBadge(decimal stock) => stock <= 0 ? "pos-stock pos-stock-out" : stock <= 5 ? "pos-stock pos-stock-low" : "pos-stock pos-stock-ok";
-
-    private string StockText(decimal stock) => stock <= 0 ? L["Pos.Stock.Out"] : stock <= 5 ? $"{L["Pos.Stock.Low"]} {stock:0.##}" : $"{L["Pos.Stock.In"]} {stock:0.##}";
 
     protected override async Task InitializeAsync()
     {
@@ -145,6 +159,7 @@ public partial class Pos : IAsyncDisposable
         var details = await BusinessSettings.GetAsync(CancellationToken.None);
         _businessName = details.BusinessName;
         _logo = details.LogoFileName;
+        _allowNegativeStock = details.AllowNegativeStock;
         var shift = await Sender.Send(new GetMyOpenShiftQuery());
         _shift = shift.Value;
         if (_shift is not null)
@@ -153,15 +168,31 @@ public partial class Pos : IAsyncDisposable
             _warehouseId = _warehouses.FirstOrDefault()?.Id ?? 0;
             _customers = (await Sender.Send(new SearchCustomersQuery { PageSize = SearchCustomersQuery.MaxPageSize })).Value?.Items ?? [];
             _categories = (await Sender.Send(new ListLookupsQuery(LookupKind.Category))).Value ?? [];
+            _sections = await ExtendedPos.GetSectionsAsync(activeOnly: true);
+            _sectionId = _sections.FirstOrDefault()?.Id ?? 0;
+            _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+            _zones = await ExtendedPos.GetZonesAsync(activeOnly: true);
             await SearchAsync();
         }
 
         _loaded = true;
     }
 
+    private async Task OnTermChangedAsync(string term)
+    {
+        _term = term;
+        await SearchAsync();
+    }
+
+    private async Task OnWarehouseChangedAsync(int warehouseId)
+    {
+        _warehouseId = warehouseId;
+        await LoadStockAsync();
+    }
+
     private async Task SearchAsync()
     {
-        var result = await Sender.Send(new SearchProductsQuery { Term = _term, CategoryId = _categoryId, PageSize = 60 });
+        var result = await Sender.Send(new SearchProductsQuery { Term = _term, CategoryId = _categoryId, OnlySellable = true, PageSize = 60 });
         _products = result.Value?.Items ?? [];
         await LoadStockAsync();
     }
@@ -212,11 +243,20 @@ public partial class Pos : IAsyncDisposable
     {
         switch (key)
         {
-            case "F9":
-                if (_done is null)
+            case "F3":
+                if (_orderType == OrderType.DineIn)
                 {
-                    await CheckoutAsync();
+                    _tableModalOpen = true;
                 }
+                break;
+            case "F7":
+                if (_orderType == OrderType.DineIn)
+                {
+                    await PrintKitchenTicketAsync();
+                }
+                break;
+            case "F9":
+                await CheckoutAsync();
                 break;
             case "F8":
                 Hold();
@@ -313,22 +353,31 @@ public partial class Pos : IAsyncDisposable
         _held.RemoveAt(index);
     }
 
-    private void SetMethod(PayMethod method)
+    private void SetMethod(PosPayMethod method)
     {
         _method = method;
         _cashEdited = false;
-        if (method != PayMethod.Split)
+        if (method != PosPayMethod.Split)
         {
             _card = _credit = 0;
         }
     }
 
-    private void NewSale()
+    private async Task ResetForNextSaleAsync()
     {
-        _done = null;
+        _cart.Clear();
+        _discountOpen.Clear();
+        _deliveryAddress = null;
+        _deliveryZoneId = 0;
+        _tableId = 0;
+        _sectionId = 0;
+        _openTableOrderId = null;
+        _customerId = 0;
+        ResetPayment();
+        _confirmClear = false;
         _submissionId = Guid.NewGuid();
-        _method = PayMethod.Cash;
         _term = string.Empty;
+        await LoadStockAsync();
     }
 
     private void PayExact() => Cash = Math.Max(0, CashDue);
@@ -337,12 +386,104 @@ public partial class Pos : IAsyncDisposable
     {
         _cash = _card = _credit = _invoiceDiscount = 0;
         _cashEdited = false;
-        _method = PayMethod.Cash;
+        _method = PosPayMethod.Cash;
     }
 
-    private async Task CheckoutAsync()
+    private void SetOrderType(OrderType type)
     {
-        if (_saving || _cart.Count == 0 || Short > 0)
+        _orderType = type;
+        if (type != OrderType.DineIn)
+        {
+            _tableId = 0;
+            _openTableOrderId = null;
+            _tableModalOpen = false;
+        }
+        else
+        {
+            if (_sectionId == 0 && _sections.Count > 0)
+            {
+                _sectionId = _sections[0].Id;
+            }
+            _tableModalOpen = true;
+        }
+
+        if (type == OrderType.Delivery && string.IsNullOrWhiteSpace(_deliveryAddress) && _customerId > 0)
+        {
+            _deliveryAddress = _customers.FirstOrDefault(c => c.Id == _customerId)?.Address;
+        }
+    }
+
+    private void SelectModalSection(int sectionId)
+    {
+        _sectionId = sectionId;
+    }
+
+    private async Task SelectModalTableAsync(int tableId)
+    {
+        _tableModalOpen = false;
+        await LoadTableAsync(tableId);
+    }
+
+    private void OnCustomerChanged(ChangeEventArgs e)
+    {
+        _customerId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+        if (_orderType == OrderType.Delivery && _customerId > 0)
+        {
+            var address = _customers.FirstOrDefault(c => c.Id == _customerId)?.Address;
+            if (!string.IsNullOrWhiteSpace(address))
+            {
+                _deliveryAddress = address;
+            }
+        }
+    }
+
+    private async Task OnTableChangedAsync(ChangeEventArgs e)
+    {
+        var id = int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0;
+        await LoadTableAsync(id);
+    }
+
+    private async Task LoadTableAsync(int tableId)
+    {
+        _tableId = tableId;
+        _openTableOrderId = null;
+        if (_tableId == 0)
+        {
+            return;
+        }
+
+        var openOrder = await ExtendedPos.GetOpenTableOrderAsync(_tableId);
+        if (openOrder is not null)
+        {
+            _openTableOrderId = openOrder.Id;
+            _customerId = openOrder.CustomerId ?? 0;
+            if (openOrder.WarehouseId > 0)
+            {
+                _warehouseId = openOrder.WarehouseId;
+            }
+
+            _cart.Clear();
+            foreach (var item in openOrder.Items)
+            {
+                _cart.Add(new PosCartLine
+                {
+                    ProductId = item.ProductId,
+                    Name = item.ProductName,
+                    UnitSymbol = string.Empty,
+                    UnitPrice = item.UnitPrice,
+                    Quantity = item.Quantity,
+                    Discount = item.LineDiscount,
+                    TaxRatePercent = item.TaxRatePercent,
+                    DiscountAllowed = item.DiscountAllowed,
+                    Note = item.Note,
+                });
+            }
+        }
+    }
+
+    private async Task PrintKitchenTicketAsync()
+    {
+        if (_saving || _cart.Count == 0 || _tableId == 0 || _shift is null)
         {
             return;
         }
@@ -350,30 +491,86 @@ public partial class Pos : IAsyncDisposable
         _saving = true;
         try
         {
+            var items = _cart.Select(l => new TableOrderItemInput(
+                l.ProductId,
+                l.Name,
+                string.Empty,
+                l.Quantity,
+                l.UnitPrice,
+                l.Discount,
+                l.TaxRatePercent,
+                l.DiscountAllowed,
+                l.Note)).ToList();
+
+            var orderId = await ExtendedPos.SaveAndPrintKitchenOrderAsync(
+                _tableId,
+                _shift.Id,
+                CurrentUser.UserId ?? Guid.Empty,
+                _shift.CashierName,
+                _warehouseId,
+                _customerId == 0 ? null : _customerId,
+                items);
+
+            _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+            await PrintKitchenImmediateAsync(orderId);
+            await ResetForNextSaleAsync();
+            Toasts.Success(L["Pos.KitchenPrinted"]);
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task CheckoutAsync()
+    {
+        if (_saving || _cart.Count == 0 || Short > 0 || NeedsTable)
+        {
+            return;
+        }
+
+        _saving = true;
+        try
+        {
+            var tableName = _orderType == OrderType.DineIn ? _tables.FirstOrDefault(t => t.Id == _tableId)?.Name : null;
+            var zone = SelectedZone;
+
             var result = await Sender.Send(new CreateSaleCommand
             {
                 WarehouseId = _warehouseId,
                 CustomerId = _customerId == 0 ? null : _customerId,
-                Lines = _cart.Select(l => new SaleLineRequest(l.ProductId, l.Quantity, l.Discount)).ToList(),
+                Lines = _cart.Select(l => new SaleLineRequest(l.ProductId, l.Quantity, l.Discount, l.Note)).ToList(),
                 InvoiceDiscount = _invoiceDiscount,
                 CashTendered = Cash,
                 CardAmount = CardAmount,
                 CreditAmount = CreditAmount,
+                OrderType = _orderType,
+                TableId = _orderType == OrderType.DineIn ? _tableId : null,
+                TableName = tableName,
+                DeliveryZoneId = zone?.Id,
+                DeliveryZoneName = zone?.Name,
+                DeliveryFee = DeliveryFee,
+                DeliveryAddress = _orderType == OrderType.Delivery ? _deliveryAddress : null,
                 SubmissionId = _submissionId,
             });
 
             _errors = result.Errors;
             if (result.IsSuccess)
             {
-                var total = Totals.Total;
-                var change = Change;
-                await AutoPrintAsync(result.Value);
-                var number = (await Sender.Send(new GetSaleQuery(result.Value))).Value?.Number ?? string.Empty;
-                _done = new SaleDone(result.Value, number, total, change);
-                _cart.Clear();
-                ResetPayment();
-                _confirmClear = false;
-                await LoadStockAsync();
+                if (_openTableOrderId is { } orderId)
+                {
+                    await ExtendedPos.CloseTableOrderAsync(orderId, result.Value);
+                    _openTableOrderId = null;
+                    _tableId = 0;
+                    _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+                }
+
+                var saleDto = (await Sender.Send(new GetSaleQuery(result.Value))).Value;
+                var displayNumber = saleDto is { ReceiptSequence: > 0 } ? $"#{saleDto.ReceiptSequence}" : (saleDto?.Number ?? string.Empty);
+
+                await PrintSaleImmediateAsync(result.Value);
+                await ResetForNextSaleAsync();
+                Toasts.Success($"{L["Pos.Done"]} {displayNumber}");
             }
         }
         finally
@@ -382,20 +579,48 @@ public partial class Pos : IAsyncDisposable
         }
     }
 
-    /// <summary>Prints the receipt right after the sale when the shop turned that on. A printer problem never undoes the sale: it shows a message and the invoice stays available.</summary>
-    private async Task AutoPrintAsync(int saleId)
+    /// <summary>Prints receipt + kitchen ticket in the background (direct printer or hidden iframe) without leaving the POS screen.</summary>
+    private async Task PrintSaleImmediateAsync(int saleId)
     {
         var settings = await BusinessSettings.GetAsync(CancellationToken.None);
-        if (!settings.PrintAfterSale || settings.PrinterMode == POS.Domain.Settings.PrinterMode.Browser)
+        var hasDirectPrinter = settings.PrinterMode != POS.Domain.Settings.PrinterMode.Browser
+            || settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser;
+
+        if (hasDirectPrinter)
         {
-            return;
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(saleId, arabic));
+            if (!print.IsSuccess)
+            {
+                Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));
+            }
         }
 
-        var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-        var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(saleId, arabic));
-        if (!print.IsSuccess)
+        if (settings.PrinterMode == POS.Domain.Settings.PrinterMode.Browser)
         {
-            Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)) + " " + L["Printer.UseBrowser"]);
+            await Js.InvokeVoidAsync("posPrintSilent", $"sales/{saleId}?autoprint=1");
+        }
+    }
+
+    /// <summary>Prints a Dine-In kitchen prep ticket in the background without opening a separate screen.</summary>
+    private async Task PrintKitchenImmediateAsync(int orderId)
+    {
+        var settings = await BusinessSettings.GetAsync(CancellationToken.None);
+        var hasDirectPrinter = settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser
+            || settings.PrinterMode != POS.Domain.Settings.PrinterMode.Browser;
+
+        if (hasDirectPrinter)
+        {
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintKitchenTicketCommand(orderId, arabic));
+            if (!print.IsSuccess)
+            {
+                Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));
+            }
+        }
+        else
+        {
+            await Js.InvokeVoidAsync("posPrintSilent", $"pos/kitchen/{orderId}?autoprint=1&delta=1");
         }
     }
 }

@@ -1,0 +1,134 @@
+@page "/pos/tables"
+@attribute [Authorize(Policy = Permissions.SalesView)]
+@using POS.Web.Components.Pages.Sales.Tables
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Tables.Title"]</PageTitle>
+
+<PageHeader Title="@L["Tables.Title"]" Subtitle="@L["Tables.Subtitle"]">
+    <AuthorizeView Policy="@Permissions.SettingsManage">
+        <div class="flex flex-wrap items-center gap-2">
+            <button type="button" class="btn btn-secondary" @onclick="OpenAddSection">
+                + @L["Tables.AddSection"]
+            </button>
+            @if (_sections is { Count: > 0 })
+            {
+                <button type="button" class="btn bg-slate-700 text-white hover:bg-slate-800" @onclick="OpenBulkCreate">
+                    + @L["Tables.BulkCreate"]
+                </button>
+            }
+            <button type="button" class="btn btn-primary" @onclick="OpenAddTable">
+                + @L["Tables.Add"]
+            </button>
+        </div>
+    </AuthorizeView>
+</PageHeader>
+
+<ErrorList Errors="_errors" />
+
+@if (_sections is null || _tables is null)
+{
+    <LoadingSkeleton />
+}
+else
+{
+    <AuthorizeView Policy="@Permissions.SettingsManage" Context="manageAuth">
+        <Authorized>
+            <TableStatsBar TotalCount="_tables.Count"
+                           AvailableCount="AvailableCount"
+                           OccupiedCount="OccupiedCount"
+                           CanManage="true"
+                           SelectedSection="CurrentSection"
+                           OnEditSection="OpenEditSection" />
+
+            <TableSectionTabs Sections="_sections"
+                              FilterMode="_filterMode"
+                              SelectedSectionId="_selectedSectionId"
+                              UnassignedCount="UnassignedCount"
+                              TotalCount="_tables.Count"
+                              OnSelectSection="SelectSection"
+                              OnSelectUnassigned="SelectUnassigned"
+                              OnSelectAll="SelectAll" />
+
+            @if (_activePanel == PanelMode.Section)
+            {
+                <TableSectionForm IsEditing="@(_editSectionId is not null)"
+                                  InitialName="@_sectionName"
+                                  InitialDisplayOrder="@_sectionOrder"
+                                  InitialIsActive="@_sectionActive"
+                                  Saving="_saving"
+                                  OnSubmit="SaveSectionAsync"
+                                  OnCancel="ClosePanel" />
+            }
+            else if (_activePanel == PanelMode.Bulk && _sections.Count > 0)
+            {
+                <BulkTablesForm Sections="_sections"
+                                InitialSectionId="@(_selectedSectionId ?? _sections[0].Id)"
+                                Saving="_saving"
+                                OnSubmit="CreateBulkAsync"
+                                OnCancel="ClosePanel" />
+            }
+            else if (_activePanel == PanelMode.Table)
+            {
+                <TableForm Sections="_sections"
+                           IsEditing="@(_editTableId is not null)"
+                           InitialSectionId="_tableSectionId"
+                           InitialName="@_name"
+                           InitialCode="@_code"
+                           InitialCapacity="@_capacity"
+                           InitialIsActive="@_isActive"
+                           Saving="_saving"
+                           OnSubmit="SaveTableAsync"
+                           OnCancel="ClosePanel" />
+            }
+
+            @if (VisibleTables.Count == 0)
+            {
+                <EmptyState Title="@L["Tables.Empty"]" Icon="clipboard" />
+            }
+            else
+            {
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    @foreach (var table in VisibleTables)
+                    {
+                        <TableCard @key="table.Id"
+                                   Table="table"
+                                   CanManage="true"
+                                   OnEdit="OpenEditTable" />
+                    }
+                </div>
+            }
+        </Authorized>
+        <NotAuthorized>
+            <TableStatsBar TotalCount="_tables.Count"
+                           AvailableCount="AvailableCount"
+                           OccupiedCount="OccupiedCount"
+                           CanManage="false" />
+
+            <TableSectionTabs Sections="_sections"
+                              FilterMode="_filterMode"
+                              SelectedSectionId="_selectedSectionId"
+                              UnassignedCount="UnassignedCount"
+                              TotalCount="_tables.Count"
+                              OnSelectSection="SelectSection"
+                              OnSelectUnassigned="SelectUnassigned"
+                              OnSelectAll="SelectAll" />
+
+            @if (VisibleTables.Count == 0)
+            {
+                <EmptyState Title="@L["Tables.Empty"]" Icon="clipboard" />
+            }
+            else
+            {
+                <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+                    @foreach (var table in VisibleTables)
+                    {
+                        <TableCard @key="table.Id"
+                                   Table="table"
+                                   CanManage="false" />
+                    }
+                </div>
+            }
+        </NotAuthorized>
+    </AuthorizeView>
+}

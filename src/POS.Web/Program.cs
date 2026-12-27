@@ -11,6 +11,7 @@ using POS.Infrastructure.Persistence;
 using POS.Infrastructure.Persistence.Seed;
 using POS.Web.Components;
 using POS.Web.Endpoints;
+using POS.Web.Licensing;
 using POS.Web.Localization;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -27,6 +28,7 @@ builder.Services.AddInfrastructure(builder.Configuration);
 builder.Services.AddSingleton<POS.Application.Modules.Printing.IReceiptImageRenderer, POS.Web.Printing.ReceiptImageRenderer>();
 builder.Services.AddPosSecurity();
 builder.Services.AddPosDataProtection(builder.Configuration, builder.Environment);
+builder.Services.AddSingleton<ProductLicenseService>();
 builder.Services.AddScoped<POS.Web.Components.Shared.ToastService>();
 builder.Services.AddHealthChecks()
     .AddCheck("application", () => Microsoft.Extensions.Diagnostics.HealthChecks.HealthCheckResult.Healthy(), tags: ["live"])
@@ -100,6 +102,7 @@ app.UseAntiforgery();
 app.UseLoginAntiforgeryRecovery();
 
 app.MapStaticAssets();
+app.UseProductLicenseGate();
 app.MapCultureEndpoints();
 app.MapAccountEndpoints();
 app.MapExportEndpoints();

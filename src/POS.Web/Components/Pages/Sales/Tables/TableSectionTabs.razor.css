@@ -1,0 +1,41 @@
+.tables-tabs-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    padding-bottom: 0.75rem;
+    border-bottom: 1px solid #e2e8f0;
+}
+
+.tables-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 9999px;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #475569;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    transition: all 0.15s ease;
+    cursor: pointer;
+}
+
+.tables-tab:hover {
+    background-color: #f8fafc;
+    color: #0f172a;
+}
+
+.tables-tab-active {
+    background-color: #ef6c57;
+    border-color: #ef6c57;
+    color: #ffffff;
+    box-shadow: 0 2px 6px rgba(239, 108, 87, 0.25);
+}
+
+.tables-tab-active:hover {
+    background-color: #e45a44;
+    border-color: #e45a44;
+    color: #ffffff;
+}

@@ -32,6 +32,7 @@ public sealed class ProductFormModel
     public decimal SellingPrice { get; set; }
     [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
     public decimal MinimumStock { get; set; }
+    public POS.Domain.Catalog.ProductType Type { get; set; } = POS.Domain.Catalog.ProductType.Sellable;
 
     public static ProductFormModel From(ProductDto product) => new()
     {
@@ -50,6 +51,7 @@ public sealed class ProductFormModel
         DiscountAllowed = product.DiscountAllowed,
         PackName = product.PackName,
         PackSize = product.PackSize,
+        Type = product.Type,
     };
 
     public CreateProductCommand ToCreateCommand() => new()
@@ -69,6 +71,7 @@ public sealed class ProductFormModel
         DiscountAllowed = DiscountAllowed,
         PackName = PackName,
         PackSize = PackSize,
+        Type = Type,
     };
 
     public UpdateProductCommand ToUpdateCommand(int id) => new()
@@ -89,5 +92,6 @@ public sealed class ProductFormModel
         DiscountAllowed = DiscountAllowed,
         PackName = PackName,
         PackSize = PackSize,
+        Type = Type,
     };
 }

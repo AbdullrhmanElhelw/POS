@@ -11,6 +11,7 @@ public sealed class UpdatePrinterCommandHandler(IBusinessSettingsRepository repo
     {
         var settings = await repository.GetForUpdateAsync(cancellationToken);
         settings.SetPrinter(request.Mode, request.Target, request.PaperMm, request.PrintAfterSale, request.KickDrawer, request.Raster);
+        settings.SetKitchenPrinter(request.KitchenMode, request.KitchenTarget);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         provider.Invalidate();
         return Result.Success();

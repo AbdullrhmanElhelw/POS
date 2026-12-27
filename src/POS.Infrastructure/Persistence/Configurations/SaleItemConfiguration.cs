@@ -14,6 +14,7 @@ public sealed class SaleItemConfiguration : IEntityTypeConfiguration<SaleItem>
         builder.Property(i => i.ProductName).HasMaxLength(Product.NameMaxLength).IsRequired();
         builder.Property(i => i.Sku).HasMaxLength(Product.SkuMaxLength).IsRequired();
         builder.Property(i => i.UnitSymbol).HasMaxLength(20).IsRequired();
+        builder.Property(i => i.Note).HasMaxLength(200);
         builder.Property(i => i.Quantity).HasPrecision(18, 4);
         builder.Property(i => i.UnitPrice).HasPrecision(18, 4);
         builder.Property(i => i.UnitCost).HasPrecision(18, 4);

@@ -4,4 +4,7 @@ obj/
 node_modules/
 *.user
 /src/POS.Web/App_Data/logs/
+/src/POS.Web/App_Data/license.key
+/ops/license-private.key
+/publish/
 **/Properties/PublishProfiles/

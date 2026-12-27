@@ -41,7 +41,10 @@ else
                     </p>
                 </div>
             </div>
-            <ShiftStatusBadge Status="_shift.Status" />
+            <div class="flex flex-wrap items-center gap-2">
+                <a href="@($"cash/shifts/{Id}/report")" class="btn btn-secondary btn-sm">@L["Shifts.PrintReport"]</a>
+                <ShiftStatusBadge Status="_shift.Status" />
+            </div>
         </div>
 
         <ol class="relative mt-7 grid grid-cols-3 gap-2 sm:gap-3" aria-label="@L["Shifts.Detail"]">

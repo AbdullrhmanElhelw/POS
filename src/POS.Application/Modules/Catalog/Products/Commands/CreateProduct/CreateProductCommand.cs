@@ -22,6 +22,7 @@ public sealed record CreateProductCommand : ICommand<int>, IProductFields, IRequ
     public decimal PurchaseCost { get; init; }
     public decimal SellingPrice { get; init; }
     public decimal MinimumStock { get; init; }
+    public POS.Domain.Catalog.ProductType Type { get; init; } = POS.Domain.Catalog.ProductType.Sellable;
 
     int? IProductFields.ExcludedProductId => null;
 

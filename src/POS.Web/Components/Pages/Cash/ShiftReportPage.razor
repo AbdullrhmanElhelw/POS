@@ -1,0 +1,55 @@
+@page "/cash/shifts/{Id:int}/report"
+@attribute [Authorize(Policy = Permissions.CashView)]
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Shifts.ReportTitle"]</PageTitle>
+
+<div class="print:hidden">
+    <PageHeader Title="@L["Shifts.ReportTitle"]">
+        <button type="button" class="btn btn-primary" @onclick="PrintAsync">@L["Sales.Print"]</button>
+        <a href="@($"cash/shifts/{Id}")" class="btn btn-secondary">@L["Common.Back"]</a>
+    </PageHeader>
+</div>
+
+@if (_report is null && _loaded)
+{
+    <EmptyState Title="@L["Shifts.NotFound"]" Icon="clipboard" />
+}
+else if (_report is not null)
+{
+    <style>@@page { size: 80mm auto; margin: 3mm; }</style>
+    <article class="card receipt-thermal shift-roll mx-auto print:max-w-none print:border-0 print:shadow-none">
+        <header class="mb-3 border-b border-dashed border-slate-300 pb-2 text-center">
+            <h2 class="text-lg font-bold text-slate-900">@L["Shifts.ReportTitle"] #@_report.ShiftId</h2>
+            <p class="mt-1 text-xs text-slate-600">@_report.RegisterName · @_report.CashierName</p>
+            <p class="mt-1 text-xs text-slate-500">
+                @_report.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
+                —
+                @(_report.ClosedAtUtc?.ToLocalTime().ToString("yyyy-MM-dd HH:mm") ?? L["Shifts.OpenNow"].Value)
+            </p>
+        </header>
+
+        <dl class="divide-y divide-slate-100 text-sm">
+            <div class="flex justify-between py-2"><dt>@L["Shifts.Field.Opening"]</dt><dd class="font-semibold"><Money Value="_report.OpeningAmount" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["Reports.Invoices"]</dt><dd class="font-semibold tabular-nums">@_report.InvoiceCount</dd></div>
+            <div class="flex justify-between py-2"><dt>@L["Reports.GrossSales"]</dt><dd class="font-semibold"><Money Value="_report.GrossSales" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["Reports.Returns"]</dt><dd class="font-semibold text-red-700">-<Money Value="_report.ReturnsTotal" /></dd></div>
+            <div class="flex justify-between py-2"><dt class="font-bold">@L["Reports.NetSales"]</dt><dd class="font-bold"><Money Value="_report.NetSales" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_report.CashSales" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_report.CardSales" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="_report.CreditSales" /></dd></div>
+            @if (_report.DeliveryFees > 0)
+            {
+                <div class="flex justify-between py-2"><dt>@L["Delivery.Fee"]</dt><dd><Money Value="_report.DeliveryFees" /></dd></div>
+            }
+            <div class="flex justify-between py-2"><dt>@L["CashMovement.CashIn"]</dt><dd class="text-emerald-700">+<Money Value="_report.CashInTotal" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["CashMovement.CashOut"]</dt><dd class="text-red-700">-<Money Value="_report.CashOutTotal" /></dd></div>
+            <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Expected"]</dt><dd><Money Value="_report.ExpectedCash" /></dd></div>
+            @if (_report.CountedCash is { } counted)
+            {
+                <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Counted"]</dt><dd><Money Value="counted" /></dd></div>
+                <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Variance"]</dt><dd><Money Value="_report.Variance ?? 0m" /></dd></div>
+            }
+        </dl>
+    </article>
+}
