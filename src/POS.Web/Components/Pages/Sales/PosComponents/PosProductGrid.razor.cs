@@ -19,6 +19,7 @@ public partial class PosProductGrid
     [Parameter] public IReadOnlyList<ProductDto> Products { get; set; } = [];
     [Parameter] public IReadOnlyDictionary<int, decimal> Stock { get; set; } = new Dictionary<int, decimal>();
     [Parameter] public bool AllowNegativeStock { get; set; }
+    [Parameter] public POS.Domain.Catalog.PriceTier PriceTier { get; set; } = POS.Domain.Catalog.PriceTier.Tier1;
     [Parameter, EditorRequired] public Func<decimal, string> FormatMoney { get; set; } = default!;
     [Parameter] public EventCallback<ProductDto> OnAddProduct { get; set; }
 

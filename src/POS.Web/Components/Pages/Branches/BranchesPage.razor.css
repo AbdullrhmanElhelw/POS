@@ -1,0 +1,40 @@
+.hq-endpoint-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    margin-bottom: 1.25rem;
+    border-radius: 0.875rem;
+    border: 1px solid #fed7aa;
+    background: #fff7ed;
+    padding: 0.875rem 1.25rem;
+}
+
+.hq-endpoint-code {
+    border-radius: 0.5rem;
+    background: #ffffff;
+    border: 1px solid #fdba74;
+    padding: 0.25rem 0.75rem;
+    font-size: 0.8125rem;
+    font-weight: 700;
+    color: #9a3412;
+    user-select: all;
+}
+
+.branch-sync-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.5rem;
+    align-items: start;
+}
+
+@media (min-width: 1024px) {
+    .branch-sync-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+.standalone-box {
+    max-width: 42rem;
+}

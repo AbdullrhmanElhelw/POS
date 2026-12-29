@@ -65,7 +65,7 @@ public sealed class IdentityGateway(
             return Result<Guid>.Failure(IdentityErrors.RoleNotFound);
         }
 
-        var user = new ApplicationUser { UserName = input.UserName, FullName = input.FullName, IsActive = true };
+        var user = new ApplicationUser { UserName = input.UserName, FullName = input.FullName, IsActive = true, BranchId = input.BranchId };
         var created = await users.CreateAsync(user, password);
         if (!created.Succeeded)
         {
@@ -98,6 +98,7 @@ public sealed class IdentityGateway(
 
         user.FullName = input.FullName;
         user.IsActive = isActive;
+        user.BranchId = input.BranchId;
         var updated = await users.UpdateAsync(user);
         if (!updated.Succeeded)
         {
@@ -228,7 +229,10 @@ public sealed class IdentityGateway(
                         join r in db.Roles on ur.RoleId equals r.Id
                         where ur.UserId == u.Id
                         select r.Name).FirstOrDefault()
-        select new UserDto(u.Id, u.UserName!, u.FullName, roleName, u.IsActive, u.LastLoginAtUtc);
+        let branchName = (from b in db.Branches
+                          where u.BranchId != null && b.Id == u.BranchId
+                          select b.Name).FirstOrDefault()
+        select new UserDto(u.Id, u.UserName!, u.FullName, roleName, u.IsActive, u.LastLoginAtUtc, u.BranchId, branchName);
 
     private static string[] Map(IdentityResult result) =>
         result.Errors.Select(e => e.Code switch

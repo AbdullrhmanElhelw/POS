@@ -169,6 +169,56 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.ToTable("AuditLogs", (string)null);
                 });
 
+            modelBuilder.Entity("POS.Domain.Branches.Branch", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("Code")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<DateTime?>("LastSyncedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<int>("PriceTier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
+                    b.Property<string>("SyncKey")
+                        .IsRequired()
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Code")
+                        .IsUnique();
+
+                    b.ToTable("Branches", (string)null);
+                });
+
             modelBuilder.Entity("POS.Domain.Cash.CashMovement", b =>
                 {
                     b.Property<int>("Id")
@@ -420,6 +470,18 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasColumnType("decimal(18,4)")
                         .HasDefaultValue(1m);
 
+                    b.Property<decimal?>("SellingPrice2")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("SellingPrice3")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<decimal?>("SellingPrice4")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
                     b.Property<string>("Sku")
                         .IsRequired()
                         .HasMaxLength(50)
@@ -481,7 +543,8 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.HasIndex("Name");
 
                     b.HasIndex("Sku")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Sku] <> ''");
 
                     b.HasIndex("UnitId");
 
@@ -1954,6 +2017,11 @@ namespace POS.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<int>("ActivePriceTier")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(1);
+
                     b.Property<string>("Address")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
@@ -1968,6 +2036,18 @@ namespace POS.Infrastructure.Persistence.Migrations
 
                     b.Property<int>("BackupHour")
                         .HasColumnType("int");
+
+                    b.Property<string>("BranchCode")
+                        .HasMaxLength(30)
+                        .HasColumnType("nvarchar(30)");
+
+                    b.Property<string>("BranchDisplayName")
+                        .HasMaxLength(120)
+                        .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("BranchSyncKey")
+                        .HasMaxLength(64)
+                        .HasColumnType("nvarchar(64)");
 
                     b.Property<string>("BusinessName")
                         .IsRequired()
@@ -2004,6 +2084,10 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<bool>("ExpensesNeedApproval")
                         .HasColumnType("bit");
 
+                    b.Property<string>("HqUrl")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
                     b.Property<string>("InvoicePrefix")
                         .IsRequired()
                         .ValueGeneratedOnAdd()
@@ -2024,6 +2108,9 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<int>("KitchenRoutingLevel")
                         .HasColumnType("int");
 
+                    b.Property<DateTime?>("LastHqSyncAtUtc")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("LogoFileName")
                         .HasColumnType("nvarchar(max)");
 
@@ -2032,6 +2119,11 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasPrecision(5, 2)
                         .HasColumnType("decimal(5,2)")
                         .HasDefaultValue(100m);
+
+                    b.Property<int>("NodeRole")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(0);
 
                     b.Property<string>("Phone")
                         .HasMaxLength(200)
@@ -2213,6 +2305,9 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasColumnType("uniqueidentifier");
 
                     b.Property<int>("AccessFailedCount")
+                        .HasColumnType("int");
+
+                    b.Property<int?>("BranchId")
                         .HasColumnType("int");
 
                     b.Property<string>("ConcurrencyStamp")

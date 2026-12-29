@@ -22,6 +22,9 @@ public sealed record UpdateProductCommand : ICommand, IProductFields, IRequirePe
     public int UnitId { get; init; }
     public decimal PurchaseCost { get; init; }
     public decimal SellingPrice { get; init; }
+    public decimal? SellingPrice2 { get; init; }
+    public decimal? SellingPrice3 { get; init; }
+    public decimal? SellingPrice4 { get; init; }
     public decimal MinimumStock { get; init; }
     public POS.Domain.Catalog.ProductType Type { get; init; } = POS.Domain.Catalog.ProductType.Sellable;
 

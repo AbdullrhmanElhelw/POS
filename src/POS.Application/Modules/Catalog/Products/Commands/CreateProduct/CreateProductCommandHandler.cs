@@ -26,6 +26,7 @@ public sealed class CreateProductCommandHandler(ICatalogRepository repository, I
         product.SetTaxAndDiscount(request.TaxRatePercent, request.DiscountAllowed);
         product.SetPack(request.PackName, request.PackSize);
         product.SetType(request.Type);
+        product.SetTierPrices(request.SellingPrice2, request.SellingPrice3, request.SellingPrice4);
         repository.AddProduct(product);
         await unitOfWork.SaveChangesAsync(cancellationToken);
 

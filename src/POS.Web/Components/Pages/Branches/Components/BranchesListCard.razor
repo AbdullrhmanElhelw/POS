@@ -1,0 +1,69 @@
+@using POS.Application.Modules.Branches
+
+<section class="card">
+    <div class="branches-card-head">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">@L["Branches.ListTitle"] (@Branches.Count)</h2>
+            <p class="text-xs text-slate-500">@L["Branches.ListSubtitle"]</p>
+        </div>
+        <button type="button" id="new-branch-btn" class="btn btn-primary btn-sm" @onclick="OnNewBranch">
+            + @L["Branches.New"]
+        </button>
+    </div>
+
+    @if (Branches.Count == 0)
+    {
+        <EmptyState Title="@L["Branches.Empty"]" Icon="building" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Branches.Field.Name"]</th>
+                        <th scope="col">@L["Branches.Field.Code"]</th>
+                        <th scope="col">@L["Branches.Field.PriceTier"]</th>
+                        <th scope="col">@L["Branches.Field.Users"]</th>
+                        <th scope="col">@L["Branches.Field.SyncKey"]</th>
+                        <th scope="col">@L["Branches.Field.LastSync"]</th>
+                        <th scope="col">@L["Products.Field.Status"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Branches)
+                    {
+                        <tr @key="b.Id" class="@(b.IsActive ? "" : "opacity-55")">
+                            <td class="font-bold text-slate-900">@b.Name</td>
+                            <td><span dir="ltr" class="badge badge-slate font-mono">@b.Code</span></td>
+                            <td><span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">@L[$"PriceTier.{b.PriceTier}"]</span></td>
+                            <td class="tabular-nums">@b.AssignedUserCount</td>
+                            <td>
+                                <div class="sync-key-cell">
+                                    <code dir="ltr" class="sync-key-code">@b.SyncKey</code>
+                                    <button type="button"
+                                            class="link-action text-xs"
+                                            title="@L["Branches.RegenerateKey"]"
+                                            @onclick="() => OnRegenerateKey.InvokeAsync(b)">
+                                        @L["Branches.RegenerateKey"]
+                                    </button>
+                                </div>
+                            </td>
+                            <td class="text-xs text-slate-500" dir="ltr">
+                                @(b.LastSyncedAtUtc is { } dt ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : L["Branches.NeverSynced"])
+                            </td>
+                            <td><StatusBadge Active="@b.IsActive" /></td>
+                            <td>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" class="link-action" @onclick="() => OnEditBranch.InvokeAsync(b)">@L["Common.Edit"]</button>
+                                    <button type="button" class="link-action !text-red-600" @onclick="() => OnDeleteBranch.InvokeAsync(b)">@L["Common.Delete"]</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

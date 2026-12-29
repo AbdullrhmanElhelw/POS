@@ -8,7 +8,7 @@ public sealed class CreateUserCommandHandler(IIdentityGateway gateway)
 {
     public Task<Result<Guid>> Handle(CreateUserCommand request, CancellationToken cancellationToken) =>
         gateway.CreateUserAsync(
-            new UserProfile(request.UserName.Trim(), request.FullName.Trim(), request.RoleName),
+            new UserProfile(request.UserName.Trim(), request.FullName.Trim(), request.RoleName, request.BranchId),
             request.Password,
             cancellationToken);
 }

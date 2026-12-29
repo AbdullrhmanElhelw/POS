@@ -29,4 +29,11 @@ public sealed record BusinessSettingsDto(
     string? KitchenPrinterTarget = null,
     POS.Domain.Settings.WorkMode WorkMode = POS.Domain.Settings.WorkMode.Shifts,
     POS.Domain.Settings.KitchenRoutingLevel KitchenRoutingLevel = POS.Domain.Settings.KitchenRoutingLevel.Category,
-    bool PrintBackupReceipt = false);
+    bool PrintBackupReceipt = false,
+    POS.Domain.Catalog.PriceTier ActivePriceTier = POS.Domain.Catalog.PriceTier.Tier1,
+    POS.Domain.Settings.SystemNodeRole NodeRole = POS.Domain.Settings.SystemNodeRole.Standalone,
+    string? HqUrl = null,
+    string? BranchCode = null,
+    string? BranchSyncKey = null,
+    string? BranchDisplayName = null,
+    DateTime? LastHqSyncAtUtc = null);

@@ -90,11 +90,6 @@ public sealed class ImportProductsCommandHandler(
             return CatalogErrors.NameTooLong;
         }
 
-        if (sku.Length == 0)
-        {
-            return CatalogErrors.SkuRequired;
-        }
-
         if (sku.Length > Product.SkuMaxLength)
         {
             return CatalogErrors.SkuTooLong;
@@ -130,7 +125,7 @@ public sealed class ImportProductsCommandHandler(
             return BadNumber;
         }
 
-        if (!skus.Add(sku))
+        if (sku.Length > 0 && !skus.Add(sku))
         {
             return SkuInFile;
         }
@@ -140,7 +135,7 @@ public sealed class ImportProductsCommandHandler(
             return BarcodeInFile;
         }
 
-        if (await catalog.SkuExistsAsync(sku, null, ct))
+        if (sku.Length > 0 && await catalog.SkuExistsAsync(sku, null, ct))
         {
             return CatalogErrors.SkuDuplicate;
         }

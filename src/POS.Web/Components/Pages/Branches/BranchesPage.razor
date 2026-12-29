@@ -1,0 +1,76 @@
+@page "/branches"
+@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@using POS.Domain.Settings
+@using POS.Web.Components.Pages.Branches.Components
+@inherits ScopedComponentBase
+
+<PageTitle>@L["Branches.Title"]</PageTitle>
+
+<PageHeader Title="@L["Branches.Title"]" Subtitle="@L["Branches.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<NodeRoleModeBar Role="_nodeRole"
+                 Saving="_saving"
+                 OnRoleSelected="SelectNodeRoleAsync" />
+
+@if (_nodeRole == SystemNodeRole.Headquarters)
+{
+    <div class="hq-endpoint-banner">
+        <div>
+            <p class="text-sm font-extrabold text-slate-900">@L["Branches.HqBannerTitle"]</p>
+            <p class="text-xs text-slate-600">@L["Branches.HqBannerSubtitle"]</p>
+        </div>
+        <code dir="ltr" class="hq-endpoint-code">@HqBaseUrl</code>
+    </div>
+
+    <BranchesListCard Branches="_branches"
+                      OnNewBranch="OpenNewBranch"
+                      OnEditBranch="OpenEditBranch"
+                      OnDeleteBranch="AskDeleteBranch"
+                      OnRegenerateKey="RegenerateKeyAsync" />
+}
+else if (_nodeRole == SystemNodeRole.Branch)
+{
+    <div class="branch-sync-grid">
+        <BranchSyncConfigCard @bind-HqUrl="_hqUrl"
+                              @bind-BranchCode="_branchCode"
+                              @bind-BranchSyncKey="_branchSyncKey"
+                              Saving="_saving"
+                              OnSave="SaveBranchSyncConfigAsync" />
+
+        <BranchPullCard BranchDisplayName="@_branchDisplayName"
+                        ActivePriceTier="_activePriceTier"
+                        LastSyncedAtUtc="_lastSyncedAtUtc"
+                        Pulling="_pulling"
+                        LastSummary="_lastSummary"
+                        OnPull="PullFromHqAsync" />
+    </div>
+}
+else
+{
+    <section class="card standalone-box">
+        <h3 class="text-base font-extrabold text-slate-900">@L["Branches.StandaloneCardTitle"]</h3>
+        <p class="mt-1 text-sm text-slate-600">@L["Branches.StandaloneCardHint"]</p>
+    </section>
+}
+
+@if (_modalOpen)
+{
+    <BranchModal IsEdit="@(_editBranchId is not null)"
+                 @bind-Name="_bName"
+                 @bind-Code="_bCode"
+                 @bind-PriceTier="_bPriceTier"
+                 @bind-IsActive="_bIsActive"
+                 Saving="_saving"
+                 OnSave="SaveBranchAsync"
+                 OnCancel="() => _modalOpen = false" />
+}
+
+<ConfirmDialog Open="@(_deleteTarget is not null)"
+               Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@L["Branches.DeleteConfirm"]"
+               ConfirmText="@L["Common.Delete"]"
+               OnConfirm="ConfirmDeleteBranchAsync"
+               OnCancel="() => _deleteTarget = null" />

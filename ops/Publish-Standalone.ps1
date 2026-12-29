@@ -39,4 +39,13 @@ pause
 $utf8NoBom = New-Object System.Text.UTF8Encoding($false)
 [System.IO.File]::WriteAllText((Join-Path $targetDir "Start-POS.bat"), $startBat, $utf8NoBom)
 
+$standaloneSettingsPath = Join-Path $targetDir "appsettings.json"
+if (Test-Path $standaloneSettingsPath) {
+    $cfg = Get-Content $standaloneSettingsPath -Raw | ConvertFrom-Json
+    $cfg.ConnectionStrings.PosDb = "Server=(localdb)\mssqllocaldb;Database=GeneralPosDb;Trusted_Connection=True;MultipleActiveResultSets=True;TrustServerCertificate=True;"
+    $cfg.Seed.ResetExistingAdminPassword = $false
+    $cfg.Licensing.Enforce = $false
+    [System.IO.File]::WriteAllText($standaloneSettingsPath, ($cfg | ConvertTo-Json -Depth 10), $utf8NoBom)
+}
+
 Write-Host "Standalone package ready at: $targetDir"

@@ -121,6 +121,33 @@ public sealed class Product : Entity
 
     public Money SellingPrice { get; private set; }
 
+    public decimal? SellingPrice2 { get; private set; }
+
+    public decimal? SellingPrice3 { get; private set; }
+
+    public decimal? SellingPrice4 { get; private set; }
+
+    public decimal GetSellingPrice(PriceTier tier) => tier switch
+    {
+        PriceTier.Tier2 when SellingPrice2 is { } p2 => p2,
+        PriceTier.Tier3 when SellingPrice3 is { } p3 => p3,
+        PriceTier.Tier4 when SellingPrice4 is { } p4 => p4,
+        _ => SellingPrice.Amount,
+    };
+
+    public void SetTierPrices(decimal? sellingPrice2, decimal? sellingPrice3, decimal? sellingPrice4)
+    {
+        if (sellingPrice2 < 0 || sellingPrice3 < 0 || sellingPrice4 < 0)
+        {
+            throw new DomainException(CatalogErrors.PriceNegative);
+        }
+
+        SellingPrice2 = sellingPrice2;
+        SellingPrice3 = sellingPrice3;
+        SellingPrice4 = sellingPrice4;
+        MarkUpdated();
+    }
+
     public Quantity MinimumStock { get; private set; }
 
     public bool IsActive { get; private set; } = true;
@@ -161,7 +188,7 @@ public sealed class Product : Entity
         }
 
         Name = Text.Required(name, NameMaxLength, CatalogErrors.NameRequired, CatalogErrors.NameTooLong);
-        Sku = Text.Required(sku, SkuMaxLength, CatalogErrors.SkuRequired, CatalogErrors.SkuTooLong);
+        Sku = Text.Optional(sku, SkuMaxLength, CatalogErrors.SkuTooLong) ?? string.Empty;
         Barcode = Text.Optional(barcode, BarcodeMaxLength, CatalogErrors.BarcodeTooLong);
         Description = Text.Optional(description, DescriptionMaxLength, CatalogErrors.DescriptionTooLong);
         CategoryId = categoryId;

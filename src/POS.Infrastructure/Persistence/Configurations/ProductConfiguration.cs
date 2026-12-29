@@ -20,9 +20,12 @@ public sealed class ProductConfiguration : IEntityTypeConfiguration<Product>
         builder.Property(p => p.Description).HasMaxLength(Product.DescriptionMaxLength);
         builder.ComplexProperty(p => p.PurchaseCost, money => money.Property(m => m.Amount).HasColumnName("PurchaseCost").HasPrecision(18, 4));
         builder.ComplexProperty(p => p.SellingPrice, money => money.Property(m => m.Amount).HasColumnName("SellingPrice").HasPrecision(18, 4));
+        builder.Property(p => p.SellingPrice2).HasPrecision(18, 4);
+        builder.Property(p => p.SellingPrice3).HasPrecision(18, 4);
+        builder.Property(p => p.SellingPrice4).HasPrecision(18, 4);
         builder.ComplexProperty(p => p.MinimumStock, stock => stock.Property(q => q.Value).HasColumnName("MinimumStock").HasPrecision(18, 4));
 
-        builder.HasIndex(p => p.Sku).IsUnique();
+        builder.HasIndex(p => p.Sku).IsUnique().HasFilter("[Sku] <> ''");
         builder.HasIndex(p => p.Barcode).IsUnique().HasFilter("[Barcode] IS NOT NULL");
         builder.HasIndex(p => p.Name);
 

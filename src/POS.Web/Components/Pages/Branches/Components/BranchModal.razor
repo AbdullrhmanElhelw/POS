@@ -1,0 +1,51 @@
+@using POS.Domain.Catalog
+
+<div class="branch-modal-backdrop" role="dialog" aria-modal="true" @onclick="OnCancel">
+    <div class="branch-modal-box" @onclick:stopPropagation="true">
+        <div class="branch-modal-head">
+            <h2 class="text-lg font-extrabold text-slate-900">
+                @(IsEdit ? L["Branches.Edit"] : L["Branches.New"])
+            </h2>
+            <button type="button" class="icon-btn" aria-label="@L["Common.Cancel"]" @onclick="OnCancel">&times;</button>
+        </div>
+
+        <div class="space-y-4">
+            <FormField Label="@L["Branches.Field.Name"]" For="branch-name" Required="true">
+                <input id="branch-name"
+                       class="input"
+                       placeholder="@L["Branches.NamePlaceholder"]"
+                       value="@Name"
+                       @oninput="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+
+            <FormField Label="@L["Branches.Field.Code"]" For="branch-code" Required="true" Hint="@L["Branches.CodeHint"]">
+                <input id="branch-code"
+                       dir="ltr"
+                       class="input uppercase"
+                       placeholder="BR-01"
+                       value="@Code"
+                       @oninput="e => CodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+
+            <FormField Label="@L["Branches.Field.PriceTier"]" For="branch-tier" Hint="@L["Branches.PriceTierHint"]">
+                <select id="branch-tier" class="input" value="@PriceTier" @onchange="OnTierChanged">
+                    <option value="@PriceTier.Tier1">@L["PriceTier.Tier1"]</option>
+                    <option value="@PriceTier.Tier2">@L["PriceTier.Tier2"]</option>
+                    <option value="@PriceTier.Tier3">@L["PriceTier.Tier3"]</option>
+                    <option value="@PriceTier.Tier4">@L["PriceTier.Tier4"]</option>
+                </select>
+            </FormField>
+
+            <label class="toggle pt-1">
+                <input type="checkbox" class="sr-only peer" checked="@IsActive" @onchange="e => IsActiveChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+        </div>
+
+        <div class="branch-modal-foot">
+            <button type="button" class="btn btn-secondary" disabled="@Saving" @onclick="OnCancel">@L["Common.Cancel"]</button>
+            <button type="button" id="save-branch-btn" class="btn btn-primary" disabled="@Saving" @onclick="OnSave">@L["Common.Save"]</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,36 @@
+@using POS.Domain.Settings
+
+<section class="card mode-bar">
+    <div class="mode-bar-header">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">@L["Branches.ModeTitle"]</h2>
+            <p class="text-xs text-slate-500">@L["Branches.ModeSubtitle"]</p>
+        </div>
+    </div>
+
+    <div class="mode-cards" role="radiogroup" aria-label="@L["Branches.ModeTitle"]">
+        <button type="button"
+                class="mode-card @(Role == SystemNodeRole.Standalone ? "mode-card-active" : "")"
+                disabled="@Saving"
+                @onclick="() => SelectAsync(SystemNodeRole.Standalone)">
+            <span class="mode-card-title">@L["Branches.Mode.Standalone"]</span>
+            <span class="mode-card-desc">@L["Branches.Mode.StandaloneHint"]</span>
+        </button>
+
+        <button type="button"
+                class="mode-card @(Role == SystemNodeRole.Headquarters ? "mode-card-active" : "")"
+                disabled="@Saving"
+                @onclick="() => SelectAsync(SystemNodeRole.Headquarters)">
+            <span class="mode-card-title">@L["Branches.Mode.Headquarters"]</span>
+            <span class="mode-card-desc">@L["Branches.Mode.HeadquartersHint"]</span>
+        </button>
+
+        <button type="button"
+                class="mode-card @(Role == SystemNodeRole.Branch ? "mode-card-active" : "")"
+                disabled="@Saving"
+                @onclick="() => SelectAsync(SystemNodeRole.Branch)">
+            <span class="mode-card-title">@L["Branches.Mode.Branch"]</span>
+            <span class="mode-card-desc">@L["Branches.Mode.BranchHint"]</span>
+        </button>
+    </div>
+</section>

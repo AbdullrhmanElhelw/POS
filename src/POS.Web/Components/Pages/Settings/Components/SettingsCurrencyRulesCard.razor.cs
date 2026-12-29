@@ -25,9 +25,14 @@ public partial class SettingsCurrencyRulesCard
     [Parameter] public EventCallback<bool> ExpenseApprovalChanged { get; set; }
     [Parameter] public WorkMode WorkMode { get; set; } = WorkMode.Shifts;
     [Parameter] public EventCallback<WorkMode> WorkModeChanged { get; set; }
+    [Parameter] public POS.Domain.Catalog.PriceTier ActivePriceTier { get; set; } = POS.Domain.Catalog.PriceTier.Tier1;
+    [Parameter] public EventCallback<POS.Domain.Catalog.PriceTier> ActivePriceTierChanged { get; set; }
 
     private Task OnWorkModeChanged(ChangeEventArgs e) =>
         Enum.TryParse<WorkMode>(e.Value?.ToString(), out var mode) ? WorkModeChanged.InvokeAsync(mode) : Task.CompletedTask;
+
+    private Task OnPriceTierChanged(ChangeEventArgs e) =>
+        Enum.TryParse<POS.Domain.Catalog.PriceTier>(e.Value?.ToString(), out var tier) ? ActivePriceTierChanged.InvokeAsync(tier) : Task.CompletedTask;
 
     private Task OnPositionChanged(ChangeEventArgs e) =>
         SymbolBeforeChanged.InvokeAsync(e.Value?.ToString() == "before");

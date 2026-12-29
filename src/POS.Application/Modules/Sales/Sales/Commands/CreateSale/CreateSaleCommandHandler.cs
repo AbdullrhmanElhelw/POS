@@ -63,8 +63,8 @@ public sealed class CreateSaleCommandHandler(
             ? await customers.GetCustomerAsync(customerId, cancellationToken) ?? throw new DomainException(CustomerErrors.NotFound)
             : null;
 
-        var lines = await BuildLinesAsync(request, cancellationToken);
         var business = await settings.GetAsync(cancellationToken);
+        var lines = await BuildLinesAsync(request, business.ActivePriceTier, cancellationToken);
         var sale = Sale.Create(
             shift.Id, userId, currentUser.UserName, customer?.Id, warehouse.Id, lines, request.InvoiceDiscount, business.TaxRatePercent,
             new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent, request.DeliveryFee);
@@ -139,7 +139,10 @@ public sealed class CreateSaleCommandHandler(
         }
     }
 
-    private async Task<IReadOnlyList<SaleLineInput>> BuildLinesAsync(CreateSaleCommand request, CancellationToken cancellationToken)
+    private async Task<IReadOnlyList<SaleLineInput>> BuildLinesAsync(
+        CreateSaleCommand request,
+        POS.Domain.Catalog.PriceTier priceTier,
+        CancellationToken cancellationToken)
     {
         var products = (await sales.GetProductsAsync(request.Lines.Select(l => l.ProductId).Distinct().ToList(), cancellationToken))
             .ToDictionary(p => p.Id);
@@ -164,7 +167,7 @@ public sealed class CreateSaleCommandHandler(
 
             lines.Add(new SaleLineInput(
                 product.Id, product.Name, product.Sku, product.Unit?.Symbol ?? string.Empty,
-                line.Quantity, product.SellingPrice.Amount, product.PurchaseCost.Amount, line.Discount, product.TaxRatePercent, line.Note));
+                line.Quantity, product.GetSellingPrice(priceTier), product.PurchaseCost.Amount, line.Discount, product.TaxRatePercent, line.Note));
         }
 
         return lines;

@@ -37,6 +37,7 @@ public partial class SettingsPage
     private void OnFormatChanged(ChangeEventArgs e) => _thermal = e.Value?.ToString() == "thermal";
     private bool _expenseApproval;
     private WorkMode _workMode = WorkMode.Shifts;
+    private POS.Domain.Catalog.PriceTier _activePriceTier = POS.Domain.Catalog.PriceTier.Tier1;
     private PrinterMode _printerMode = PrinterMode.Browser;
     private string? _printerTarget;
     private int _paperMm = 80;
@@ -76,6 +77,7 @@ public partial class SettingsPage
             _thermal = settings.ThermalReceipt;
             _expenseApproval = settings.ExpensesNeedApproval;
             _workMode = settings.WorkMode;
+            _activePriceTier = settings.ActivePriceTier;
             _printerMode = settings.PrinterMode;
             _printerTarget = settings.PrinterTarget;
             _paperMm = settings.PrinterPaperMm;
@@ -133,7 +135,7 @@ public partial class SettingsPage
         _saving = true;
         try
         {
-            var result = await Sender.Send(new UpdateBusinessSettingsCommand(_name, _tax, _footer, _currency, _prefix, _maxDiscount, _allowNegative, _phone, _address, _taxNumber, _thermal, _currencyCode, _symbolBefore, _decimals, _workMode));
+            var result = await Sender.Send(new UpdateBusinessSettingsCommand(_name, _tax, _footer, _currency, _prefix, _maxDiscount, _allowNegative, _phone, _address, _taxNumber, _thermal, _currencyCode, _symbolBefore, _decimals, _workMode, _activePriceTier));
             if (result.IsSuccess)
             {
                 result = await Sender.Send(new POS.Application.Modules.Settings.Commands.UpdateExpenseApproval.UpdateExpenseApprovalCommand(_expenseApproval));

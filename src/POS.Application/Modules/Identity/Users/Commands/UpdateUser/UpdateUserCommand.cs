@@ -10,6 +10,7 @@ public sealed record UpdateUserCommand : ICommand, IUserFields, IRequirePermissi
     public string FullName { get; init; } = string.Empty;
     public string RoleName { get; init; } = string.Empty;
     public bool IsActive { get; init; } = true;
+    public int? BranchId { get; init; }
 
     string IRequirePermission.Permission => Permissions.UsersManage;
 }

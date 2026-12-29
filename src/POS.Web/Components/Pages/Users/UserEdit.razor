@@ -53,6 +53,15 @@ else
                 </InputSelect>
                 <FieldError For="() => _model.RoleName" />
             </FormField>
+            <FormField Label="@L["Users.Field.Branch"]" For="user-branch">
+                <InputSelect id="user-branch" class="input" @bind-Value="_model.BranchId">
+                    <option value="">@L["Branches.AllOrHq"]</option>
+                    @foreach (var branch in _branches)
+                    {
+                        <option value="@branch.Id">@branch.Name (@branch.Code)</option>
+                    }
+                </InputSelect>
+            </FormField>
             @if (IsEdit)
             {
                 <label class="flex items-center gap-2 self-end rounded-lg border border-slate-200 p-3 text-sm">

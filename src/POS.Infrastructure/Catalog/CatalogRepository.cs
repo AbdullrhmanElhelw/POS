@@ -58,7 +58,9 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
     }
 
     public Task<bool> SkuExistsAsync(string sku, int? excludeProductId, CancellationToken cancellationToken) =>
-        db.Products.AnyAsync(p => p.Sku == sku && p.Id != excludeProductId, cancellationToken);
+        string.IsNullOrWhiteSpace(sku)
+            ? Task.FromResult(false)
+            : db.Products.AnyAsync(p => p.Sku == sku && p.Id != excludeProductId, cancellationToken);
 
     public Task<bool> BarcodeExistsAsync(string barcode, int? excludeProductId, CancellationToken cancellationToken) =>
         db.Products.AnyAsync(p => p.Id != excludeProductId && (p.Barcode == barcode || (p.ExtraBarcodes != null && p.ExtraBarcodes.Contains(";" + barcode + ";"))), cancellationToken);
@@ -127,5 +129,8 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
             p.DiscountAllowed,
             p.PackName,
             p.PackSize,
-            p.Type));
+            p.Type,
+            p.SellingPrice2,
+            p.SellingPrice3,
+            p.SellingPrice4));
 }

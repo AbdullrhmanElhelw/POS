@@ -1,0 +1,41 @@
+<section class="card">
+    <div class="sync-card-head">
+        <h2 class="text-base font-extrabold text-slate-900">@L["Branches.ConfigTitle"]</h2>
+        <p class="text-xs text-slate-500">@L["Branches.ConfigSubtitle"]</p>
+    </div>
+
+    <div class="space-y-4">
+        <FormField Label="@L["Branches.Field.HqUrl"]" For="hq-url" Required="true" Hint="@L["Branches.HqUrlHint"]">
+            <input id="hq-url"
+                   dir="ltr"
+                   class="input"
+                   placeholder="https://hq.example.com"
+                   value="@HqUrl"
+                   @oninput="e => HqUrlChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+        </FormField>
+
+        <FormField Label="@L["Branches.Field.Code"]" For="sync-branch-code" Required="true">
+            <input id="sync-branch-code"
+                   dir="ltr"
+                   class="input uppercase"
+                   placeholder="BR-01"
+                   value="@BranchCode"
+                   @oninput="e => BranchCodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+        </FormField>
+
+        <FormField Label="@L["Branches.Field.SyncKey"]" For="sync-branch-key" Required="true">
+            <input id="sync-branch-key"
+                   dir="ltr"
+                   class="input font-mono text-xs"
+                   placeholder="••••••••••••••••••••••••••••••••"
+                   value="@BranchSyncKey"
+                   @oninput="e => BranchSyncKeyChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+        </FormField>
+    </div>
+
+    <div class="sync-card-foot">
+        <button type="button" id="save-sync-config" class="btn btn-primary w-full sm:w-auto" disabled="@Saving" @onclick="OnSave">
+            @L["Branches.SaveConfig"]
+        </button>
+    </div>
+</section>

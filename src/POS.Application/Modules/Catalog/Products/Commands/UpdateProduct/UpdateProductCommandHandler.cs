@@ -23,6 +23,7 @@ public sealed class UpdateProductCommandHandler(ICatalogRepository repository, I
         product.SetPack(request.PackName, request.PackSize);
         product.SetType(request.Type);
         product.ChangePricing(request.PurchaseCost, request.SellingPrice);
+        product.SetTierPrices(request.SellingPrice2, request.SellingPrice3, request.SellingPrice4);
         product.ChangeMinimumStock(request.MinimumStock);
 
         await unitOfWork.SaveChangesAsync(cancellationToken);

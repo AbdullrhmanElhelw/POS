@@ -28,9 +28,16 @@ public class ProductTests
         Assert.Null(product.Barcode);
     }
 
+    [Fact]
+    public void Blank_sku_is_stored_as_empty_string()
+    {
+        var product = Product.Create("لبن", "   ", null, null, 1, null, 1, 0, 10, 0);
+
+        Assert.Equal(string.Empty, product.Sku);
+    }
+
     [Theory]
     [InlineData("", "S", 1, 1, CatalogErrors.NameRequired)]
-    [InlineData("N", " ", 1, 1, CatalogErrors.SkuRequired)]
     [InlineData("N", "S", 0, 1, CatalogErrors.CategoryRequired)]
     [InlineData("N", "S", 1, 0, CatalogErrors.UnitRequired)]
     public void Invalid_details_are_rejected_by_the_entity_itself(string name, string sku, int categoryId, int unitId, string error)

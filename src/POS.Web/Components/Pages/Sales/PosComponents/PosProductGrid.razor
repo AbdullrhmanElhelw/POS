@@ -41,7 +41,7 @@
                         <span class="pos-tile-name">@product.Name</span>
                         <span class="pos-tile-foot">
                             <span class="pos-price-col">
-                                <span class="pos-price tabular-nums"><bdi>@FormatMoney(product.SellingPrice)</bdi></span>
+                                <span class="pos-price tabular-nums"><bdi>@FormatMoney(product.GetSellingPrice(PriceTier))</bdi></span>
                                 <span class="@StockBadge(stock)">@StockText(stock)</span>
                             </span>
                             <span class="pos-tile-add @(outOfStock ? "!bg-slate-200 !text-slate-400" : "")" aria-hidden="true">+</span>

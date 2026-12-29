@@ -27,5 +27,11 @@ public sealed class BusinessSettingsConfiguration : IEntityTypeConfiguration<Bus
         builder.Property(s => s.KitchenPrinterTarget).HasMaxLength(BusinessSettings.PrinterTargetMaxLength);
         builder.Property(s => s.PrinterPaperMm).HasDefaultValue(80);
         builder.Property(s => s.PrinterRaster).HasDefaultValue(true);
+        builder.Property(s => s.ActivePriceTier).HasDefaultValue(POS.Domain.Catalog.PriceTier.Tier1);
+        builder.Property(s => s.NodeRole).HasDefaultValue(SystemNodeRole.Standalone);
+        builder.Property(s => s.HqUrl).HasMaxLength(BusinessSettings.HqUrlMaxLength);
+        builder.Property(s => s.BranchCode).HasMaxLength(POS.Domain.Branches.Branch.CodeMaxLength);
+        builder.Property(s => s.BranchSyncKey).HasMaxLength(POS.Domain.Branches.Branch.SyncKeyMaxLength);
+        builder.Property(s => s.BranchDisplayName).HasMaxLength(POS.Domain.Branches.Branch.NameMaxLength);
     }
 }

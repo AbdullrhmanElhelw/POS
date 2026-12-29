@@ -43,6 +43,7 @@ public partial class Pos : IAsyncDisposable
     private IReadOnlyList<DeliveryZoneDto> _zones = [];
     private IReadOnlyList<string> _errors = [];
     private CashShiftDto? _shift;
+    private POS.Domain.Catalog.PriceTier _activePriceTier = POS.Domain.Catalog.PriceTier.Tier1;
     private IReadOnlyDictionary<int, decimal> _stock = new Dictionary<int, decimal>();
 
     private string _term = string.Empty;
@@ -165,6 +166,7 @@ public partial class Pos : IAsyncDisposable
         var business = await Settings.GetAsync(CancellationToken.None);
         _taxRatePercent = business.TaxRatePercent;
         _currency = business.CurrencySymbol;
+        _activePriceTier = business.ActivePriceTier;
         _format = POS.Application.Modules.Settings.CurrencyFormat.From(business);
         var details = await BusinessSettings.GetAsync(CancellationToken.None);
         _businessName = details.BusinessName;
@@ -301,7 +303,7 @@ public partial class Pos : IAsyncDisposable
 
         _cart.Add(new PosCartLine
         {
-            ProductId = product.Id, Name = product.Name, Sku = product.Sku, UnitSymbol = product.UnitSymbol, UnitPrice = product.SellingPrice,
+            ProductId = product.Id, Name = product.Name, Sku = product.Sku, UnitSymbol = product.UnitSymbol, UnitPrice = product.GetSellingPrice(_activePriceTier),
             TaxRatePercent = product.TaxRatePercent, DiscountAllowed = product.DiscountAllowed,
         });
     }

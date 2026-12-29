@@ -26,7 +26,7 @@ public sealed class UpdateUserCommandHandler(IIdentityGateway gateway, ICurrentU
 
         return await gateway.UpdateUserAsync(
             request.Id,
-            new UserProfile(request.UserName.Trim(), request.FullName.Trim(), request.RoleName),
+            new UserProfile(request.UserName.Trim(), request.FullName.Trim(), request.RoleName, request.BranchId),
             request.IsActive,
             cancellationToken);
     }

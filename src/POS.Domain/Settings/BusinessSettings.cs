@@ -1,3 +1,5 @@
+using POS.Domain.Branches;
+using POS.Domain.Catalog;
 using POS.Domain.Common;
 
 namespace POS.Domain.Settings;
@@ -92,6 +94,64 @@ public sealed class BusinessSettings : Entity
     public KitchenRoutingLevel KitchenRoutingLevel { get; private set; } = KitchenRoutingLevel.Category;
 
     public bool PrintBackupReceipt { get; private set; }
+
+    public PriceTier ActivePriceTier { get; private set; } = PriceTier.Tier1;
+
+    public SystemNodeRole NodeRole { get; private set; } = SystemNodeRole.Standalone;
+
+    public const int HqUrlMaxLength = 300;
+
+    public string? HqUrl { get; private set; }
+
+    public string? BranchCode { get; private set; }
+
+    public string? BranchSyncKey { get; private set; }
+
+    public string? BranchDisplayName { get; private set; }
+
+    public DateTime? LastHqSyncAtUtc { get; private set; }
+
+    public void SetActivePriceTier(PriceTier tier)
+    {
+        if (!Enum.IsDefined(tier))
+        {
+            throw new DomainException(BranchErrors.PriceTierInvalid);
+        }
+
+        ActivePriceTier = tier;
+        MarkUpdated();
+    }
+
+    public void UpdateHqSyncConfig(SystemNodeRole role, string? hqUrl, string? branchCode, string? branchSyncKey)
+    {
+        NodeRole = role;
+        if (role == SystemNodeRole.Branch)
+        {
+            HqUrl = Text.Optional(hqUrl, HqUrlMaxLength, SettingsErrors.ContactTooLong)?.TrimEnd('/');
+            BranchCode = Text.Optional(branchCode, Branch.CodeMaxLength, BranchErrors.CodeTooLong)?.ToUpperInvariant();
+            BranchSyncKey = Text.Optional(branchSyncKey, Branch.SyncKeyMaxLength, BranchErrors.SyncKeyRequired);
+        }
+        else
+        {
+            HqUrl = Text.Optional(hqUrl, HqUrlMaxLength, SettingsErrors.ContactTooLong)?.TrimEnd('/');
+            BranchCode = null;
+            BranchSyncKey = null;
+        }
+
+        MarkUpdated();
+    }
+
+    public void RecordHqSync(string branchName, PriceTier tier, DateTime syncedAtUtc)
+    {
+        BranchDisplayName = Text.Optional(branchName, Branch.NameMaxLength, BranchErrors.NameTooLong);
+        if (Enum.IsDefined(tier))
+        {
+            ActivePriceTier = tier;
+        }
+
+        LastHqSyncAtUtc = syncedAtUtc;
+        MarkUpdated();
+    }
 
     public void UpdateKitchenRouting(KitchenRoutingLevel level, bool printBackupReceipt)
     {
@@ -213,6 +273,11 @@ public sealed class BusinessSettings : Entity
         TaxNumber = Text.Optional(values.TaxNumber, ContactMaxLength, SettingsErrors.ContactTooLong);
         ThermalReceipt = values.ThermalReceipt;
         WorkMode = values.WorkMode;
+        if (Enum.IsDefined(values.ActivePriceTier))
+        {
+            ActivePriceTier = values.ActivePriceTier;
+        }
+
         MarkUpdated();
     }
 }
@@ -232,4 +297,5 @@ public sealed record BusinessSettingsValues(
     string? CurrencyCode = null,
     bool CurrencySymbolBefore = false,
     int CurrencyDecimals = 2,
-    WorkMode WorkMode = WorkMode.Shifts);
+    WorkMode WorkMode = WorkMode.Shifts,
+    PriceTier ActivePriceTier = PriceTier.Tier1);

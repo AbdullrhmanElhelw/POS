@@ -25,5 +25,11 @@ public interface IProductFields
 
     decimal SellingPrice { get; }
 
+    decimal? SellingPrice2 => null;
+
+    decimal? SellingPrice3 => null;
+
+    decimal? SellingPrice4 => null;
+
     decimal MinimumStock { get; }
 }

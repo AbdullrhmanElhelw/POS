@@ -30,7 +30,7 @@ else
                     <FieldError For="() => _model.Name" />
                 </FormField>
             </div>
-            <FormField Label="@L["Products.Field.Sku"]" For="sku" Required="true" Hint="@L["Form.Product.SkuHint"]">
+            <FormField Label="@L["Products.Field.Sku"]" For="sku" Hint="@L["Form.Product.SkuHint"]">
                 <InputText id="sku" class="input" dir="ltr" @bind-Value="_model.Sku" />
                 <FieldError For="() => _model.Sku" />
             </FormField>
@@ -96,9 +96,21 @@ else
                 <InputNumber id="cost" class="input" dir="ltr" @bind-Value="_model.PurchaseCost" />
                 <FieldError For="() => _model.PurchaseCost" />
             </FormField>
-            <FormField Label="@L["Products.Field.SellingPrice"]" For="price">
+            <FormField Label="@L["Products.Field.SellingPrice"]" For="price" Required="true">
                 <InputNumber id="price" class="input" dir="ltr" @bind-Value="_model.SellingPrice" />
                 <FieldError For="() => _model.SellingPrice" />
+            </FormField>
+            <FormField Label="@L["Products.Field.SellingPrice2"]" For="price2">
+                <InputNumber id="price2" class="input" dir="ltr" placeholder="—" @bind-Value="_model.SellingPrice2" />
+                <FieldError For="() => _model.SellingPrice2" />
+            </FormField>
+            <FormField Label="@L["Products.Field.SellingPrice3"]" For="price3">
+                <InputNumber id="price3" class="input" dir="ltr" placeholder="—" @bind-Value="_model.SellingPrice3" />
+                <FieldError For="() => _model.SellingPrice3" />
+            </FormField>
+            <FormField Label="@L["Products.Field.SellingPrice4"]" For="price4">
+                <InputNumber id="price4" class="input" dir="ltr" placeholder="—" @bind-Value="_model.SellingPrice4" />
+                <FieldError For="() => _model.SellingPrice4" />
             </FormField>
         </FormSection>
 

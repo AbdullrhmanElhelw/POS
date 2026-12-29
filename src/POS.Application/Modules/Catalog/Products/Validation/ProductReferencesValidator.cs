@@ -8,7 +8,8 @@ public sealed class ProductReferencesValidator<T> : AbstractValidator<T> where T
 {
     public ProductReferencesValidator(ICatalogRepository repository)
     {
-        RuleFor(x => x).MustAsync(async (x, ct) => !await repository.SkuExistsAsync(x.Sku.Trim(), x.ExcludedProductId, ct))
+        RuleFor(x => x).MustAsync(async (x, ct) =>
+                string.IsNullOrWhiteSpace(x.Sku) || !await repository.SkuExistsAsync(x.Sku.Trim(), x.ExcludedProductId, ct))
             .WithMessage(CatalogErrors.SkuDuplicate);
 
         RuleFor(x => x).MustAsync(async (x, ct) =>

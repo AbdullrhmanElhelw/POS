@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using POS.Application.Modules.Branches;
 using POS.Application.Modules.Identity.Roles;
 using POS.Application.Modules.Identity.Roles.Queries.GetRoles;
 using POS.Application.Modules.Identity.Users.Commands.ResetUserPassword;
@@ -14,6 +15,7 @@ public partial class UserEdit
 {
     private UserFormModel? _model;
     private IReadOnlyList<RoleDto> _roles = [];
+    private IReadOnlyList<BranchDto> _branches = [];
     private IReadOnlyList<string> _errors = [];
     private string _newPassword = string.Empty;
     private bool _notFound;
@@ -29,6 +31,9 @@ public partial class UserEdit
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
+    [Inject]
+    private IBranchesSyncService BranchesService { get; set; } = default!;
+
     private bool IsEdit => Id is not null;
 
     private string Title => L[IsEdit ? "Users.EditTitle" : "Users.New"];
@@ -36,6 +41,7 @@ public partial class UserEdit
     protected override async Task ParametersChangedAsync()
     {
         _roles = (await Sender.Send(new GetRolesQuery())).Value ?? [];
+        _branches = await BranchesService.GetBranchesAsync();
 
         if (Id is null)
         {

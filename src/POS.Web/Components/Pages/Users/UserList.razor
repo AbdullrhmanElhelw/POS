@@ -33,6 +33,7 @@ else
                     <th scope="col">@L["Login.UserName"]</th>
                     <th scope="col">@L["Users.Field.FullName"]</th>
                     <th scope="col">@L["Users.Field.Role"]</th>
+                    <th scope="col">@L["Users.Field.Branch"]</th>
                     <th scope="col">@L["Users.LastLogin"]</th>
                     <th scope="col">@L["Products.Field.Status"]</th>
                     <th scope="col">@L["Products.Field.Actions"]</th>
@@ -45,6 +46,7 @@ else
                         <td>@user.UserName</td>
                         <td>@user.FullName</td>
                         <td>@user.RoleName</td>
+                        <td class="text-sm text-slate-600">@(user.BranchName ?? L["Branches.AllOrHq"])</td>
                         <td class="text-sm text-slate-500">@(user.LastLoginAtUtc is { } last ? last.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : L["Users.NeverLoggedIn"])</td>
                         <td><StatusBadge Active="@user.IsActive" /></td>
                         <td><a href="@($"users/{user.Id}/edit")" class="link-action">@L["Common.Edit"]</a></td>

@@ -10,7 +10,6 @@ public sealed class ProductFormModel
 {
     [Required(ErrorMessage = "Validation.Required")]
     public string Name { get; set; } = string.Empty;
-    [Required(ErrorMessage = "Validation.Required")]
     public string Sku { get; set; } = string.Empty;
     public string? Barcode { get; set; }
     public string? ExtraBarcodes { get; set; }
@@ -31,6 +30,12 @@ public sealed class ProductFormModel
     [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
     public decimal SellingPrice { get; set; }
     [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
+    public decimal? SellingPrice2 { get; set; }
+    [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
+    public decimal? SellingPrice3 { get; set; }
+    [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
+    public decimal? SellingPrice4 { get; set; }
+    [Range(0, 1_000_000_000, ErrorMessage = "Validation.Range")]
     public decimal MinimumStock { get; set; }
     public POS.Domain.Catalog.ProductType Type { get; set; } = POS.Domain.Catalog.ProductType.Sellable;
 
@@ -46,6 +51,9 @@ public sealed class ProductFormModel
         UnitId = product.UnitId,
         PurchaseCost = product.PurchaseCost,
         SellingPrice = product.SellingPrice,
+        SellingPrice2 = product.SellingPrice2,
+        SellingPrice3 = product.SellingPrice3,
+        SellingPrice4 = product.SellingPrice4,
         MinimumStock = product.MinimumStock,
         TaxRatePercent = product.TaxRatePercent,
         DiscountAllowed = product.DiscountAllowed,
@@ -66,6 +74,9 @@ public sealed class ProductFormModel
         UnitId = UnitId,
         PurchaseCost = PurchaseCost,
         SellingPrice = SellingPrice,
+        SellingPrice2 = SellingPrice2,
+        SellingPrice3 = SellingPrice3,
+        SellingPrice4 = SellingPrice4,
         MinimumStock = MinimumStock,
         TaxRatePercent = TaxRatePercent,
         DiscountAllowed = DiscountAllowed,
@@ -87,6 +98,9 @@ public sealed class ProductFormModel
         UnitId = UnitId,
         PurchaseCost = PurchaseCost,
         SellingPrice = SellingPrice,
+        SellingPrice2 = SellingPrice2,
+        SellingPrice3 = SellingPrice3,
+        SellingPrice4 = SellingPrice4,
         MinimumStock = MinimumStock,
         TaxRatePercent = TaxRatePercent,
         DiscountAllowed = DiscountAllowed,

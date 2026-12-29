@@ -143,6 +143,7 @@ app.MapCultureEndpoints();
 app.MapAccountEndpoints();
 app.MapExportEndpoints();
 app.MapMediaEndpoints();
+app.MapHqSyncEndpoints();
 app.MapHub<POS.Web.Realtime.PosSyncHub>("/hubs/pos-sync");
 app.MapHealthChecks("/health/live", new HealthCheckOptions
 {

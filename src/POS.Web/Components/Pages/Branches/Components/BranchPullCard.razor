@@ -1,0 +1,59 @@
+@using POS.Application.Modules.Branches.Sync
+@using POS.Domain.Catalog
+
+<section class="card">
+    <div class="pull-card-head">
+        <h2 class="text-base font-extrabold text-slate-900">@L["Branches.PullTitle"]</h2>
+        <p class="text-xs text-slate-500">@L["Branches.PullSubtitle"]</p>
+    </div>
+
+    <dl class="pull-meta">
+        <div class="pull-meta-row">
+            <dt>@L["Branches.Field.Name"]</dt>
+            <dd class="font-bold text-slate-900">@(string.IsNullOrWhiteSpace(BranchDisplayName) ? "—" : BranchDisplayName)</dd>
+        </div>
+        <div class="pull-meta-row">
+            <dt>@L["Branches.Field.PriceTier"]</dt>
+            <dd><span class="rounded-full bg-brand-50 px-2.5 py-0.5 text-xs font-bold text-brand-700">@L[$"PriceTier.{ActivePriceTier}"]</span></dd>
+        </div>
+        <div class="pull-meta-row">
+            <dt>@L["Branches.Field.LastSync"]</dt>
+            <dd dir="ltr" class="text-xs font-semibold text-slate-600">
+                @(LastSyncedAtUtc is { } dt ? dt.ToLocalTime().ToString("yyyy-MM-dd HH:mm") : L["Branches.NeverSynced"])
+            </dd>
+        </div>
+    </dl>
+
+    <button type="button"
+            id="pull-hq-now"
+            class="btn btn-primary w-full"
+            disabled="@Pulling"
+            @onclick="OnPull">
+        @(Pulling ? L["Branches.Pulling"] : L["Branches.PullNow"])
+    </button>
+
+    @if (LastSummary is not null)
+    {
+        <div class="pull-summary" role="status">
+            <p class="mb-2 text-sm font-extrabold text-emerald-900">@L["Branches.PullSuccess"] (@LastSummary.BranchName)</p>
+            <div class="pull-stats">
+                <div class="pull-stat">
+                    <span>@L["Lookups.Kind.Category"]</span>
+                    <strong class="tabular-nums">@LastSummary.CategoriesSynced</strong>
+                </div>
+                <div class="pull-stat">
+                    <span>@L["Nav.Products"]</span>
+                    <strong class="tabular-nums">@LastSummary.ProductsSynced</strong>
+                </div>
+                <div class="pull-stat">
+                    <span>@L["Nav.Roles"]</span>
+                    <strong class="tabular-nums">@LastSummary.RolesSynced</strong>
+                </div>
+                <div class="pull-stat">
+                    <span>@L["Nav.Users"]</span>
+                    <strong class="tabular-nums">@LastSummary.UsersSynced</strong>
+                </div>
+            </div>
+        </div>
+    }
+</section>

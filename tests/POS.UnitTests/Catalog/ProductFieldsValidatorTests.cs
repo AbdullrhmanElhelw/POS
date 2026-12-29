@@ -42,11 +42,11 @@ public class ProductFieldsValidatorTests
     }
 
     [Fact]
-    public void Sku_is_required()
+    public void Sku_is_optional_when_blank()
     {
         var result = _validator.Validate(ValidInput() with { Sku = "" });
 
-        Assert.Contains(result.Errors, e => e.ErrorMessage == CatalogErrors.SkuRequired);
+        Assert.True(result.IsValid);
     }
 
     [Fact]

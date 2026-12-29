@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Identity.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore;
 using POS.Application.Common.Abstractions;
 using POS.Domain.Audit;
+using POS.Domain.Branches;
 using POS.Domain.Cash;
 using POS.Domain.Catalog;
 using POS.Domain.Customers;
@@ -71,6 +72,8 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
     public DbSet<Expense> Expenses => Set<Expense>();
 
     public DbSet<BusinessSettings> BusinessSettings => Set<BusinessSettings>();
+
+    public DbSet<Branch> Branches => Set<Branch>();
 
     public DbSet<KitchenPrinter> KitchenPrinters => Set<KitchenPrinter>();
 

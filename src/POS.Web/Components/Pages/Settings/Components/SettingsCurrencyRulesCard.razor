@@ -1,3 +1,4 @@
+@using POS.Domain.Catalog
 @using POS.Domain.Settings
 
 <FormSection Title="@L["Settings.CurrencyTitle"]" Description="@L["Settings.CurrencyTitleHint"]">
@@ -32,6 +33,14 @@
         <select id="work-mode" class="input" value="@WorkMode" @onchange="OnWorkModeChanged">
             <option value="@WorkMode.Shifts">@L["Settings.WorkMode.Shifts"]</option>
             <option value="@WorkMode.DailyClose">@L["Settings.WorkMode.DailyClose"]</option>
+        </select>
+    </FormField>
+    <FormField Label="@L["Settings.ActivePriceTier"]" For="active-price-tier" Hint="@L["Settings.ActivePriceTierHint"]">
+        <select id="active-price-tier" class="input" value="@ActivePriceTier" @onchange="OnPriceTierChanged">
+            <option value="@PriceTier.Tier1">@L["PriceTier.Tier1"]</option>
+            <option value="@PriceTier.Tier2">@L["PriceTier.Tier2"]</option>
+            <option value="@PriceTier.Tier3">@L["PriceTier.Tier3"]</option>
+            <option value="@PriceTier.Tier4">@L["PriceTier.Tier4"]</option>
         </select>
     </FormField>
     <FormField Label="@L["Settings.MaxDiscount"]" For="max-discount" Hint="@L["Settings.MaxDiscountHint"]">

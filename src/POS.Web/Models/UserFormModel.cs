@@ -15,6 +15,7 @@ public sealed class UserFormModel
     public string RoleName { get; set; } = string.Empty;
     public bool IsActive { get; set; } = true;
     public string Password { get; set; } = string.Empty;
+    public int? BranchId { get; set; }
 
     public static UserFormModel From(UserDto user) => new()
     {
@@ -22,6 +23,7 @@ public sealed class UserFormModel
         FullName = user.FullName,
         RoleName = user.RoleName ?? string.Empty,
         IsActive = user.IsActive,
+        BranchId = user.BranchId,
     };
 
     public CreateUserCommand ToCreateCommand() => new()
@@ -30,6 +32,7 @@ public sealed class UserFormModel
         FullName = FullName,
         RoleName = RoleName,
         Password = Password,
+        BranchId = BranchId,
     };
 
     public UpdateUserCommand ToUpdateCommand(Guid id) => new()
@@ -39,5 +42,6 @@ public sealed class UserFormModel
         FullName = FullName,
         RoleName = RoleName,
         IsActive = IsActive,
+        BranchId = BranchId,
     };
 }

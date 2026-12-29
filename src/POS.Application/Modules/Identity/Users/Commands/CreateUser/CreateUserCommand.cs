@@ -9,6 +9,7 @@ public sealed record CreateUserCommand : ICommand<Guid>, IUserFields, IRequirePe
     public string FullName { get; init; } = string.Empty;
     public string RoleName { get; init; } = string.Empty;
     public string Password { get; init; } = string.Empty;
+    public int? BranchId { get; init; }
 
     string IRequirePermission.Permission => Permissions.UsersManage;
 }
