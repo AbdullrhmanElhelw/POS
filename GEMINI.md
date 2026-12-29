@@ -14,3 +14,15 @@ When creating or refactoring any Blazor page or UI feature in `src/POS.Web`:
 
 3. **CSS Build Verification:**
    - After modifying `.razor` or `.razor.css` files in `src/POS.Web`, run `npm.cmd --prefix src/POS.Web run css:build` before running `dotnet build` and `dotnet test`.
+
+## Code Structure, Validation & Testing
+When implementing any new feature, domain entity, command/query, or UI model:
+
+1. **One Type Per File:**
+   - Place each class, record, or enum in its own dedicated `.cs` file matching the type name. **Do not** group multiple classes, records, or DTOs into a single `.cs` file.
+
+2. **Validation Per Command & Model:**
+   - Add a dedicated FluentValidation validator (`AbstractValidator<T>`) in its own file for every new command/request, alongside domain invariants inside entity methods.
+
+3. **Unit Testing Per Feature:**
+   - Write dedicated unit tests in `tests/POS.UnitTests/` for every new feature (covering happy paths, validation errors, and edge cases) and verify all tests pass with `dotnet test`.

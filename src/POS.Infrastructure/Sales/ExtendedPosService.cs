@@ -39,9 +39,17 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
     {
         var query = db.DeliveryDrivers.AsNoTracking();
         if (activeOnly) query = query.Where(d => d.IsActive);
-        return await query.OrderBy(d => d.Name)
-            .Select(d => new DeliveryDriverDto(d.Id, d.Name, d.Phone, d.IsActive))
-            .ToListAsync(ct);
+        var drivers = await query.OrderBy(d => d.Name).ToListAsync(ct);
+
+        var activeCounts = await db.Sales.AsNoTracking()
+            .Where(s => s.OrderType == OrderType.Delivery && s.VoidedAtUtc == null && s.DriverId != null && s.DeliveredAtUtc == null)
+            .GroupBy(s => s.DriverId!.Value)
+            .Select(g => new { DriverId = g.Key, Count = g.Count() })
+            .ToDictionaryAsync(x => x.DriverId, x => x.Count, ct);
+
+        return drivers
+            .Select(d => new DeliveryDriverDto(d.Id, d.Name, d.Phone, d.IsActive, activeCounts.GetValueOrDefault(d.Id, 0)))
+            .ToList();
     }
 
     public async Task SaveDriverAsync(int? id, string name, string? phone, bool isActive, CancellationToken ct = default)
@@ -290,7 +298,8 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
             cashBySale.GetValueOrDefault(r.Sale.Id, 0m),
             r.Sale.DriverId,
             r.Sale.DriverName,
-            r.Sale.DispatchedAtUtc)).ToList();
+            r.Sale.DispatchedAtUtc,
+            r.Sale.DeliveredAtUtc)).ToList();
     }
 
     public async Task<DispatchManifestDto> AssignDriverAsync(int driverId, IReadOnlyCollection<int> saleIds, CancellationToken ct = default)
@@ -319,6 +328,29 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
             assigned.Sum(o => o.CashAmount));
     }
 
+    public async Task CompleteDeliveryAsync(int saleId, CancellationToken ct = default)
+    {
+        var sale = await db.Sales.FirstOrDefaultAsync(s => s.Id == saleId && s.OrderType == OrderType.Delivery, ct);
+        if (sale is null) return;
+        sale.CompleteDelivery();
+        await db.SaveChangesAsync(ct);
+    }
+
+    public async Task CompleteDriverDeliveriesAsync(int driverId, CancellationToken ct = default)
+    {
+        var sales = await db.Sales
+            .Where(s => s.OrderType == OrderType.Delivery && s.VoidedAtUtc == null && s.DriverId == driverId && s.DeliveredAtUtc == null)
+            .ToListAsync(ct);
+
+        if (sales.Count == 0) return;
+        foreach (var sale in sales)
+        {
+            sale.CompleteDelivery();
+        }
+
+        await db.SaveChangesAsync(ct);
+    }
+
     public async Task<ShiftReportDto?> GetShiftReportAsync(int shiftId, CancellationToken ct = default)
     {
         var shift = await db.CashShifts.AsNoTracking()
@@ -327,11 +359,16 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
         if (shift is null) return null;
 
         var register = await db.CashRegisters.AsNoTracking().FirstOrDefaultAsync(r => r.Id == shift.RegisterId, ct);
-        var sales = await db.Sales.AsNoTracking()
+        var allSales = await db.Sales.AsNoTracking()
+            .AsSplitQuery()
+            .Include(s => s.Items)
             .Include(s => s.Payments)
             .Include(s => s.Returns)
-            .Where(s => s.ShiftId == shiftId && s.VoidedAtUtc == null)
+            .Where(s => s.ShiftId == shiftId)
             .ToListAsync(ct);
+
+        var sales = allSales.Where(s => s.VoidedAtUtc == null).ToList();
+        var voidedSales = allSales.Where(s => s.VoidedAtUtc != null).ToList();
 
         var gross = sales.Sum(s => s.Total);
         var returns = sales.Sum(s => s.Returns.Sum(r => r.Total));
@@ -339,8 +376,42 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
         var cardSales = sales.Sum(s => s.Payments.Where(p => p.Method == PaymentMethod.Card).Sum(p => p.Amount));
         var creditSales = sales.Sum(s => s.Payments.Where(p => p.Method == PaymentMethod.Credit).Sum(p => p.Amount));
         var deliveryFees = sales.Sum(s => s.DeliveryFee);
+        var discountsTotal = sales.Sum(s => s.InvoiceDiscount + s.Items.Sum(i => i.Discount));
+        var voidedTotal = voidedSales.Sum(s => s.Total) + sales.Sum(s => s.VoidedItemsTotal);
         var cashIn = shift.Movements.Where(m => m.Type == CashMovementType.Deposit).Sum(m => m.Amount);
         var cashOut = shift.Movements.Where(m => m.Type is CashMovementType.Withdrawal or CashMovementType.Expense).Sum(m => Math.Abs(m.Amount));
+        var expensesTotal = await db.Expenses.AsNoTracking()
+            .Where(e => e.Status == POS.Domain.Expenses.ExpenseStatus.Approved && e.ShiftId == shiftId)
+            .SumAsync(e => (decimal?)e.Amount, ct) ?? 0m;
+
+        var cogs = sales.Sum(s => s.Items.Sum(i => i.UnitCost * (i.Quantity - i.ReturnedQuantity - i.VoidedQuantity)));
+        var revenueExclTax = sales.Sum(s =>
+        {
+            var net = s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal;
+            return s.Total == 0 ? 0m : net - s.TaxAmount * net / s.Total;
+        });
+        var netProfit = decimal.Round(revenueExclTax - cogs - expensesTotal, 2);
+
+        var customerIds = allSales.Where(s => s.CustomerId != null).Select(s => s.CustomerId!.Value).Distinct().ToList();
+        var customerNames = customerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await db.Customers.AsNoTracking()
+                .Where(c => customerIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+
+        var shiftOrders = allSales
+            .OrderBy(s => s.CreatedAtUtc)
+            .Select(s => new EndOfDayOrderRowDto(
+                s.Id,
+                s.ReceiptSequence,
+                s.Number,
+                s.CustomerId is { } cid ? customerNames.GetValueOrDefault(cid) : null,
+                s.VoidedAtUtc is not null ? 0m : s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal,
+                s.InvoiceDiscount + s.Items.Sum(i => i.Discount),
+                s.VoidedAtUtc is not null,
+                s.VoidReason,
+                s.VoidedAtUtc is not null ? s.Total : s.VoidedItemsTotal))
+            .ToList();
 
         return new ShiftReportDto(
             shift.Id,
@@ -361,7 +432,13 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
             creditSales,
             deliveryFees,
             cashIn,
-            cashOut);
+            cashOut,
+            discountsTotal,
+            voidedSales.Count,
+            voidedTotal,
+            expensesTotal,
+            netProfit,
+            shiftOrders);
     }
 
     public async Task<IReadOnlyList<CashierUserOptionDto>> GetCashierUsersAsync(CancellationToken ct = default) =>
@@ -374,34 +451,89 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
     {
         var (startUtc, endUtc) = ToUtcDayRange(from, to);
         var query = db.Sales.AsNoTracking()
+            .AsSplitQuery()
+            .Include(s => s.Items)
             .Include(s => s.Payments)
             .Include(s => s.Returns)
-            .Where(s => s.VoidedAtUtc == null && s.CreatedAtUtc >= startUtc && s.CreatedAtUtc < endUtc);
+            .Where(s => s.CreatedAtUtc >= startUtc && s.CreatedAtUtc < endUtc);
 
         if (userId is { } uid)
         {
             query = query.Where(s => s.CashierUserId == uid);
         }
 
-        var sales = await query.ToListAsync(ct);
+        var allSales = await query.ToListAsync(ct);
+        var sales = allSales.Where(s => s.VoidedAtUtc == null).ToList();
+        var voidedSales = allSales.Where(s => s.VoidedAtUtc != null).ToList();
+
         var gross = sales.Sum(s => s.Total);
         var returns = sales.Sum(s => s.Returns.Sum(r => r.Total));
         var cash = sales.Sum(s => s.Payments.Where(p => p.Method == PaymentMethod.Cash).Sum(p => p.Amount));
         var card = sales.Sum(s => s.Payments.Where(p => p.Method == PaymentMethod.Card).Sum(p => p.Amount));
         var credit = sales.Sum(s => s.Payments.Where(p => p.Method == PaymentMethod.Credit).Sum(p => p.Amount));
         var delivery = sales.Sum(s => s.DeliveryFee);
+        var discountsTotal = sales.Sum(s => s.InvoiceDiscount + s.Items.Sum(i => i.Discount));
+        var voidedTotal = voidedSales.Sum(s => s.Total) + sales.Sum(s => s.VoidedItemsTotal);
+
+        var fromDate = from.ToDateTime(TimeOnly.MinValue);
+        var toDate = to.ToDateTime(TimeOnly.MinValue);
+        var expenseQuery = db.Expenses.AsNoTracking()
+            .Where(e => e.Status == POS.Domain.Expenses.ExpenseStatus.Approved && e.ExpenseDate >= fromDate && e.ExpenseDate <= toDate);
+        if (userId is { } expUid)
+        {
+            expenseQuery = expenseQuery.Where(e => e.UserId == expUid);
+        }
+        var expensesTotal = await expenseQuery.SumAsync(e => (decimal?)e.Amount, ct) ?? 0m;
+
+        var movementsQuery = db.Set<CashMovement>().AsNoTracking()
+            .Where(m => m.CreatedAtUtc >= startUtc && m.CreatedAtUtc < endUtc);
+        var movements = await movementsQuery.ToListAsync(ct);
+        var cashInTotal = movements.Where(m => m.Type == CashMovementType.Deposit).Sum(m => m.Amount);
+        var cashOutTotal = movements.Where(m => m.Type is CashMovementType.Withdrawal or CashMovementType.Expense).Sum(m => Math.Abs(m.Amount));
+
+        var cogs = sales.Sum(s => s.Items.Sum(i => i.UnitCost * (i.Quantity - i.ReturnedQuantity - i.VoidedQuantity)));
+        var revenueExclTax = sales.Sum(s =>
+        {
+            var net = s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal;
+            return s.Total == 0 ? 0m : net - s.TaxAmount * net / s.Total;
+        });
+        var netProfit = decimal.Round(revenueExclTax - cogs - expensesTotal, 2);
 
         var byCashier = sales.GroupBy(s => s.CashierName)
-            .Select(g => new CashierSalesBreakdownDto(g.Key, g.Count(), g.Sum(s => s.Total - s.Returns.Sum(r => r.Total))))
+            .Select(g => new CashierSalesBreakdownDto(g.Key, g.Count(), g.Sum(s => s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal)))
             .OrderByDescending(x => x.NetSales)
             .ToList();
 
         var byType = sales.GroupBy(s => s.OrderType)
-            .Select(g => new OrderTypeBreakdownDto(g.Key, g.Count(), g.Sum(s => s.Total - s.Returns.Sum(r => r.Total))))
+            .Select(g => new OrderTypeBreakdownDto(g.Key, g.Count(), g.Sum(s => s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal)))
             .OrderByDescending(x => x.NetSales)
             .ToList();
 
-        return new FilteredSalesReportDto(sales.Count, gross, returns, gross - returns, cash, card, credit, delivery, byCashier, byType);
+        var customerIds = allSales.Where(s => s.CustomerId != null).Select(s => s.CustomerId!.Value).Distinct().ToList();
+        var customerNames = customerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await db.Customers.AsNoTracking()
+                .Where(c => customerIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+
+        var orderRows = allSales
+            .OrderBy(s => s.CreatedAtUtc)
+            .Select(s => new EndOfDayOrderRowDto(
+                s.Id,
+                s.ReceiptSequence,
+                s.Number,
+                s.CustomerId is { } cid ? customerNames.GetValueOrDefault(cid) : null,
+                s.VoidedAtUtc is not null ? 0m : s.Total - s.Returns.Sum(r => r.Total) - s.VoidedItemsTotal,
+                s.InvoiceDiscount + s.Items.Sum(i => i.Discount),
+                s.VoidedAtUtc is not null,
+                s.VoidReason,
+                s.VoidedAtUtc is not null ? s.Total : s.VoidedItemsTotal))
+            .ToList();
+
+        return new FilteredSalesReportDto(
+            sales.Count, gross, returns, gross - returns, cash, card, credit, delivery,
+            byCashier, byType, orderRows,
+            discountsTotal, voidedSales.Count, voidedTotal, expensesTotal, cashInTotal, cashOutTotal, netProfit);
     }
 
     public async Task<PurchasesReportDto> GetPurchasesReportAsync(DateOnly from, DateOnly to, CancellationToken ct = default)
@@ -490,6 +622,101 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
         var startLocal = from.ToDateTime(TimeOnly.MinValue, DateTimeKind.Local);
         var endLocal = to.AddDays(1).ToDateTime(TimeOnly.MinValue, DateTimeKind.Local);
         return (startLocal.ToUniversalTime(), endLocal.ToUniversalTime());
+    }
+
+    public async Task<VoidsReturnsReportDto> GetVoidsAndReturnsReportAsync(DateOnly from, DateOnly to, Guid? userId, CancellationToken ct = default)
+    {
+        var (startUtc, endUtc) = ToUtcDayRange(from, to);
+        var voidedQuery = db.Sales.AsNoTracking()
+            .Where(s => s.VoidedAtUtc != null && s.VoidedAtUtc >= startUtc && s.VoidedAtUtc < endUtc);
+        if (userId is { } uid)
+        {
+            voidedQuery = voidedQuery.Where(s => s.CashierUserId == uid);
+        }
+
+        var voidedSales = await voidedQuery.OrderByDescending(s => s.VoidedAtUtc).ToListAsync(ct);
+
+        var returnSalesQuery = db.Sales.AsNoTracking()
+            .Include(s => s.Returns)
+            .Where(s => s.VoidedAtUtc == null && s.Returns.Any(r => r.CreatedAtUtc >= startUtc && r.CreatedAtUtc < endUtc));
+        if (userId is { } rUid)
+        {
+            returnSalesQuery = returnSalesQuery.Where(s => s.CashierUserId == rUid);
+        }
+
+        var returnSales = await returnSalesQuery.ToListAsync(ct);
+
+        var customerIds = voidedSales.Where(s => s.CustomerId != null).Select(s => s.CustomerId!.Value)
+            .Concat(returnSales.Where(s => s.CustomerId != null).Select(s => s.CustomerId!.Value))
+            .Distinct()
+            .ToList();
+        var customerNames = customerIds.Count == 0
+            ? new Dictionary<int, string>()
+            : await db.Customers.AsNoTracking()
+                .Where(c => customerIds.Contains(c.Id))
+                .ToDictionaryAsync(c => c.Id, c => c.Name, ct);
+
+        var voids = voidedSales.Select(s => new VoidedSaleRowDto(
+            s.Id,
+            s.ReceiptSequence,
+            s.Number,
+            s.CreatedAtUtc,
+            s.VoidedAtUtc!.Value,
+            s.CashierName,
+            s.VoidedBy,
+            s.CustomerId is { } cid ? customerNames.GetValueOrDefault(cid) : null,
+            s.VoidReason,
+            s.Total)).ToList();
+
+        var returns = returnSales
+            .SelectMany(s => s.Returns
+                .Where(r => r.CreatedAtUtc >= startUtc && r.CreatedAtUtc < endUtc)
+                .Select(r => new SalesReturnRowDto(
+                    r.Id,
+                    s.Id,
+                    s.ReceiptSequence,
+                    s.Number,
+                    r.CreatedAtUtc,
+                    r.UserName,
+                    s.CustomerId is { } cid ? customerNames.GetValueOrDefault(cid) : null,
+                    r.Method,
+                    r.Reason,
+                    r.Total)))
+            .OrderByDescending(r => r.CreatedAtUtc)
+            .ToList();
+
+        var partialVoidSalesQuery = db.Sales.AsNoTracking()
+            .Include(s => s.VoidItems)
+            .Where(s => s.VoidedAtUtc == null && s.VoidItems.Any(v => v.VoidedAtUtc >= startUtc && v.VoidedAtUtc < endUtc));
+        if (userId is { } pvUid)
+        {
+            partialVoidSalesQuery = partialVoidSalesQuery.Where(s => s.CashierUserId == pvUid);
+        }
+
+        var partialVoidSales = await partialVoidSalesQuery.ToListAsync(ct);
+        var partialVoids = partialVoidSales
+            .SelectMany(s => s.VoidItems
+                .Where(v => v.VoidedAtUtc >= startUtc && v.VoidedAtUtc < endUtc)
+                .Select(v => new PartialVoidReportRowDto(
+                    v.Id,
+                    s.Id,
+                    s.ReceiptSequence,
+                    s.Number,
+                    v.ProductName,
+                    v.Quantity,
+                    v.Amount,
+                    v.Reason,
+                    v.VoidedBy,
+                    v.VoidedAtUtc)))
+            .OrderByDescending(v => v.VoidedAtUtc)
+            .ToList();
+
+        return new VoidsReturnsReportDto(
+            voids,
+            returns,
+            voids.Sum(v => v.Total) + partialVoids.Sum(p => p.Amount),
+            returns.Sum(r => r.Total),
+            partialVoids);
     }
 
     private static TableOrderDto MapTableOrder(TableOrder order, string? sectionName = null) => new(

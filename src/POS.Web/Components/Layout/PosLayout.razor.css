@@ -24,3 +24,12 @@
     z-index: 45;
     background-color: rgba(15, 23, 42, 0.45);
 }
+
+@media print {
+    .pos-layout-root,
+    .pos-shell {
+        display: block !important;
+        height: auto !important;
+        overflow: visible !important;
+    }
+}

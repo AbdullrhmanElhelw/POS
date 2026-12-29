@@ -5,6 +5,7 @@ using POS.Application.Modules.Printing.Commands;
 using POS.Application.Modules.Sales;
 using POS.Application.Modules.Sales.Sales.Commands.ReturnSale;
 using POS.Application.Modules.Sales.Sales.Commands.VoidSale;
+using POS.Application.Modules.Sales.Sales.Commands.VoidSaleItems;
 using POS.Application.Modules.Sales.Sales.Queries.GetSale;
 using POS.Application.Modules.Settings;
 using POS.Application.Modules.Settings.Queries.GetBusinessSettings;
@@ -28,6 +29,10 @@ public partial class SaleDetail
     private bool _voiding;
     private bool _confirmVoid;
     private IReadOnlyList<string> _voidErrors = [];
+    private List<VoidLineModel> _voidLines = [];
+    private string? _partialVoidReason;
+    private bool _partialVoiding;
+    private IReadOnlyList<string> _partialVoidErrors = [];
 
     [Parameter]
     public int Id { get; set; }
@@ -64,6 +69,44 @@ public partial class SaleDetail
             .Where(i => i.RemainingQuantity > 0)
             .Select(i => new ReturnLineModel { ProductId = i.ProductId, ProductName = i.ProductName, Remaining = i.RemainingQuantity })
             .ToList() ?? [];
+        _voidLines = _sale?.Items
+            .Where(i => i.RemainingQuantity > 0)
+            .Select(i => new VoidLineModel { ProductId = i.ProductId, ProductName = i.ProductName, Remaining = i.RemainingQuantity })
+            .ToList() ?? [];
+    }
+
+    private async Task VoidPartialAsync()
+    {
+        if (_partialVoiding)
+        {
+            return;
+        }
+
+        _partialVoiding = true;
+        try
+        {
+            var result = await Sender.Send(new VoidSaleItemsCommand
+            {
+                SaleId = Id,
+                Reason = _partialVoidReason,
+                Lines = _voidLines
+                    .Where(l => l.Quantity > 0)
+                    .Select(l => new VoidSaleItemRequest(l.ProductId, l.Quantity))
+                    .ToList(),
+            });
+
+            _partialVoidErrors = result.Errors;
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Sales.Void.PartialDone"]);
+                _partialVoidReason = null;
+                await LoadAsync();
+            }
+        }
+        finally
+        {
+            _partialVoiding = false;
+        }
     }
 
     private async Task VoidAsync()

@@ -1,41 +1,28 @@
 @page "/delivery/drivers"
 @attribute [Authorize(Policy = Permissions.SalesView)]
-@using POS.Application.Modules.Restaurant
+@using POS.Web.Components.Pages.Delivery.Drivers
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Delivery.DriversTitle"]</PageTitle>
 
-<PageHeader Title="@L["Delivery.DriversTitle"]" Subtitle="@L["Delivery.DriversSubtitle"]" />
+<PageHeader Title="@L["Delivery.DriversTitle"]" Subtitle="@L["Delivery.DriversSubtitle"]">
+    <AuthorizeView Policy="@Permissions.SettingsManage">
+        <button type="button" class="btn btn-primary" @onclick="OpenAdd">+ @L["Delivery.AddDriver"]</button>
+    </AuthorizeView>
+</PageHeader>
 
 <ErrorList Errors="_errors" />
 
-<AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
-    <section class="card mb-6">
-        <h2 class="mb-3 text-base font-bold text-slate-900">@(_editId is null ? L["Delivery.AddDriver"] : L["Delivery.EditDriver"])</h2>
-        <div class="flex flex-col gap-3 sm:flex-row md:items-end">
-            <div class="flex-1">
-                <FormField Label="@L["Delivery.DriverName"]" For="driver-name" Required="true">
-                    <input id="driver-name" class="input" @bind="_name" />
-                </FormField>
-            </div>
-            <div class="sm:!w-56">
-                <FormField Label="@L["Customers.Field.Phone"]" For="driver-phone">
-                    <input id="driver-phone" dir="ltr" class="input" @bind="_phone" />
-                </FormField>
-            </div>
-            <label class="toggle pb-2">
-                <input type="checkbox" class="sr-only peer" @bind="_isActive" />
-                <span class="toggle-track"></span>
-                @L["Common.Active"]
-            </label>
-            <button type="button" class="btn btn-primary w-full sm:w-auto" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
-            @if (_editId is not null)
-            {
-                <button type="button" class="btn btn-secondary w-full sm:w-auto" @onclick="ResetForm">@L["Common.Cancel"]</button>
-            }
-        </div>
-    </section>
-</AuthorizeView>
+@if (_formOpen)
+{
+    <DriverFormModal IsEdit="@(_editId is not null)"
+                     @bind-Name="_name"
+                     @bind-Phone="_phone"
+                     @bind-IsActive="_isActive"
+                     Saving="_saving"
+                     OnSave="SaveAsync"
+                     OnCancel="CloseForm" />
+}
 
 @if (_drivers is null)
 {
@@ -47,67 +34,12 @@ else if (_drivers.Count == 0)
 }
 else
 {
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Delivery.DriverName"]</th>
-                    <th scope="col">@L["Customers.Field.Phone"]</th>
-                    <th scope="col">@L["Products.Field.Status"]</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var driver in _drivers)
-                {
-                    <tr @key="driver.Id">
-                        <td class="font-medium">@driver.Name</td>
-                        <td><span dir="ltr">@driver.Phone</span></td>
-                        <td><span class="badge @(driver.IsActive ? "badge-green" : "badge-red")">@(driver.IsActive ? L["Common.Active"] : L["Common.Inactive"])</span></td>
-                        <td>
-                            <AuthorizeView Policy="@Permissions.SettingsManage">
-                                <button type="button" class="link-action" @onclick="() => Edit(driver)">@L["Common.Edit"]</button>
-                            </AuthorizeView>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
-
-@code {
-    [Inject] private IExtendedPosService ExtendedPos { get; set; } = default!;
-    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
-
-    private IReadOnlyList<DeliveryDriverDto>? _drivers;
-    private IReadOnlyList<string> _errors = [];
-    private int? _editId;
-    private string _name = string.Empty;
-    private string? _phone;
-    private bool _isActive = true;
-    private bool _saving;
-
-    protected override async Task InitializeAsync() => _drivers = await ExtendedPos.GetDriversAsync();
-
-    private void Edit(DeliveryDriverDto d) { _editId = d.Id; _name = d.Name; _phone = d.Phone; _isActive = d.IsActive; }
-    private void ResetForm() { _editId = null; _name = string.Empty; _phone = null; _isActive = true; }
-
-    private async Task SaveAsync()
-    {
-        _saving = true;
-        _errors = [];
-        try
-        {
-            await ExtendedPos.SaveDriverAsync(_editId, _name, _phone, _isActive);
-            Toasts.Success(L["Common.Saved"]);
-            ResetForm();
-            _drivers = await ExtendedPos.GetDriversAsync();
-        }
-        catch (POS.Domain.Common.DomainException ex)
-        {
-            _errors = [L[ex.Message].Value];
-        }
-        finally { _saving = false; }
-    }
+    <AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
+        <Authorized>
+            <DriversTable Drivers="_drivers" CanManage="true" OnEdit="Edit" />
+        </Authorized>
+        <NotAuthorized>
+            <DriversTable Drivers="_drivers" CanManage="false" />
+        </NotAuthorized>
+    </AuthorizeView>
 }

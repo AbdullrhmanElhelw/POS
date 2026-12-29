@@ -1,0 +1,56 @@
+.eod-roll {
+    width: 76mm;
+    max-width: 76mm;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    font-size: 12px;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.eod-header {
+    text-align: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.eod-list {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.45rem 0;
+    font-size: 11px;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.eod-list > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.eod-net {
+    margin-top: 0.15rem;
+    padding-top: 0.25rem;
+    border-top: 1px dotted #94a3b8;
+    font-size: 13px;
+    font-weight: 800;
+}
+
+.eod-cashiers {
+    padding-top: 0.45rem;
+}
+
+@media print {
+    .eod-roll {
+        width: 74mm !important;
+        max-width: 74mm !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+    }
+}

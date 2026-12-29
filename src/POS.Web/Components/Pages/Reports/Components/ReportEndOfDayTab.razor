@@ -1,0 +1,87 @@
+@using POS.Application.Modules.Restaurant
+
+<style>@@page { size: 80mm auto; margin: 2mm; }</style>
+<article class="eod-roll receipt-thermal mx-auto print:border-0 print:shadow-none">
+    <header class="eod-header">
+        <h2 class="text-base font-extrabold text-slate-900">@L["Reports.Tab.EndOfDay"]</h2>
+        <p class="mt-0.5 text-xs font-semibold text-slate-600" dir="ltr">@Day.ToString("yyyy-MM-dd")</p>
+    </header>
+
+    @if (EndOfDay.Orders is { Count: > 0 } orders)
+    {
+        <section class="border-b border-dashed border-slate-300 py-2">
+            <h3 class="mb-1.5 text-xs font-bold text-slate-900">@L["Reports.DayOrders"] (@orders.Count)</h3>
+            <ul class="space-y-1 text-xs">
+                @foreach (var order in orders)
+                {
+                    var seq = order.ReceiptSequence > 0 ? order.ReceiptSequence : order.SaleId;
+                    <li class="border-b border-dotted border-slate-200 pb-1 last:border-b-0" @key="order.SaleId">
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="min-w-0 truncate">
+                                <span dir="ltr" class="font-bold text-slate-900">#@seq</span>
+                                @if (!string.IsNullOrWhiteSpace(order.CustomerName))
+                                {
+                                    <span class="text-slate-700"> · @order.CustomerName</span>
+                                }
+                                @if (order.IsVoided)
+                                {
+                                    <span class="ms-1 rounded bg-red-100 px-1 text-[10px] font-bold text-red-700">@L["SaleStatus.Cancelled"]</span>
+                                }
+                            </span>
+                            <span class="shrink-0 font-semibold tabular-nums @(order.IsVoided ? "text-red-700 line-through" : "")">
+                                <Money Value="@(order.IsVoided ? order.VoidedTotal : order.NetTotal)" />
+                            </span>
+                        </div>
+                        @if (order.DiscountTotal > 0)
+                        {
+                            <div class="text-[10px] text-amber-700">@L["Sales.Discount"]: <Money Value="order.DiscountTotal" /></div>
+                        }
+                        @if (order.IsVoided && !string.IsNullOrWhiteSpace(order.VoidReason))
+                        {
+                            <div class="text-[10px] text-red-700">@L["Sales.Void.Reason"]: @order.VoidReason</div>
+                        }
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+
+    <dl class="eod-list">
+        <div><dt>@L["Reports.Invoices"]</dt><dd class="font-bold tabular-nums">@EndOfDay.InvoiceCount</dd></div>
+        <div><dt>@L["Reports.GrossSales"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.GrossSales" /></dd></div>
+        <div><dt>@L["Sales.Discounts"]</dt><dd class="font-semibold text-amber-700 tabular-nums">-<Money Value="EndOfDay.DiscountsTotal" /></dd></div>
+        <div><dt>@L["Reports.Returns"]</dt><dd class="font-semibold text-red-700 tabular-nums">-<Money Value="EndOfDay.Returns" /></dd></div>
+        <div><dt>@L["Reports.Voids"] (@EndOfDay.VoidedCount)</dt><dd class="font-semibold text-red-700 tabular-nums"><Money Value="EndOfDay.VoidedTotal" /></dd></div>
+        <div class="eod-net"><dt>@L["Reports.NetSales"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.NetSales" /></dd></div>
+    </dl>
+
+    <dl class="eod-list">
+        <div><dt>@L["PaymentMethod.Cash"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.CashTotal" /></dd></div>
+        <div><dt>@L["PaymentMethod.Card"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.CardTotal" /></dd></div>
+        <div><dt>@L["PaymentMethod.Credit"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.CreditTotal" /></dd></div>
+        @if (EndOfDay.DeliveryFeesTotal > 0)
+        {
+            <div><dt>@L["Delivery.Fee"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.DeliveryFeesTotal" /></dd></div>
+        }
+        <div><dt>@L["Nav.Expenses"]</dt><dd class="text-red-700 tabular-nums">-<Money Value="EndOfDay.ExpensesTotal" /></dd></div>
+        <div><dt>@L["CashMovement.CashIn"]</dt><dd class="text-emerald-700 tabular-nums">+<Money Value="EndOfDay.CashInTotal" /></dd></div>
+        <div><dt>@L["CashMovement.CashOut"]</dt><dd class="text-red-700 tabular-nums">-<Money Value="EndOfDay.CashOutTotal" /></dd></div>
+        <div class="eod-net text-emerald-800"><dt>@L["Reports.NetProfit"]</dt><dd class="tabular-nums"><Money Value="EndOfDay.NetProfit" /></dd></div>
+    </dl>
+
+    @if (EndOfDay.ByCashier.Count > 0)
+    {
+        <section class="eod-cashiers">
+            <h3 class="mb-1 text-xs font-bold text-slate-900">@L["Reports.ByCashier"]</h3>
+            <ul class="space-y-1 text-xs">
+                @foreach (var row in EndOfDay.ByCashier)
+                {
+                    <li class="flex justify-between">
+                        <span>@row.CashierName (@row.InvoiceCount)</span>
+                        <span class="font-semibold tabular-nums"><Money Value="row.NetSales" /></span>
+                    </li>
+                }
+            </ul>
+        </section>
+    }
+</article>

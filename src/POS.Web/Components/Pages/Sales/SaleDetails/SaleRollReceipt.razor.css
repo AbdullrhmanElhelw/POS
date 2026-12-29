@@ -1,0 +1,123 @@
+.roll-receipt {
+    width: 76mm;
+    max-width: 76mm;
+    background-color: #ffffff;
+    border: 1px solid #e2e8f0;
+    border-radius: 0.75rem;
+    padding: 0.75rem;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #0f172a;
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+}
+
+.roll-header {
+    text-align: center;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.roll-meta {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding: 0.5rem 0;
+    font-size: 11px;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.roll-meta > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.roll-meta dt {
+    color: #64748b;
+}
+
+.roll-meta dd {
+    font-weight: 600;
+    text-align: end;
+}
+
+.roll-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 0.4rem 0;
+    font-size: 11px;
+}
+
+.roll-table th {
+    padding: 0.3rem 0.15rem;
+    border-bottom: 1px dashed #cbd5e1;
+    font-weight: 700;
+    color: #334155;
+    text-align: start;
+}
+
+.roll-table td {
+    padding: 0.3rem 0.15rem;
+    border-bottom: 1px dotted #e2e8f0;
+    vertical-align: top;
+}
+
+.roll-totals {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+    padding: 0.5rem 0;
+    font-size: 11px;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.roll-totals > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.roll-grand {
+    margin-top: 0.2rem;
+    padding-top: 0.35rem;
+    border-top: 1px dashed #94a3b8;
+    font-size: 15px;
+    font-weight: 800;
+    color: #000000;
+}
+
+.roll-payments {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    padding-top: 0.35rem;
+    font-size: 11px;
+    border-top: 1px dashed #cbd5e1;
+}
+
+.roll-payments > div {
+    display: flex;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.roll-footer {
+    margin-top: 0.6rem;
+    padding-top: 0.5rem;
+    border-top: 1px dashed #cbd5e1;
+    text-align: center;
+    font-size: 11px;
+    color: #475569;
+}
+
+@media print {
+    .roll-receipt {
+        width: 74mm !important;
+        max-width: 74mm !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        box-shadow: none !important;
+        color: #000000 !important;
+    }
+}

@@ -28,18 +28,20 @@ public sealed class Customer : Entity
     /// <summary>The most the customer may owe. Zero means credit sales are not allowed.</summary>
     public decimal CreditLimit { get; private set; }
 
+    public int? DeliveryZoneId { get; private set; }
+
     public bool IsActive { get; private set; } = true;
 
     public static Customer Create(
-        string name, string? phone, string? email, string? address, string? group, string? notes, decimal creditLimit)
+        string name, string? phone, string? email, string? address, string? group, string? notes, decimal creditLimit, int? deliveryZoneId = null)
     {
         var customer = new Customer();
-        customer.UpdateDetails(name, phone, email, address, group, notes, creditLimit);
+        customer.UpdateDetails(name, phone, email, address, group, notes, creditLimit, deliveryZoneId);
         return customer;
     }
 
     public void UpdateDetails(
-        string name, string? phone, string? email, string? address, string? group, string? notes, decimal creditLimit)
+        string name, string? phone, string? email, string? address, string? group, string? notes, decimal creditLimit, int? deliveryZoneId = null)
     {
         if (creditLimit < 0)
         {
@@ -53,6 +55,7 @@ public sealed class Customer : Entity
         Group = Text.Optional(group, TextMaxLength, CustomerErrors.TextTooLong);
         Notes = Text.Optional(notes, NotesMaxLength, CustomerErrors.TextTooLong);
         CreditLimit = creditLimit;
+        DeliveryZoneId = deliveryZoneId is > 0 ? deliveryZoneId : null;
         MarkUpdated();
     }
 

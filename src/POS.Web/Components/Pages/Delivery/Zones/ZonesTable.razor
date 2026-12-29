@@ -1,0 +1,30 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Delivery.ZoneName"]</th>
+                <th scope="col">@L["Delivery.Fee"]</th>
+                <th scope="col">@L["Products.Field.Status"]</th>
+                <th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var zone in Zones)
+            {
+                <tr @key="zone.Id">
+                    <td class="font-medium">@zone.Name</td>
+                    <td><Money Value="zone.Fee" /></td>
+                    <td><span class="badge @(zone.IsActive ? "badge-green" : "badge-red")">@(zone.IsActive ? L["Common.Active"] : L["Common.Inactive"])</span></td>
+                    <td>
+                        @if (CanManage)
+                        {
+                            <button type="button" class="link-action" @onclick="() => OnEdit.InvokeAsync(zone)">@L["Common.Edit"]</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

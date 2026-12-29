@@ -1,41 +1,28 @@
 @page "/delivery/zones"
 @attribute [Authorize(Policy = Permissions.SalesView)]
-@using POS.Application.Modules.Restaurant
+@using POS.Web.Components.Pages.Delivery.Zones
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Delivery.ZonesTitle"]</PageTitle>
 
-<PageHeader Title="@L["Delivery.ZonesTitle"]" Subtitle="@L["Delivery.ZonesSubtitle"]" />
+<PageHeader Title="@L["Delivery.ZonesTitle"]" Subtitle="@L["Delivery.ZonesSubtitle"]">
+    <AuthorizeView Policy="@Permissions.SettingsManage">
+        <button type="button" class="btn btn-primary" @onclick="OpenAdd">+ @L["Delivery.AddZone"]</button>
+    </AuthorizeView>
+</PageHeader>
 
 <ErrorList Errors="_errors" />
 
-<AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
-    <section class="card mb-6">
-        <h2 class="mb-3 text-base font-bold text-slate-900">@(_editId is null ? L["Delivery.AddZone"] : L["Delivery.EditZone"])</h2>
-        <div class="flex flex-col gap-3 sm:flex-row md:items-end">
-            <div class="flex-1">
-                <FormField Label="@L["Delivery.ZoneName"]" For="zone-name" Required="true">
-                    <input id="zone-name" class="input" @bind="_name" />
-                </FormField>
-            </div>
-            <div class="sm:!w-40">
-                <FormField Label="@L["Delivery.Fee"]" For="zone-fee" Required="true">
-                    <input id="zone-fee" type="number" step="any" min="0" dir="ltr" class="input" @bind="_fee" />
-                </FormField>
-            </div>
-            <label class="toggle pb-2">
-                <input type="checkbox" class="sr-only peer" @bind="_isActive" />
-                <span class="toggle-track"></span>
-                @L["Common.Active"]
-            </label>
-            <button type="button" class="btn btn-primary w-full sm:w-auto" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
-            @if (_editId is not null)
-            {
-                <button type="button" class="btn btn-secondary w-full sm:w-auto" @onclick="ResetForm">@L["Common.Cancel"]</button>
-            }
-        </div>
-    </section>
-</AuthorizeView>
+@if (_formOpen)
+{
+    <ZoneFormModal IsEdit="@(_editId is not null)"
+                   @bind-Name="_name"
+                   @bind-Fee="_fee"
+                   @bind-IsActive="_isActive"
+                   Saving="_saving"
+                   OnSave="SaveAsync"
+                   OnCancel="CloseForm" />
+}
 
 @if (_zones is null)
 {
@@ -47,67 +34,12 @@ else if (_zones.Count == 0)
 }
 else
 {
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Delivery.ZoneName"]</th>
-                    <th scope="col">@L["Delivery.Fee"]</th>
-                    <th scope="col">@L["Products.Field.Status"]</th>
-                    <th scope="col"></th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var zone in _zones)
-                {
-                    <tr @key="zone.Id">
-                        <td class="font-medium">@zone.Name</td>
-                        <td><Money Value="zone.Fee" /></td>
-                        <td><span class="badge @(zone.IsActive ? "badge-green" : "badge-red")">@(zone.IsActive ? L["Common.Active"] : L["Common.Inactive"])</span></td>
-                        <td>
-                            <AuthorizeView Policy="@Permissions.SettingsManage">
-                                <button type="button" class="link-action" @onclick="() => Edit(zone)">@L["Common.Edit"]</button>
-                            </AuthorizeView>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
-
-@code {
-    [Inject] private IExtendedPosService ExtendedPos { get; set; } = default!;
-    [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
-
-    private IReadOnlyList<DeliveryZoneDto>? _zones;
-    private IReadOnlyList<string> _errors = [];
-    private int? _editId;
-    private string _name = string.Empty;
-    private decimal _fee;
-    private bool _isActive = true;
-    private bool _saving;
-
-    protected override async Task InitializeAsync() => _zones = await ExtendedPos.GetZonesAsync();
-
-    private void Edit(DeliveryZoneDto z) { _editId = z.Id; _name = z.Name; _fee = z.Fee; _isActive = z.IsActive; }
-    private void ResetForm() { _editId = null; _name = string.Empty; _fee = 0; _isActive = true; }
-
-    private async Task SaveAsync()
-    {
-        _saving = true;
-        _errors = [];
-        try
-        {
-            await ExtendedPos.SaveZoneAsync(_editId, _name, _fee, _isActive);
-            Toasts.Success(L["Common.Saved"]);
-            ResetForm();
-            _zones = await ExtendedPos.GetZonesAsync();
-        }
-        catch (POS.Domain.Common.DomainException ex)
-        {
-            _errors = [L[ex.Message].Value];
-        }
-        finally { _saving = false; }
-    }
+    <AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
+        <Authorized>
+            <ZonesTable Zones="_zones" CanManage="true" OnEdit="Edit" />
+        </Authorized>
+        <NotAuthorized>
+            <ZonesTable Zones="_zones" CanManage="false" />
+        </NotAuthorized>
+    </AuthorizeView>
 }

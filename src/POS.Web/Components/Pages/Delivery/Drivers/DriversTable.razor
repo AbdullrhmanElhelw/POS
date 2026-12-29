@@ -1,0 +1,30 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Delivery.DriverName"]</th>
+                <th scope="col">@L["Customers.Field.Phone"]</th>
+                <th scope="col">@L["Products.Field.Status"]</th>
+                <th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var driver in Drivers)
+            {
+                <tr @key="driver.Id">
+                    <td class="font-medium">@driver.Name</td>
+                    <td><span dir="ltr">@driver.Phone</span></td>
+                    <td><span class="badge @(driver.IsActive ? "badge-green" : "badge-red")">@(driver.IsActive ? L["Common.Active"] : L["Common.Inactive"])</span></td>
+                    <td>
+                        @if (CanManage)
+                        {
+                            <button type="button" class="link-action" @onclick="() => OnEdit.InvokeAsync(driver)">@L["Common.Edit"]</button>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

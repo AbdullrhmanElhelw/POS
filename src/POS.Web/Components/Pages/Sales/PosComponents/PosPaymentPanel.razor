@@ -95,7 +95,7 @@
     else
     {
         <button type="button" id="pos-checkout" class="pos-checkout-compact" disabled="@(!CanCheckout)" @onclick="OnCheckout">
-            <span class="truncate">@L["Pos.CompleteSale"]</span>
+            <span class="truncate">@(OrderType == OrderType.Delivery ? L["Pos.Delivery.SendToKitchenAndDispatch"] : L["Pos.CompleteSale"])</span>
             <span class="tabular-nums"><bdi>@FormatMoney(GrandTotal)</bdi></span>
             <kbd>F9</kbd>
         </button>

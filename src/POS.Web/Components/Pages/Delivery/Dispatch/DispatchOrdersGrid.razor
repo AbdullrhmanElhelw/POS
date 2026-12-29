@@ -22,11 +22,20 @@
                             aria-pressed="@selected"
                             @key="order.SaleId"
                             @onclick="() => OnToggleOrder.InvokeAsync(order.SaleId)">
+                        @if (selected)
+                        {
+                            <span class="dispatch-selected-pill">✓ @L["Delivery.SelectedBadge"]</span>
+                        }
+
                         <div class="flex w-full items-center justify-between gap-2">
                             <span dir="ltr" class="rounded-lg bg-slate-100 px-2 py-0.5 text-xs font-extrabold text-slate-900">#@seq</span>
-                            @if (order.DriverName is not null)
+                            @if (order.DeliveredAtUtc is not null)
                             {
-                                <span class="badge badge-green">@order.DriverName</span>
+                                <span class="badge badge-green">@order.DriverName · @L["Delivery.Delivered"]</span>
+                            }
+                            else if (order.DriverName is not null)
+                            {
+                                <span class="badge badge-amber">@order.DriverName</span>
                             }
                             else
                             {
@@ -46,14 +55,29 @@
                             @if (!string.IsNullOrWhiteSpace(order.DeliveryZoneName))
                             {
                                 <span class="font-bold text-brand-700">@order.DeliveryZoneName</span>
+                                @if (order.DeliveryFee > 0)
+                                {
+                                    <span class="text-slate-500"> · <bdi dir="ltr" class="tabular-nums">@order.DeliveryFee.ToString("0.00")</bdi></span>
+                                }
                                 <span> · </span>
                             }
                             <span>@(order.DeliveryAddress ?? "-")</span>
                         </div>
 
-                        <div class="mt-auto flex w-full items-center justify-between border-t border-slate-100 pt-2">
-                            <span class="text-xs text-slate-500">@order.CreatedAtUtc.ToLocalTime().ToString("HH:mm")</span>
-                            <strong class="text-base font-extrabold text-slate-900 tabular-nums"><Money Value="order.Total" /></strong>
+                        <div class="mt-auto flex w-full items-center justify-between gap-2 border-t border-slate-100 pt-2">
+                            <span dir="ltr" class="text-xs font-semibold text-slate-500 tabular-nums">@order.CreatedAtUtc.ToLocalTime().ToString("HH:mm")</span>
+                            <div class="flex items-center gap-2">
+                                @if (order.DriverId is not null && order.DeliveredAtUtc is null)
+                                {
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm !px-2 !py-0.5 !text-[11px]"
+                                            @onclick:stopPropagation="true"
+                                            @onclick="() => OnCompleteOrder.InvokeAsync(order.SaleId)">
+                                        @L["Delivery.Delivered"]
+                                    </button>
+                                }
+                                <strong class="text-base font-extrabold text-slate-900 tabular-nums"><bdi><Money Value="order.Total" /></bdi></strong>
+                            </div>
                         </div>
                     </button>
                 }

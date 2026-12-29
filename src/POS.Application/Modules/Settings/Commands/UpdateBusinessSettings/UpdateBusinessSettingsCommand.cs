@@ -17,7 +17,8 @@ public sealed record UpdateBusinessSettingsCommand(
     bool ThermalReceipt = true,
     string? CurrencyCode = null,
     bool CurrencySymbolBefore = false,
-    int CurrencyDecimals = 2) : ICommand, IRequirePermission
+    int CurrencyDecimals = 2,
+    POS.Domain.Settings.WorkMode WorkMode = POS.Domain.Settings.WorkMode.Shifts) : ICommand, IRequirePermission
 {
     public string Permission => Permissions.SettingsManage;
 }

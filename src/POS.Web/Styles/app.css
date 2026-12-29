@@ -1,3 +1,8 @@
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:400;font-display:swap;src:url("../fonts/IBMPlexSansArabic-Regular.ttf") format("truetype");}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:500;font-display:swap;src:url("../fonts/IBMPlexSansArabic-Medium.ttf") format("truetype");}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:600;font-display:swap;src:url("../fonts/IBMPlexSansArabic-SemiBold.ttf") format("truetype");}
+@font-face{font-family:"IBM Plex Sans Arabic";font-weight:700;font-display:swap;src:url("../fonts/IBMPlexSansArabic-Bold.ttf") format("truetype");}
+@font-face{font-family:"Cairo";font-weight:200 900;font-display:swap;src:url("../fonts/Cairo-Variable.ttf") format("truetype");}
 @font-face{font-family:"Noto Sans Arabic";font-weight:400;font-display:swap;src:url("../fonts/NotoSansArabic-Regular.ttf") format("truetype");}
 @font-face{font-family:"Noto Sans Arabic";font-weight:500;font-display:swap;src:url("../fonts/NotoSansArabic-Medium.ttf") format("truetype");}
 @font-face{font-family:"Noto Sans Arabic";font-weight:600;font-display:swap;src:url("../fonts/NotoSansArabic-SemiBold.ttf") format("truetype");}
@@ -25,7 +30,7 @@
 
 @layer base {
   html {
-    font-family: "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
+    font-family: "IBM Plex Sans Arabic", "Cairo", "Noto Sans Arabic", "Segoe UI", Tahoma, system-ui, -apple-system, sans-serif;
     font-feature-settings: "tnum";
     -webkit-font-smoothing: antialiased;
   }
@@ -97,12 +102,13 @@
   }
   select.input, input.input { @apply py-0; height: var(--control-h); }
   select.input.input-lg, input.input.input-lg { @apply text-lg; height: var(--control-h-lg); }
-  .input-sm, select.input.input-sm, input.input.input-sm { @apply !h-8 !min-h-0 !w-auto !px-2 !py-0 !text-xs; }
+  .input-sm, select.input.input-sm, input.input.input-sm { @apply !h-9 !min-h-0 !px-3 !py-0 !text-xs; }
   select.input {
     @apply appearance-none bg-[length:1.1rem] bg-no-repeat pe-9;
     background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2364748b' stroke-width='2'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' d='M19 9l-7 7-7-7'/%3E%3C/svg%3E");
     background-position: right 0.75rem center;
   }
+  select.input.input-sm { @apply !pe-8 !ps-3; }
   [dir="rtl"] select.input { background-position: left 0.75rem center; }
   .file-input {
     @apply block w-full max-w-md cursor-pointer rounded-xl border border-dashed border-slate-300 bg-slate-50 text-sm text-slate-600 file:me-3 file:cursor-pointer file:rounded-lg file:border-0 file:bg-brand-600 file:px-4 file:py-2.5 file:text-sm file:font-semibold file:text-white hover:file:bg-brand-700;

@@ -1,0 +1,124 @@
+@using POS.Domain.Settings
+
+<FormSection Title="@L["Printer.Title"]" Description="@L["Printer.Hint"]">
+    <FormField Label="@L["Printer.Mode"]" For="printer-mode">
+        <select id="printer-mode" class="input" value="@PrinterMode" @onchange="OnPrinterModeChanged">
+            <option value="@PrinterMode.Browser">@L["Printer.Mode.Browser"]</option>
+            <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+            <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+            <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+        </select>
+    </FormField>
+    @if (PrinterMode != PrinterMode.Browser)
+    {
+        <FormField Label="@L["Printer.Target"]" For="printer-target" Hint="@TargetHint">
+            @if (PrinterMode == PrinterMode.Windows && _installedPrinters.Count > 0)
+            {
+                <div class="flex items-center gap-2">
+                    <select id="printer-target" class="input flex-1" dir="ltr" value="@PrinterTarget" @onchange="e => PrinterTargetChanged.InvokeAsync(e.Value?.ToString())">
+                        <option value="">@L["Common.Choose"]</option>
+                        @if (!string.IsNullOrWhiteSpace(PrinterTarget) && !_installedPrinters.Contains(PrinterTarget, StringComparer.OrdinalIgnoreCase))
+                        {
+                            <option value="@PrinterTarget">@PrinterTarget</option>
+                        }
+                        @foreach (var printer in _installedPrinters)
+                        {
+                            <option value="@printer">@printer</option>
+                        }
+                    </select>
+                    <button type="button" class="btn btn-secondary btn-sm shrink-0" title="@L["Printer.Refresh"]" @onclick="RefreshPrinters">
+                        <Icon Name="arrows" Class="h-4 w-4" />
+                    </button>
+                </div>
+            }
+            else
+            {
+                <input id="printer-target" class="input" dir="ltr" value="@PrinterTarget" @onchange="e => PrinterTargetChanged.InvokeAsync(e.Value?.ToString())" />
+            }
+        </FormField>
+        <FormField Label="@L["Printer.Paper"]" For="printer-paper">
+            <select id="printer-paper" class="input" value="@PaperMm" @onchange="OnPaperMmChanged">
+                <option value="80">80 mm</option>
+                <option value="58">58 mm</option>
+            </select>
+        </FormField>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="printer-raster" type="checkbox" class="sr-only peer" checked="@PrinterRaster" @onchange="e => PrinterRasterChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Printer.Raster"]
+            </label>
+        </div>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="print-after-sale" type="checkbox" class="sr-only peer" checked="@PrintAfterSale" @onchange="e => PrintAfterSaleChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Printer.AutoPrint"]
+            </label>
+        </div>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="kick-drawer" type="checkbox" class="sr-only peer" checked="@KickDrawer" @onchange="e => KickDrawerChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Printer.KickDrawer"]
+            </label>
+        </div>
+        <div class="span-full flex flex-wrap items-center gap-3">
+            <button type="button" id="test-print" class="btn btn-secondary" disabled="@Testing" @onclick="OnTestPrint">@L["Printer.Test"]</button>
+            @if (TestResult is not null)
+            {
+                <span id="test-print-result" class="text-sm font-medium @(TestOk ? "text-emerald-700" : "text-red-700")">@TestResult</span>
+            }
+        </div>
+    }
+    <div class="span-full mt-2 border-t border-slate-100 pt-4">
+        <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <h3 class="text-sm font-bold text-slate-800">@L["Printer.KitchenTitle"]</h3>
+            <div class="flex items-center gap-2">
+                @if (_installedPrinters.Count > 0)
+                {
+                    <span class="text-[11px] font-medium text-slate-500">@L["Printer.DetectedCount", _installedPrinters.Count]</span>
+                }
+                <a href="settings/printers" class="btn btn-secondary btn-sm">@L["PrinterRouting.ManageBtn"]</a>
+            </div>
+        </div>
+        <div class="grid gap-4 md:grid-cols-2">
+            <FormField Label="@L["Printer.Mode"]" For="kitchen-printer-mode">
+                <select id="kitchen-printer-mode" class="input" value="@KitchenPrinterMode" @onchange="OnKitchenModeChanged">
+                    <option value="@PrinterMode.Browser">@L["Printer.Mode.None"]</option>
+                    <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+                    <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+                    <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+                </select>
+            </FormField>
+            @if (KitchenPrinterMode != PrinterMode.Browser)
+            {
+                <FormField Label="@L["Printer.Target"]" For="kitchen-printer-target">
+                    @if (KitchenPrinterMode == PrinterMode.Windows && _installedPrinters.Count > 0)
+                    {
+                        <div class="flex items-center gap-2">
+                            <select id="kitchen-printer-target" class="input flex-1" dir="ltr" value="@KitchenPrinterTarget" @onchange="e => KitchenPrinterTargetChanged.InvokeAsync(e.Value?.ToString())">
+                                <option value="">@L["Common.Choose"]</option>
+                                @if (!string.IsNullOrWhiteSpace(KitchenPrinterTarget) && !_installedPrinters.Contains(KitchenPrinterTarget, StringComparer.OrdinalIgnoreCase))
+                                {
+                                    <option value="@KitchenPrinterTarget">@KitchenPrinterTarget</option>
+                                }
+                                @foreach (var printer in _installedPrinters)
+                                {
+                                    <option value="@printer">@printer</option>
+                                }
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm shrink-0" title="@L["Printer.Refresh"]" @onclick="RefreshPrinters">
+                                <Icon Name="arrows" Class="h-4 w-4" />
+                            </button>
+                        </div>
+                    }
+                    else
+                    {
+                        <input id="kitchen-printer-target" class="input" dir="ltr" value="@KitchenPrinterTarget" @onchange="e => KitchenPrinterTargetChanged.InvokeAsync(e.Value?.ToString())" />
+                    }
+                </FormField>
+            }
+        </div>
+    </div>
+</FormSection>

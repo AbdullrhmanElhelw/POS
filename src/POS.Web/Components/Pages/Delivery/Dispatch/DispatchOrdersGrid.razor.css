@@ -1,8 +1,9 @@
 .dispatch-order-card {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    padding: 0.85rem;
+    padding: 0.9rem;
     border-radius: 1rem;
     border: 1.5px solid #e2e8f0;
     background-color: #ffffff;
@@ -20,4 +21,14 @@
     border-color: #ef6c57;
     background-color: #fff7f5;
     box-shadow: 0 0 0 2px rgba(239, 108, 87, 0.2);
+}
+
+.dispatch-selected-pill {
+    align-self: flex-start;
+    border-radius: 9999px;
+    background-color: #ef6c57;
+    color: #ffffff;
+    padding: 0.1rem 0.55rem;
+    font-size: 0.7rem;
+    font-weight: 800;
 }

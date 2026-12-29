@@ -1,0 +1,53 @@
+@using POS.Application.Modules.Catalog.Lookups
+@using POS.Application.Modules.Printing
+
+<section class="card">
+    <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">@L["PrinterRouting.KitchensTitle"]</h2>
+            <p class="text-xs text-slate-500">@L["PrinterRouting.KitchensSubtitle"]</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" @onclick="OnNewKitchen">+ @L["PrinterRouting.NewKitchen"]</button>
+    </div>
+
+    @if (Kitchens.Count == 0)
+    {
+        <EmptyState Title="@L["PrinterRouting.NoKitchens"]" Icon="clipboard" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["PrinterRouting.KitchenName"]</th>
+                        <th scope="col">@L["PrinterRouting.Printer"]</th>
+                        <th scope="col">@L["Lookups.Kind.Category"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var k in Kitchens)
+                    {
+                        <tr @key="k.Id" class="@(k.IsActive ? "" : "opacity-50")">
+                            <td class="font-bold text-slate-900">@k.Name</td>
+                            <td>@(k.PrinterName ?? "—")</td>
+                            <td class="text-xs text-slate-600">
+                                @{
+                                    var catNames = Categories.Where(c => k.CategoryIds.Contains(c.Id)).Select(c => c.Name).ToList();
+                                }
+                                @(catNames.Count > 0 ? string.Join("، ", catNames) : "—")
+                            </td>
+                            <td>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" class="link-action" @onclick="() => OnEditKitchen.InvokeAsync(k)">@L["Common.Edit"]</button>
+                                    <button type="button" class="link-action !text-red-600" @onclick="() => OnDeleteKitchen.InvokeAsync(k)">@L["Common.Delete"]</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

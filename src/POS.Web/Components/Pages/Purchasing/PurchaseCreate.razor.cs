@@ -53,6 +53,28 @@ public partial class PurchaseCreate
         _products = result.Value?.Items ?? [];
     }
 
+    private async Task QuickScanAsync(string term)
+    {
+        var result = await Sender.Send(new SearchProductsQuery { Term = term, PageSize = 10 });
+        var matches = result.Value?.Items ?? [];
+        var match = matches.FirstOrDefault(p =>
+                string.Equals(p.Barcode, term, StringComparison.OrdinalIgnoreCase)
+                || string.Equals(p.Sku, term, StringComparison.OrdinalIgnoreCase))
+            ?? (matches.Count == 1 ? matches[0] : matches.FirstOrDefault());
+
+        if (match is null)
+        {
+            Toasts.Error(L["Pos.NoProducts"]);
+            return;
+        }
+
+        _products = matches;
+        _pickedProductId = match.Id;
+        _unitCost = match.PurchaseCost;
+        _quantity = 1;
+        AddLine();
+    }
+
     private void OnProductPicked(int productId)
     {
         _pickedProductId = productId;

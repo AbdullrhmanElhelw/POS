@@ -1,0 +1,58 @@
+@using POS.Domain.Settings
+@using POS.Web.Configuration
+
+<section class="card mt-5">
+    <h2 class="text-base font-bold text-slate-900">@L["Server.LocalPrinterTitle"]</h2>
+    <p class="mt-1 text-xs text-slate-500">@L["Server.LocalPrinterHint"]</p>
+
+    <div class="mt-4 flex flex-col gap-4">
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" @bind="Options.UseLocalReceiptPrinter" />
+            <span class="toggle-track"></span>
+            @L["Server.UseLocalPrinter"]
+        </label>
+
+        @if (Options.UseLocalReceiptPrinter)
+        {
+            <div class="grid gap-4 sm:grid-cols-2">
+                <FormField Label="@L["Printer.Mode"]" For="term-printer-mode">
+                    <select id="term-printer-mode" class="input" @bind="Options.ReceiptPrinterMode">
+                        <option value="@PrinterMode.Browser">@L["Printer.Mode.Browser"]</option>
+                        <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+                        <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+                        <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+                    </select>
+                </FormField>
+
+                @if (Options.ReceiptPrinterMode != PrinterMode.Browser)
+                {
+                    <FormField Label="@L["Printer.Target"]" For="term-printer-target">
+                        @if (Options.ReceiptPrinterMode == PrinterMode.Windows && _installedPrinters.Count > 0)
+                        {
+                            <div class="flex items-center gap-2">
+                                <select id="term-printer-target" dir="ltr" class="input flex-1" @bind="Options.ReceiptPrinterTarget">
+                                    <option value="">@L["Common.Choose"]</option>
+                                    @if (!string.IsNullOrWhiteSpace(Options.ReceiptPrinterTarget) && !_installedPrinters.Contains(Options.ReceiptPrinterTarget, StringComparer.OrdinalIgnoreCase))
+                                    {
+                                        <option value="@Options.ReceiptPrinterTarget">@Options.ReceiptPrinterTarget</option>
+                                    }
+                                    @foreach (var printer in _installedPrinters)
+                                    {
+                                        <option value="@printer">@printer</option>
+                                    }
+                                </select>
+                                <button type="button" class="btn btn-secondary btn-sm shrink-0" title="@L["Printer.Refresh"]" @onclick="RefreshPrinters">
+                                    <Icon Name="arrows" Class="h-4 w-4" />
+                                </button>
+                            </div>
+                        }
+                        else
+                        {
+                            <input id="term-printer-target" dir="ltr" class="input" placeholder="POS-80 / 192.168.1.50:9100" @bind="Options.ReceiptPrinterTarget" />
+                        }
+                    </FormField>
+                }
+            </div>
+        }
+    </div>
+</section>

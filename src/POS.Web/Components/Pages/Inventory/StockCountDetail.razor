@@ -2,6 +2,7 @@
 @attribute [Authorize(Policy = Permissions.InventoryView)]
 @inherits ScopedComponentBase
 @using POS.Domain.Inventory
+@using POS.Web.Components.Pages.Inventory.Components
 
 <PageTitle>@L["Counts.Title"]</PageTitle>
 
@@ -20,49 +21,20 @@ else
 
     <ErrorList Errors="_errors" />
 
-    <div class="mb-4 grid gap-4 sm:grid-cols-3">
-        <KpiCard Label="@L["Counts.Progress"]" Value="@($"{_detail.Lines.Count(l => l.CountedQuantity is not null)} / {_detail.Lines.Count}")" Icon="clipboard" />
-        <KpiCard Label="@L["Counts.Surplus"]" Value="@Surplus.ToString("N2")" Icon="arrows" Tone="emerald" />
-        <KpiCard Label="@L["Counts.Shortage"]" Value="@Shortage.ToString("N2")" Icon="alert" Tone="red" />
-    </div>
+    <StockCountKpiBar CountedLines="@_detail.Lines.Count(l => l.CountedQuantity is not null)"
+                      TotalLines="_detail.Lines.Count"
+                      Surplus="Surplus"
+                      Shortage="Shortage" />
 
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Stock.Field.Product"]</th>
-                    <th scope="col">@L["Counts.System"]</th>
-                    <th scope="col">@L["Counts.Counted"]</th>
-                    <th scope="col">@L["Counts.Difference"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var line in _detail.Lines)
-                {
-                    var difference = Difference(line);
-                    <tr @key="line.ProductId">
-                        <td>@line.ProductName <span class="text-slate-400" dir="ltr">(@line.Sku)</span></td>
-                        <td>@line.SystemQuantity.ToString("N2")</td>
-                        <td>
-                            @if (posted)
-                            {
-                                @(line.CountedQuantity?.ToString("N2") ?? "-")
-                            }
-                            else
-                            {
-                                <input type="number" step="any" min="0" dir="ltr" class="input !w-32 count-input" data-product="@line.ProductId"
-                                       value="@Format(_counted.GetValueOrDefault(line.ProductId))"
-                                       @onchange="e => SetCounted(line.ProductId, e.Value?.ToString())" />
-                            }
-                        </td>
-                        <td class="@(difference is > 0 ? "font-semibold text-emerald-700" : difference is < 0 ? "font-semibold text-red-600" : "text-slate-400")">
-                            @(difference?.ToString("+0.##;-0.##;0") ?? "-")
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    <StockCountFilterBar @bind-FilterTerm="_filterTerm"
+                         Posted="posted"
+                         OnQuickScan="QuickScanCountAsync" />
+
+    <StockCountLinesTable Lines="FilteredLines"
+                          Counted="_counted"
+                          Posted="posted"
+                          GetDifference="Difference"
+                          OnCountChanged="args => SetCounted(args.ProductId, args.Value)" />
 
     @if (!posted)
     {

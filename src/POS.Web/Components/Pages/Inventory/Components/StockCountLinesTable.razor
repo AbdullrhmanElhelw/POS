@@ -1,0 +1,45 @@
+@using System.Globalization
+@using POS.Application.Modules.Inventory.Counts
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Stock.Field.Product"]</th>
+                <th scope="col">@L["Counts.System"]</th>
+                <th scope="col">@L["Counts.Counted"]</th>
+                <th scope="col">@L["Counts.Difference"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var line in Lines)
+            {
+                var difference = GetDifference(line);
+                <tr @key="line.ProductId">
+                    <td>@line.ProductName <span class="text-slate-400" dir="ltr">(@line.Sku)</span></td>
+                    <td class="tabular-nums">@line.SystemQuantity.ToString("N2")</td>
+                    <td>
+                        @if (Posted)
+                        {
+                            <span class="tabular-nums">@(line.CountedQuantity?.ToString("N2") ?? "-")</span>
+                        }
+                        else
+                        {
+                            <input type="number"
+                                   step="any"
+                                   min="0"
+                                   dir="ltr"
+                                   class="input !w-32 tabular-nums count-input"
+                                   data-product="@line.ProductId"
+                                   value="@Format(Counted.GetValueOrDefault(line.ProductId))"
+                                   @onchange="e => OnCountChanged.InvokeAsync((line.ProductId, e.Value?.ToString()))" />
+                        }
+                    </td>
+                    <td class="tabular-nums @(difference is > 0 ? "font-semibold text-emerald-700" : difference is < 0 ? "font-semibold text-red-600" : "text-slate-400")">
+                        @(difference?.ToString("+0.##;-0.##;0") ?? "-")
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

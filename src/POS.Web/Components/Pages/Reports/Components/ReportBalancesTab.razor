@@ -1,0 +1,42 @@
+@using POS.Application.Modules.Reports
+
+<div class="grid gap-4 sm:grid-cols-2">
+    <StatCard Label="@L["Reports.Receivables"]" Value="@FormatMoney(Balances.Receivables)" Icon="users" />
+    <StatCard Label="@L["Reports.Payables"]" Value="@FormatMoney(Balances.Payables)" Icon="truck" Tone="red" />
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <section class="card">
+        <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopDebtors"]</h2>
+        @if (Balances.TopDebtors.Count == 0)
+        {
+            <EmptyState Title="@L["Reports.NoData"]" />
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100 text-sm">
+                @foreach (var line in Balances.TopDebtors)
+                {
+                    <li class="flex justify-between py-2" @key="line.Name"><span>@line.Name</span><span class="font-semibold tabular-nums"><Money Value="line.Amount" /></span></li>
+                }
+            </ul>
+        }
+    </section>
+
+    <section class="card">
+        <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopCreditors"]</h2>
+        @if (Balances.TopCreditors.Count == 0)
+        {
+            <EmptyState Title="@L["Reports.NoData"]" />
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100 text-sm">
+                @foreach (var line in Balances.TopCreditors)
+                {
+                    <li class="flex justify-between py-2" @key="line.Name"><span>@line.Name</span><span class="font-semibold tabular-nums"><Money Value="line.Amount" /></span></li>
+                }
+            </ul>
+        }
+    </section>
+</div>

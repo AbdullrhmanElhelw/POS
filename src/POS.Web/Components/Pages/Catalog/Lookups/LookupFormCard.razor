@@ -1,0 +1,62 @@
+@using POS.Application.Modules.Catalog.Lookups.Management
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <EditForm Model="Model" OnValidSubmit="OnSave" FormName="lookup">
+            <DataAnnotationsValidator />
+
+            <div class="mb-5 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h2 class="text-lg font-bold text-slate-900">
+                    @(Model.Id is null ? L["Lookups.Add"] : L["Lookups.Edit"])
+                </h2>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label="@L["Common.Cancel"]"
+                        @onclick="OnCancel">
+                    &times;
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <FormField Label="@L["Lookups.Field.Name"]" For="lookup-name" Required="true">
+                    <InputText id="lookup-name" class="input" placeholder="@L["Lookups.Field.Name"]" @bind-Value="Model.Name" />
+                    <FieldError For="() => Model.Name" />
+                </FormField>
+
+                @if (Kind == LookupKind.Category)
+                {
+                    <FormField Label="@L["Lookups.Field.Parent"]" For="lookup-parent">
+                        <select id="lookup-parent" class="input" @bind="Model.ParentId">
+                            <option value="">@L["Lookups.NoParent"]</option>
+                            @foreach (var parent in ParentOptions)
+                            {
+                                <option value="@parent.Id">@parent.Name</option>
+                            }
+                        </select>
+                    </FormField>
+                }
+
+                @if (Kind == LookupKind.Unit)
+                {
+                    <FormField Label="@L["Lookups.Field.Symbol"]" For="lookup-symbol" Required="true">
+                        <InputText id="lookup-symbol" dir="ltr" class="input" placeholder="@L["Lookups.Field.Symbol"]" @bind-Value="Model.Symbol" />
+                        <FieldError For="() => Model.Symbol" />
+                    </FormField>
+                }
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@Saving">
+                    @L["Common.Cancel"]
+                </button>
+                <button type="submit" class="btn btn-primary" disabled="@Saving">
+                    @L["Common.Save"]
+                </button>
+            </div>
+        </EditForm>
+    </div>
+</div>

@@ -11,4 +11,5 @@ public sealed record CustomerDto(
     string? Notes,
     decimal CreditLimit,
     bool IsActive,
-    decimal Balance);
+    decimal Balance,
+    int? DeliveryZoneId = null);

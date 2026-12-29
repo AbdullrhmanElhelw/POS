@@ -35,20 +35,37 @@
 }
 else if (OrderType == OrderType.Delivery)
 {
-    <div class="mx-2.5 mb-1.5 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-slate-50 p-2">
-        <label class="flex min-w-0 flex-col gap-0.5">
-            <span class="text-[11px] font-bold text-slate-600">@L["Delivery.Zone"]</span>
-            <select id="pos-zone" class="input input-sm" value="@DeliveryZoneId" @onchange="OnZoneChanged">
-                <option value="0">@L["Common.Choose"]</option>
-                @foreach (var zone in Zones)
+    var customer = CustomerId > 0 ? Customers.FirstOrDefault(c => c.Id == CustomerId) : null;
+    var zone = DeliveryZoneId > 0 ? Zones.FirstOrDefault(z => z.Id == DeliveryZoneId) : null;
+
+    <div class="mx-2.5 mb-2 flex items-center justify-between gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2">
+        <div class="min-w-0 flex-1">
+            @if (customer is not null)
+            {
+                <div class="flex flex-wrap items-center gap-1.5">
+                    <span class="truncate text-xs font-extrabold text-slate-900">@customer.Name</span>
+                    @if (!string.IsNullOrWhiteSpace(customer.Phone))
+                    {
+                        <span class="rounded bg-brand-50 px-1.5 py-0.5 text-[10px] font-bold text-brand-700" dir="ltr">@customer.Phone</span>
+                    }
+                    @if (zone is not null)
+                    {
+                        <span class="rounded bg-amber-50 px-1.5 py-0.5 text-[10px] font-bold text-amber-800">@zone.Name (@FormatMoney(zone.Fee))</span>
+                    }
+                </div>
+                @if (!string.IsNullOrWhiteSpace(DeliveryAddress))
                 {
-                    <option value="@zone.Id">@zone.Name (@FormatMoney(zone.Fee))</option>
+                    <p class="mt-0.5 truncate text-[11px] text-slate-500">@DeliveryAddress</p>
                 }
-            </select>
-        </label>
-        <label class="flex min-w-0 flex-col gap-0.5">
-            <span class="text-[11px] font-bold text-slate-600">@L["Delivery.Address"]</span>
-            <input id="pos-address" class="input input-sm" placeholder="@L["Delivery.AddressPlaceholder"]" value="@DeliveryAddress" @oninput="OnAddressInput" />
-        </label>
+            }
+            else
+            {
+                <span class="block text-[11px] font-bold text-slate-500">@L["Pos.Customer"]</span>
+                <span class="text-xs font-semibold text-amber-700">@L["Pos.Delivery.SelectCustomerHint"]</span>
+            }
+        </div>
+        <button type="button" id="pos-open-delivery-customer" class="btn btn-secondary btn-sm shrink-0" @onclick="OnOpenDeliveryModal">
+            @(customer is null ? L["Pos.Delivery.EnterCustomer"] : L["Pos.Delivery.ChangeCustomer"])
+        </button>
     </div>
 }

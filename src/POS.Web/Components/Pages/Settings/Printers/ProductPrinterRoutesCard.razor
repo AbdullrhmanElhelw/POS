@@ -1,0 +1,45 @@
+@using POS.Application.Modules.Printing
+
+<section class="card">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">@L["PrinterRouting.ProductsTitle"]</h2>
+            <p class="text-xs text-slate-500">@L["PrinterRouting.ProductsSubtitle"]</p>
+        </div>
+        <input type="search"
+               class="input input-sm w-48"
+               placeholder="@L["Products.SearchPlaceholder"]"
+               value="@_query"
+               @oninput="e => _query = e.Value?.ToString() ?? string.Empty" />
+    </div>
+
+    @if (Filtered.Count == 0)
+    {
+        <EmptyState Title="@L["Products.Empty"]" Icon="cube" />
+    }
+    else
+    {
+        <div class="max-h-96 space-y-2 overflow-y-auto pe-1">
+            @foreach (var item in Filtered)
+            {
+                <div class="grid grid-cols-1 items-center gap-2 rounded-lg border border-slate-100 px-2.5 py-2 sm:grid-cols-[1fr_13rem]" @key="item.ProductId">
+                    <div class="min-w-0">
+                        <p class="truncate text-xs font-bold text-slate-900">@item.ProductName</p>
+                        <p class="truncate text-[11px] text-slate-500">@item.CategoryName</p>
+                    </div>
+                    <select class="input input-sm" value="@(item.KitchenPrinterId ?? 0)" @onchange="e => OnChanged(item, e)">
+                        <option value="0">@L["Common.Choose"]</option>
+                        @foreach (var p in Printers)
+                        {
+                            <option value="@p.Id">@p.Name</option>
+                        }
+                    </select>
+                </div>
+            }
+        </div>
+    }
+
+    <div class="mt-4 flex justify-end border-t border-slate-100 pt-3">
+        <button type="button" class="btn btn-primary" disabled="@Saving" @onclick="OnSave">@L["Common.Save"]</button>
+    </div>
+</section>

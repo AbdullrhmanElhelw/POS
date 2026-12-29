@@ -1,0 +1,116 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using POS.Application.Modules.Catalog.Products.Import
+@inherits ScopedComponentBase
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">@L["Import.Title"]</h2>
+                <p class="text-xs text-slate-500">@L["Import.Subtitle"]</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="products/import-template.csv"
+                   rel="external"
+                   data-enhance-nav="false"
+                   class="btn btn-secondary btn-sm">
+                    @L["Import.Template"]
+                </a>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label="@L["Common.Cancel"]"
+                        @onclick="OnCancel">
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto pe-1">
+            <div class="rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+                <label for="product-import-modal-file" class="mb-2 block text-xs font-semibold text-slate-700">
+                    @L["Import.FileHint"]
+                </label>
+                <InputFile id="product-import-modal-file"
+                           class="file-input !max-w-full"
+                           accept=".csv,.xlsx"
+                           OnChange="PreviewAsync"
+                           disabled="@_busy" />
+            </div>
+
+            <ErrorList Errors="_errors" />
+
+            @if (_busy)
+            {
+                <div class="mt-4"><LoadingSkeleton /></div>
+            }
+            else if (_result is not null)
+            {
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                    <span class="badge badge-green">@L["Import.Ready"]: @_result.ReadyCount</span>
+                    <span class="badge badge-amber">@L["Import.Skipped"]: @_result.SkippedCount</span>
+                    <span class="badge badge-red">@L["Import.Invalid"]: @_result.InvalidCount</span>
+                    @if (_result.Committed)
+                    {
+                        <span class="text-xs font-semibold text-emerald-700">@L["Import.Done"]</span>
+                    }
+                </div>
+
+                <div class="table-wrap mt-3 max-h-72 overflow-y-auto">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">#</th>
+                                <th scope="col">@L["Products.Field.Name"]</th>
+                                <th scope="col">@L["Products.Field.Sku"]</th>
+                                <th scope="col">@L["Import.Status"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var row in _result.Rows)
+                            {
+                                <tr>
+                                    <td>@row.RowNumber</td>
+                                    <td>@row.Name</td>
+                                    <td>@row.Sku</td>
+                                    <td>
+                                        @switch (row.Status)
+                                        {
+                                            case ProductImportStatus.Ready:
+                                                <span class="badge badge-green">@L[_result.Committed ? "Import.Created" : "Import.Ready"]</span>
+                                                break;
+                                            case ProductImportStatus.Skipped:
+                                                <span class="badge badge-amber">@L["Import.Skipped"]</span>
+                                                break;
+                                            default:
+                                                <span class="badge badge-red">@L[row.Error ?? "Import.Invalid"]</span>
+                                                break;
+                                        }
+                                    </td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            }
+        </div>
+
+        <div class="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@_busy">
+                @L["Common.Cancel"]
+            </button>
+            @if (_result is { Committed: false, ReadyCount: > 0 })
+            {
+                <button type="button"
+                        class="btn btn-primary"
+                        disabled="@_busy"
+                        @onclick="CommitAsync">
+                    @L["Import.Commit"] (@_result.ReadyCount)
+                </button>
+            }
+        </div>
+    </div>
+</div>

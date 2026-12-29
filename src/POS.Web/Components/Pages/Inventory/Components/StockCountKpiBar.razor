@@ -1,0 +1,5 @@
+<div class="mb-4 grid gap-4 sm:grid-cols-3">
+    <KpiCard Label="@L["Counts.Progress"]" Value="@($"{CountedLines} / {TotalLines}")" Icon="clipboard" />
+    <KpiCard Label="@L["Counts.Surplus"]" Value="@Surplus.ToString("N2")" Icon="arrows" Tone="emerald" />
+    <KpiCard Label="@L["Counts.Shortage"]" Value="@Shortage.ToString("N2")" Icon="alert" Tone="red" />
+</div>

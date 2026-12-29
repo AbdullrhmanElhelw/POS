@@ -1,0 +1,28 @@
+.delivery-modal-suggestions {
+    position: absolute;
+    z-index: 40;
+    inset-inline: 0;
+    top: calc(100% + 0.25rem);
+    max-height: 12rem;
+    overflow-y: auto;
+    border-radius: 0.75rem;
+    border: 1px solid rgb(226 232 240);
+    background-color: #ffffff;
+    box-shadow: 0 12px 28px -6px rgb(15 23 42 / 0.16);
+}
+
+.delivery-modal-suggestion-item {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    text-align: start;
+    border-bottom: 1px solid rgb(241 245 249);
+}
+
+.delivery-modal-suggestion-item:last-child {
+    border-bottom: none;
+}
+
+.delivery-modal-suggestion-item:hover {
+    background-color: rgb(248 250 252);
+}

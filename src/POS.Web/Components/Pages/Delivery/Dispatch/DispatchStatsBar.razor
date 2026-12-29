@@ -1,0 +1,21 @@
+<div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-2 print:hidden">
+    <div class="flex flex-wrap items-center gap-3 text-xs font-bold">
+        <span class="rounded-full bg-amber-50 px-3 py-1 text-amber-800">
+            @L["Delivery.PendingCount"]: <strong class="tabular-nums">@PendingCount</strong>
+        </span>
+        <span class="rounded-full bg-emerald-50 px-3 py-1 text-emerald-800">
+            @L["Delivery.AssignedCount"]: <strong class="tabular-nums">@AssignedCount</strong>
+        </span>
+    </div>
+
+    <div class="flex w-full items-center gap-2 sm:w-auto">
+        <div class="relative flex-1 sm:w-64">
+            <input type="search"
+                   class="input input-sm w-full"
+                   placeholder="@L["Delivery.SearchPlaceholder"]"
+                   aria-label="@L["Delivery.SearchPlaceholder"]"
+                   value="@SearchTerm"
+                   @oninput="OnSearchInput" />
+        </div>
+    </div>
+</div>

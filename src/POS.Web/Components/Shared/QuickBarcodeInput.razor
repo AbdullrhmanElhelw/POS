@@ -1,0 +1,13 @@
+<div class="flex items-center gap-2 rounded-xl border border-brand-200 bg-brand-50/40 px-3 py-2">
+    <Icon Name="search" Class="h-4 w-4 shrink-0 text-brand-600" />
+    <input type="search"
+           class="w-full bg-transparent text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none"
+           placeholder="@Placeholder"
+           aria-label="@Placeholder"
+           @bind="_term"
+           @bind:event="oninput"
+           @onkeydown="OnKeyDownAsync" />
+    <button type="button" class="btn btn-primary btn-sm shrink-0" disabled="@string.IsNullOrWhiteSpace(_term)" @onclick="SubmitAsync">
+        @ButtonText
+    </button>
+</div>

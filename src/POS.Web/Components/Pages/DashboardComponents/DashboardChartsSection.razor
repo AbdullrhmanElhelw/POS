@@ -1,0 +1,27 @@
+@using POS.Application.Modules.Dashboard
+@using POS.Web.Components.Shared
+
+<AuthorizeView Policy="@Permissions.SalesView" Context="salesAuth">
+    <div class="mt-6 grid gap-6 lg:grid-cols-3">
+        <Panel Title="@L["Dash.SalesTrend"]" Class="lg:col-span-2">
+            @if (Summary.SalesTrend.All(p => p.NetSales == 0 && p.Invoices == 0))
+            {
+                <EmptyState Icon="chart" Title="@L["Dash.NoSalesYet"]" Hint="@L["Dash.NoSalesHint"]" />
+            }
+            else
+            {
+                <BarChart Points="Trend" AriaLabel="@L["Dash.SalesTrend"]" />
+            }
+        </Panel>
+        <Panel Title="@L["Dash.PaymentMethods"]">
+            @if (Summary.PaymentMethods.All(p => p.Amount == 0))
+            {
+                <EmptyState Icon="wallet" Title="@L["Dash.NoPayments"]" />
+            }
+            else
+            {
+                <DonutChart Slices="Payments" CenterLabel="@L["Dash.Today"]" AriaLabel="@L["Dash.PaymentMethods"]" />
+            }
+        </Panel>
+    </div>
+</AuthorizeView>

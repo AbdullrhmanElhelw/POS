@@ -1,0 +1,99 @@
+@using POS.Application.Modules.Sales
+@using POS.Domain.Sales
+@using POS.Web.Models
+
+@if (Status == SaleStatus.Cancelled)
+{
+    <section class="card mx-auto mt-6 max-w-sm border-red-200 bg-red-50/60 print:hidden" id="void-banner">
+        <p class="font-bold text-red-800">@L["Sales.Void.Banner"]</p>
+    </section>
+}
+else
+{
+    <AuthorizeView Policy="@Permissions.SalesCancel">
+        @if (PartialVoidLines.Count > 0)
+        {
+            <section class="card mx-auto mt-6 max-w-3xl border-red-200 print:hidden">
+                <h3 class="mb-2 text-base font-bold text-slate-900">@L["Sales.Void.PartialTitle"]</h3>
+                <p class="mb-3 text-sm text-slate-500">@L["Sales.Void.PartialHint"]</p>
+                <ErrorList Errors="PartialErrors" />
+                <div class="table-wrap">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th scope="col">@L["Products.Field.Name"]</th>
+                                <th scope="col">@L["Sales.Void.RemainingQty"]</th>
+                                <th scope="col">@L["Sales.Void.QtyToVoid"]</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach (var line in PartialVoidLines)
+                            {
+                                <tr @key="line.ProductId">
+                                    <td>@line.ProductName</td>
+                                    <td class="tabular-nums">@line.Remaining.ToString("0.####")</td>
+                                    <td><input type="number" class="input max-w-28" step="any" min="0" max="@line.Remaining" @bind="line.Quantity" /></td>
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+                <div class="mt-4 flex flex-wrap items-end gap-3">
+                    <label class="flex-1">
+                        <span class="field-label">@L["Sales.Void.Reason"]</span>
+                        <input id="partial-void-reason" class="input" value="@PartialReason" @onchange="e => PartialReasonChanged.InvokeAsync(e.Value?.ToString())" placeholder="@L["Sales.Void.ReasonPlaceholder"]" />
+                    </label>
+                    <button type="button" id="submit-partial-void" class="btn btn-danger" disabled="@PartialVoiding" @onclick="OnSubmitPartialVoid">@L["Sales.Void.PartialSubmit"]</button>
+                </div>
+            </section>
+        }
+
+        @if (!HasReturns && (VoidItems is null || VoidItems.Count == 0))
+        {
+            <section class="card mx-auto mt-6 max-w-sm border-red-200 print:hidden">
+                <h3 class="mb-2 text-base font-bold text-slate-900">@L["Sales.Void.Title"]</h3>
+                <p class="mb-3 text-sm text-slate-500">@L["Sales.Void.Hint"]</p>
+                <div class="flex flex-wrap items-end gap-3">
+                    <label class="flex-1">
+                        <span class="field-label">@L["Sales.Void.Reason"]</span>
+                        <input id="void-reason" class="input" value="@Reason" @onchange="e => ReasonChanged.InvokeAsync(e.Value?.ToString())" placeholder="@L["Sales.Void.ReasonPlaceholder"]" />
+                    </label>
+                    <button type="button" id="void-sale" class="btn btn-danger" disabled="@Voiding" @onclick="OnRequestVoid">@L["Sales.Void.Submit"]</button>
+                </div>
+                <ErrorList Errors="Errors" />
+            </section>
+        }
+    </AuthorizeView>
+}
+
+@if (VoidItems is { Count: > 0 })
+{
+    <section class="card mx-auto mt-6 max-w-3xl border-amber-200 bg-amber-50/30 print:hidden">
+        <h3 class="mb-3 text-base font-bold text-slate-900">@L["Sales.Void.PartialHistory"]</h3>
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Sales.Void.QtyToVoid"]</th>
+                        <th scope="col">@L["Sales.Total"]</th>
+                        <th scope="col">@L["Sales.Void.Reason"]</th>
+                        <th scope="col">@L["Movements.Field.Date"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in VoidItems)
+                    {
+                        <tr @key="v.Id">
+                            <td>@v.ProductName</td>
+                            <td class="tabular-nums">@v.Quantity.ToString("0.####")</td>
+                            <td class="font-semibold text-red-700 tabular-nums"><Money Value="v.Amount" /></td>
+                            <td class="text-xs text-slate-600">@v.Reason</td>
+                            <td dir="ltr" class="text-xs">@v.VoidedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </section>
+}

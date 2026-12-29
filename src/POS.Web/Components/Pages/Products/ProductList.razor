@@ -12,13 +12,19 @@
         <div class="my-1 border-t border-slate-100"></div>
         <a class="menu-item" href="products/labels">@L["Labels.Title"]</a>
         <AuthorizeView Policy="@Permissions.ProductsCreate" Context="importAuth">
-            <a class="menu-item" href="products/import">@L["Import.Title"]</a>
+            <button type="button" class="menu-item w-full text-start" @onclick="() => _importOpen = true">@L["Import.Title"]</button>
         </AuthorizeView>
     </ActionMenu>
     <AuthorizeView Policy="@Permissions.ProductsCreate">
+        <button type="button" class="btn btn-secondary" @onclick="() => _importOpen = true">@L["Import.Title"]</button>
         <a href="products/new" class="btn btn-primary">@L["Products.New"]</a>
     </AuthorizeView>
 </PageHeader>
+
+@if (_importOpen)
+{
+    <ProductImportModal OnImported="OnProductsImportedAsync" OnCancel="() => _importOpen = false" />
+}
 
 <ErrorList Errors="_errors" />
 

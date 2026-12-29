@@ -1,0 +1,11 @@
+.excel-card {
+    border-color: rgb(226 232 240);
+}
+
+.excel-dropzone {
+    transition: border-color 150ms ease;
+}
+
+.excel-dropzone:hover {
+    border-color: rgb(148 163 184);
+}

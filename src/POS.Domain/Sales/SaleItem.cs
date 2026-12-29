@@ -35,9 +35,31 @@ public sealed class SaleItem : Entity
     /// <summary>Money already given back for this line.</summary>
     public decimal ReturnedAmount { get; private set; }
 
-    public decimal RemainingQuantity => Quantity - ReturnedQuantity;
+    public decimal VoidedQuantity { get; private set; }
+
+    public decimal VoidedAmount { get; private set; }
+
+    public decimal RemainingQuantity => Quantity - ReturnedQuantity - VoidedQuantity;
 
     public decimal LineTotal => decimal.Round(Quantity * UnitPrice - Discount, 2, MidpointRounding.AwayFromZero);
+
+    internal decimal VoidQuantity(decimal quantity, decimal netValue)
+    {
+        if (quantity <= 0 || quantity > RemainingQuantity)
+        {
+            throw new DomainException(SalesErrors.ReturnQuantityExceeded);
+        }
+
+        var remainingValue = netValue - ReturnedAmount - VoidedAmount;
+        var amount = quantity == RemainingQuantity
+            ? remainingValue
+            : decimal.Round(netValue * quantity / Quantity, 2, MidpointRounding.AwayFromZero);
+
+        VoidedQuantity += quantity;
+        VoidedAmount += amount;
+        MarkUpdated();
+        return amount;
+    }
 
     /// <summary>Takes back <paramref name="quantity"/> and returns the money owed for it. The last unit gets whatever is left, so rounding never loses a cent.</summary>
     internal decimal TakeBack(decimal quantity, decimal netValue)

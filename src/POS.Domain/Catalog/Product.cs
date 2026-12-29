@@ -41,6 +41,15 @@ public sealed class Product : Entity
     /// <summary>False means the product is stock-only (raw material) and hidden from POS checkout.</summary>
     public ProductType Type { get; private set; } = ProductType.Sellable;
 
+    /// <summary>Optional per-product kitchen printer override. When null, the category's printer route is used.</summary>
+    public int? KitchenPrinterId { get; private set; }
+
+    public void SetKitchenPrinter(int? kitchenPrinterId)
+    {
+        KitchenPrinterId = kitchenPrinterId is > 0 ? kitchenPrinterId : null;
+        MarkUpdated();
+    }
+
     public void SetType(ProductType type)
     {
         if (!Enum.IsDefined(type))

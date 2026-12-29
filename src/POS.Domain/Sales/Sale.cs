@@ -14,6 +14,7 @@ public sealed class Sale : Entity
     private readonly List<SaleItem> _items = [];
     private readonly List<SalePayment> _payments = [];
     private readonly List<SalesReturn> _returns = [];
+    private readonly List<SaleVoidItem> _voidItems = [];
 
     private Sale()
     {
@@ -44,6 +45,8 @@ public sealed class Sale : Entity
 
     public DateTime? DispatchedAtUtc { get; private set; }
 
+    public DateTime? DeliveredAtUtc { get; private set; }
+
     public int ShiftId { get; private set; }
 
     public Guid CashierUserId { get; private set; }
@@ -71,7 +74,11 @@ public sealed class Sale : Entity
 
     public IReadOnlyList<SalesReturn> Returns => _returns;
 
+    public IReadOnlyList<SaleVoidItem> VoidItems => _voidItems;
+
     public decimal ReturnedTotal => _returns.Sum(r => r.Total);
+
+    public decimal VoidedItemsTotal => _voidItems.Sum(v => v.Amount);
 
     /// <summary>When the invoice was cancelled, or null for a live invoice.</summary>
     public DateTime? VoidedAtUtc { get; private set; }
@@ -123,6 +130,13 @@ public sealed class Sale : Entity
         DriverId = driverId;
         DriverName = Text.Required(driverName, NameMaxLength, SalesErrors.PaymentInvalid, SalesErrors.PaymentInvalid);
         DispatchedAtUtc = DateTime.UtcNow;
+        DeliveredAtUtc = null;
+        MarkUpdated();
+    }
+
+    public void CompleteDelivery()
+    {
+        DeliveredAtUtc = DateTime.UtcNow;
         MarkUpdated();
     }
 
@@ -254,6 +268,40 @@ public sealed class Sale : Entity
         VoidedBy = Text.Optional(userName, NameMaxLength, SalesErrors.PaymentInvalid);
         VoidedAtUtc = DateTime.UtcNow;
         MarkUpdated();
+    }
+
+    /// <summary>Voids specific item quantities on an active invoice without cancelling the entire sale.</summary>
+    public IReadOnlyList<SaleVoidItem> VoidPartial(IReadOnlyList<VoidLineInput> lines, string? reason, string? userName)
+    {
+        if (IsVoided)
+        {
+            throw new DomainException(SalesErrors.VoidAlreadyDone);
+        }
+
+        var validReason = Text.Required(reason, SaleVoidItem.ReasonMaxLength, SalesErrors.VoidReasonRequired, SalesErrors.VoidReasonTooLong);
+        var active = lines.Where(l => l.Quantity > 0).ToList();
+        if (active.Count == 0)
+        {
+            throw new DomainException(SalesErrors.ReturnNothing);
+        }
+
+        var preInvoiceDiscountTotal = _items.Sum(i => i.LineTotal);
+        var created = new List<SaleVoidItem>(active.Count);
+        foreach (var line in active)
+        {
+            var item = _items.FirstOrDefault(i => i.ProductId == line.ProductId)
+                ?? throw new DomainException(SalesErrors.ReturnLineNotFound);
+            var netLine = preInvoiceDiscountTotal <= 0
+                ? item.LineTotal
+                : decimal.Round(item.LineTotal - InvoiceDiscount * item.LineTotal / preInvoiceDiscountTotal, 2, MidpointRounding.AwayFromZero);
+            var amount = item.VoidQuantity(line.Quantity, netLine);
+            var entry = SaleVoidItem.Create(item.ProductId, item.ProductName, line.Quantity, amount, validReason, userName);
+            _voidItems.Add(entry);
+            created.Add(entry);
+        }
+
+        MarkUpdated();
+        return created;
     }
 
     private void ApplyTender(SaleTender tender)

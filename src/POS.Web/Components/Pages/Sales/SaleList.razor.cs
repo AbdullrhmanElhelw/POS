@@ -22,6 +22,7 @@ public partial class SaleList
 
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private BusinessSettingsProvider BusinessSettings { get; set; } = default!;
+    [Inject] private POS.Web.Configuration.ServerConnectionService TerminalConnection { get; set; } = default!;
     [Inject] private IJSRuntime Js { get; set; } = default!;
 
     protected override Task InitializeAsync() => LoadAsync();
@@ -55,10 +56,16 @@ public partial class SaleList
     private async Task PrintSaleAsync(int saleId)
     {
         var settings = await BusinessSettings.GetAsync(CancellationToken.None);
-        if (settings.PrinterMode != PrinterMode.Browser)
+        var terminal = TerminalConnection.LoadCurrent();
+        var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
+        if (effectiveMode != PrinterMode.Browser)
         {
             var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-            var print = await Sender.Send(new PrintSaleReceiptCommand(saleId, arabic));
+            var print = await Sender.Send(new PrintSaleReceiptCommand(
+                saleId,
+                arabic,
+                terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : null,
+                terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null));
             if (!print.IsSuccess)
             {
                 Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));

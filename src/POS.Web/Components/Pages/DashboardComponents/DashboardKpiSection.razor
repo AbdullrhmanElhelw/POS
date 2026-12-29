@@ -1,0 +1,26 @@
+@using POS.Application.Modules.Dashboard
+
+<AuthorizeView Policy="@Permissions.SalesView" Context="salesAuth">
+    <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <KpiCard Label="@L["Dash.GrossSales"]" Value="@FormatMoney(Summary.GrossSalesToday)" Hint="@L["Dash.InvoicesHint", Summary.SalesToday]" Icon="cart" />
+        <KpiCard Label="@L["Reports.Invoices"]" Value="@Summary.SalesToday.ToString("N0")" Hint="@L["Dash.Today"]" Icon="receipt" Tone="red" />
+        <KpiCard Label="@L["Dash.AverageInvoice"]" Value="@FormatMoney(Summary.SalesToday == 0 ? 0m : Summary.GrossSalesToday / Summary.SalesToday)" Hint="@L["Dash.Today"]" Icon="wallet" Tone="sky" />
+        <AuthorizeView Policy="@Permissions.InventoryView" Context="lowStockKpiAuth">
+            <KpiCard Label="@L["Dash.LowStock"]" Value="@Summary.LowStockItems.ToString("N0")" Hint="@L["Dash.LowStockHint"]" Icon="alert" Tone="red" />
+        </AuthorizeView>
+    </div>
+
+    <div class="dashboard-secondary mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <KpiCard Label="@L["Dash.NetSales"]" Value="@FormatMoney(Summary.NetSalesToday)" Hint="@L["Dash.NetHint"]" Icon="chart" Tone="sky" />
+        <KpiCard Label="@L["Dash.Returns"]" Value="@FormatMoney(Summary.ReturnsToday)" Hint="@L["Dash.ReturnsHint"]" Icon="arrows" Tone="amber" />
+        <AuthorizeView Policy="@Permissions.ReportsView" Context="reportsAuth">
+            <KpiCard Label="@L["Dash.GrossProfit"]" Value="@FormatMoney(Summary.GrossProfitToday)" Hint="@L["Dash.ProfitHint"]" Icon="wallet" Tone="sky" />
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.ExpensesView" Context="expensesAuth">
+            <KpiCard Label="@L["Dashboard.Stat.ExpensesToday"]" Value="@FormatMoney(Summary.ExpensesToday)" Hint="@L["Dash.ExpensesHint"]" Icon="receipt" Tone="red" />
+        </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.InventoryView" Context="inventoryAuth">
+            <KpiCard Label="@L["Dash.InventoryValue"]" Value="@FormatMoney(Summary.InventoryValue)" Hint="@L["Dash.InventoryHint", Summary.ActiveProducts]" Icon="archive" />
+        </AuthorizeView>
+    </div>
+</AuthorizeView>

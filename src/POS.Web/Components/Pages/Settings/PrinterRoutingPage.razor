@@ -1,0 +1,92 @@
+@page "/printers"
+@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@using POS.Domain.Settings
+@using POS.Web.Components.Pages.Settings.Printers
+@inherits ScopedComponentBase
+
+<PageTitle>@L["PrinterRouting.Title"]</PageTitle>
+
+<PageHeader Title="@L["PrinterRouting.Title"]" Subtitle="@L["PrinterRouting.Subtitle"]" />
+
+<ErrorList Errors="_errors" />
+
+<KitchenRoutingSettingsBar @bind-Level="_routingLevel"
+                           @bind-PrintBackup="_printBackup"
+                           Saving="_saving"
+                           OnSave="SaveRoutingSettingsAsync" />
+
+<div class="printers-grid">
+    <KitchenPrintersListCard Printers="_printers"
+                             OnNewPrinter="OpenNewPrinter"
+                             OnEditPrinter="OpenEditPrinter"
+                             OnDeletePrinter="AskDeletePrinter" />
+
+    <KitchensCard Kitchens="_kitchens"
+                  Categories="_categories"
+                  OnNewKitchen="OpenNewKitchen"
+                  OnEditKitchen="OpenEditKitchen"
+                  OnDeleteKitchen="AskDeleteKitchen" />
+</div>
+
+@if (_routingLevel == KitchenRoutingLevel.Category)
+{
+    <div class="mt-6">
+        <CategoryPrinterRoutesCard Routes="_routes"
+                                   Categories="_categories"
+                                   Printers="_printers"
+                                   Saving="_saving"
+                                   OnSave="SaveRoutesAsync" />
+    </div>
+}
+else if (_routingLevel == KitchenRoutingLevel.Product)
+{
+    <div class="mt-6">
+        <ProductPrinterRoutesCard Products="_productRoutes"
+                                  Printers="_printers"
+                                  Saving="_saving"
+                                  OnSave="SaveProductRoutesAsync" />
+    </div>
+}
+
+@if (_printerModalOpen)
+{
+    <KitchenPrinterModal IsEdit="@(_editPrinterId is not null)"
+                         @bind-Name="_pName"
+                         @bind-Mode="_pMode"
+                         @bind-Target="_pTarget"
+                         @bind-PaperMm="_pPaperMm"
+                         @bind-IsActive="_pIsActive"
+                         Saving="_saving"
+                         OnSave="SavePrinterAsync"
+                         OnCancel="() => _printerModalOpen = false" />
+}
+
+@if (_kitchenModalOpen)
+{
+    <KitchenModal IsEdit="@(_editKitchenId is not null)"
+                  @bind-Name="_kName"
+                  @bind-PrinterId="_kPrinterId"
+                  @bind-IsActive="_kIsActive"
+                  SelectedCategoryIds="_kCategoryIds"
+                  Printers="_printers"
+                  Categories="_categories"
+                  Saving="_saving"
+                  OnSave="SaveKitchenAsync"
+                  OnCancel="() => _kitchenModalOpen = false" />
+}
+
+<ConfirmDialog Open="@(_deleteTarget is not null)"
+               Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@L["PrinterRouting.DeleteConfirm"]"
+               ConfirmText="@L["Common.Delete"]"
+               OnConfirm="ConfirmDeletePrinterAsync"
+               OnCancel="() => _deleteTarget = null" />
+
+<ConfirmDialog Open="@(_deleteKitchenTarget is not null)"
+               Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@L["PrinterRouting.DeleteKitchenConfirm"]"
+               ConfirmText="@L["Common.Delete"]"
+               OnConfirm="ConfirmDeleteKitchenAsync"
+               OnCancel="() => _deleteKitchenTarget = null" />

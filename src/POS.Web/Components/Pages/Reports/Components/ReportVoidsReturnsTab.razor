@@ -1,0 +1,132 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <KpiCard Label="@L["Reports.VoidsCount"]" Value="@((Data.Voids.Count + (Data.PartialVoids?.Count ?? 0)).ToString("N0"))" Icon="ban" Tone="red" />
+    <KpiCard Label="@L["Reports.VoidsTotal"]" Value="@FormatMoney(Data.TotalVoided)" Icon="receipt" Tone="red" />
+    <KpiCard Label="@L["Reports.ReturnsCount"]" Value="@Data.Returns.Count.ToString("N0")" Icon="arrows" Tone="amber" />
+    <KpiCard Label="@L["Reports.ReturnsTotal"]" Value="@FormatMoney(Data.TotalReturned)" Icon="wallet" Tone="amber" />
+</div>
+
+<div class="grid gap-6 lg:grid-cols-2">
+    <section class="card overflow-hidden p-0">
+        <div class="border-b border-slate-100 px-5 py-3">
+            <h2 class="text-base font-extrabold text-slate-900">@L["Reports.VoidedInvoices"] (@Data.Voids.Count)</h2>
+        </div>
+
+        @if (Data.Voids.Count == 0)
+        {
+            <div class="p-5"><EmptyState Title="@L["Reports.NoVoids"]" Icon="ban" /></div>
+        }
+        else
+        {
+            <div class="table-wrap !rounded-none !border-0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Sales.Field.Number"]</th>
+                            <th scope="col">@L["Movements.Field.Date"]</th>
+                            <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                            <th scope="col">@L["Sales.Void.Reason"]</th>
+                            <th scope="col">@L["Sales.Total"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var v in Data.Voids)
+                        {
+                            var seq = v.ReceiptSequence > 0 ? v.ReceiptSequence : v.SaleId;
+                            <tr @key="v.SaleId">
+                                <td><a href="@($"sales/{v.SaleId}")" class="font-bold text-brand-700 hover:underline" dir="ltr">#@seq</a></td>
+                                <td dir="ltr" class="text-xs">@v.VoidedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@v.CashierName</td>
+                                <td class="text-xs text-slate-600">@v.Reason</td>
+                                <td class="font-bold text-red-700 tabular-nums"><Money Value="v.Total" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+
+    <section class="card overflow-hidden p-0">
+        <div class="border-b border-slate-100 px-5 py-3">
+            <h2 class="text-base font-extrabold text-slate-900">@L["Reports.SalesReturns"] (@Data.Returns.Count)</h2>
+        </div>
+
+        @if (Data.Returns.Count == 0)
+        {
+            <div class="p-5"><EmptyState Title="@L["Reports.NoReturns"]" Icon="arrows" /></div>
+        }
+        else
+        {
+            <div class="table-wrap !rounded-none !border-0">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th scope="col">@L["Sales.Field.Number"]</th>
+                            <th scope="col">@L["Movements.Field.Date"]</th>
+                            <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                            <th scope="col">@L["Sales.ReturnReason"]</th>
+                            <th scope="col">@L["Sales.Total"]</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var r in Data.Returns)
+                        {
+                            var seq = r.ReceiptSequence > 0 ? r.ReceiptSequence : r.SaleId;
+                            <tr @key="r.ReturnId">
+                                <td><a href="@($"sales/{r.SaleId}")" class="font-bold text-brand-700 hover:underline" dir="ltr">#@seq</a></td>
+                                <td dir="ltr" class="text-xs">@r.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                                <td>@r.CashierName</td>
+                                <td class="text-xs text-slate-600">@r.Reason</td>
+                                <td class="font-bold text-amber-700 tabular-nums"><Money Value="r.Total" /></td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+</div>
+
+<section class="card mt-6 overflow-hidden p-0">
+    <div class="border-b border-slate-100 px-5 py-3">
+        <h2 class="text-base font-extrabold text-slate-900">@L["Reports.PartialVoids"] (@(Data.PartialVoids?.Count ?? 0))</h2>
+    </div>
+
+    @if (Data.PartialVoids is null || Data.PartialVoids.Count == 0)
+    {
+        <div class="p-5"><EmptyState Title="@L["Reports.NoPartialVoids"]" Icon="ban" /></div>
+    }
+    else
+    {
+        <div class="table-wrap !rounded-none !border-0">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Sales.Field.Number"]</th>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Sales.Void.QtyToVoid"]</th>
+                        <th scope="col">@L["Sales.Total"]</th>
+                        <th scope="col">@L["Sales.Void.Reason"]</th>
+                        <th scope="col">@L["Movements.Field.Date"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Data.PartialVoids)
+                    {
+                        var seq = p.ReceiptSequence > 0 ? p.ReceiptSequence : p.SaleId;
+                        <tr @key="p.Id">
+                            <td><a href="@($"sales/{p.SaleId}")" class="font-bold text-brand-700 hover:underline" dir="ltr">#@seq</a></td>
+                            <td>@p.ProductName</td>
+                            <td class="tabular-nums">@p.Quantity.ToString("0.####")</td>
+                            <td class="font-bold text-red-700 tabular-nums"><Money Value="p.Amount" /></td>
+                            <td class="text-xs text-slate-600">@p.Reason</td>
+                            <td dir="ltr" class="text-xs">@p.VoidedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

@@ -1,0 +1,30 @@
+@using POS.Application.Modules.Reports
+
+<div class="mb-4 flex flex-wrap items-center gap-4">
+    <StatCard Label="@L["Reports.StockValue"]" Value="@FormatMoney(Stock.TotalCostValue)" Icon="cube" />
+    <ExportMenu Dataset="stock" />
+</div>
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Products.Field.Name"]</th>
+                <th scope="col">@L["Stock.Field.Quantity"]</th>
+                <th scope="col">@L["Purchases.Field.UnitCost"]</th>
+                <th scope="col">@L["Reports.Value"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Stock.Items)
+            {
+                <tr @key="item.Sku" class="@(item.IsLow ? "bg-red-50" : "")">
+                    <td class="font-medium">@item.ProductName <span class="text-xs text-slate-400" dir="ltr">@item.Sku</span></td>
+                    <td class="tabular-nums">@item.Quantity.ToString("0.##")</td>
+                    <td class="tabular-nums"><Money Value="item.UnitCost" /></td>
+                    <td class="tabular-nums"><Money Value="item.Value" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

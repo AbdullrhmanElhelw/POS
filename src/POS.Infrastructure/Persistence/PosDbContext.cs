@@ -62,6 +62,8 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
 
     public DbSet<SalesReturn> SalesReturns => Set<SalesReturn>();
 
+    public DbSet<SaleVoidItem> SaleVoidItems => Set<SaleVoidItem>();
+
     public DbSet<PurchaseReturn> PurchaseReturns => Set<PurchaseReturn>();
 
     public DbSet<ExpenseCategory> ExpenseCategories => Set<ExpenseCategory>();
@@ -69,6 +71,12 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
     public DbSet<Expense> Expenses => Set<Expense>();
 
     public DbSet<BusinessSettings> BusinessSettings => Set<BusinessSettings>();
+
+    public DbSet<KitchenPrinter> KitchenPrinters => Set<KitchenPrinter>();
+
+    public DbSet<Kitchen> Kitchens => Set<Kitchen>();
+
+    public DbSet<CategoryPrinterRoute> CategoryPrinterRoutes => Set<CategoryPrinterRoute>();
 
     public DbSet<AuditLog> AuditLogs => Set<AuditLog>();
 

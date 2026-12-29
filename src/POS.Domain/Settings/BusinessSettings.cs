@@ -87,6 +87,19 @@ public sealed class BusinessSettings : Entity
 
     public PrinterMode KitchenPrinterMode { get; private set; } = PrinterMode.Browser;
 
+    public WorkMode WorkMode { get; private set; } = WorkMode.Shifts;
+
+    public KitchenRoutingLevel KitchenRoutingLevel { get; private set; } = KitchenRoutingLevel.Category;
+
+    public bool PrintBackupReceipt { get; private set; }
+
+    public void UpdateKitchenRouting(KitchenRoutingLevel level, bool printBackupReceipt)
+    {
+        KitchenRoutingLevel = level;
+        PrintBackupReceipt = printBackupReceipt;
+        MarkUpdated();
+    }
+
     /// <summary>Second printer (Kitchen) target: Windows printer name, host:port, or serial port.</summary>
     public string? KitchenPrinterTarget { get; private set; }
 
@@ -199,6 +212,7 @@ public sealed class BusinessSettings : Entity
         Address = Text.Optional(values.Address, ContactMaxLength, SettingsErrors.ContactTooLong);
         TaxNumber = Text.Optional(values.TaxNumber, ContactMaxLength, SettingsErrors.ContactTooLong);
         ThermalReceipt = values.ThermalReceipt;
+        WorkMode = values.WorkMode;
         MarkUpdated();
     }
 }
@@ -217,4 +231,5 @@ public sealed record BusinessSettingsValues(
     bool ThermalReceipt,
     string? CurrencyCode = null,
     bool CurrencySymbolBefore = false,
-    int CurrencyDecimals = 2);
+    int CurrencyDecimals = 2,
+    WorkMode WorkMode = WorkMode.Shifts);

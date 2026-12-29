@@ -1,0 +1,48 @@
+@using POS.Application.Modules.Catalog.Lookups.Management
+
+<div class="card mb-5 p-3">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="@L["Lookups.Title"]">
+            @foreach (var kind in Kinds)
+            {
+                var active = kind == ActiveKind;
+                <button type="button"
+                        role="tab"
+                        aria-selected="@active"
+                        class="lookup-tab @(active ? "lookup-tab-active" : "")"
+                        @key="kind"
+                        @onclick="() => OnSelectKind.InvokeAsync(kind)">
+                    @L[$"Lookups.Kind.{kind}"]
+                </button>
+            }
+        </div>
+
+        <div class="flex w-full flex-wrap items-center gap-2 sm:w-auto">
+            <input type="search"
+                   class="input input-sm flex-1 sm:w-52"
+                   placeholder="@L["Products.SearchPlaceholder"]"
+                   aria-label="@L["Products.SearchPlaceholder"]"
+                   value="@SearchTerm"
+                   @oninput="OnSearchInput" />
+
+            @if (CanManage)
+            {
+                <button type="button"
+                        class="btn btn-sm shrink-0 @(ActiveMode == LookupFormMode.Single ? "btn-primary" : "btn-secondary")"
+                        @onclick="() => OnSelectMode.InvokeAsync(LookupFormMode.Single)">
+                    + @L["Lookups.Add"]
+                </button>
+                <button type="button"
+                        class="btn btn-sm shrink-0 @(ActiveMode == LookupFormMode.Bulk ? "btn-primary" : "btn-secondary")"
+                        @onclick="() => OnSelectMode.InvokeAsync(LookupFormMode.Bulk)">
+                    @L["Lookups.BulkAdd"]
+                </button>
+                <button type="button"
+                        class="btn btn-sm shrink-0 @(ActiveMode == LookupFormMode.Excel ? "btn-primary" : "btn-secondary")"
+                        @onclick="() => OnSelectMode.InvokeAsync(LookupFormMode.Excel)">
+                    @L["Lookups.ImportExcel"]
+                </button>
+            }
+        </div>
+    </div>
+</div>

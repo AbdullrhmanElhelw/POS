@@ -1,0 +1,18 @@
+<div class="mb-4 grid gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-card sm:grid-cols-2 sm:items-center">
+    <div class="search-field">
+        <Icon Name="search" Class="search-icon" />
+        <input type="search"
+               class="input search-input"
+               placeholder="@L["Products.SearchPlaceholder"]"
+               aria-label="@L["Products.SearchPlaceholder"]"
+               value="@FilterTerm"
+               @oninput="OnFilterInput" />
+    </div>
+
+    @if (!Posted)
+    {
+        <QuickBarcodeInput Placeholder="@L["Pos.SearchPlaceholder"]"
+                           ButtonText="+1"
+                           OnScan="OnQuickScan" />
+    }
+</div>

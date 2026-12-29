@@ -1,112 +1,95 @@
-@using POS.Application.Modules.Catalog.Lookups.Management
 @page "/catalog/lookups"
 @attribute [Authorize(Policy = Permissions.ProductsView)]
+@using POS.Web.Components.Pages.Catalog.Lookups
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Lookups.Title"]</PageTitle>
 
 <PageHeader Title="@L["Lookups.Title"]" Subtitle="@L["Lookups.Subtitle"]" />
 
-<div class="mb-4 flex gap-2 border-b border-slate-200" role="tablist">
-    @foreach (var kind in Kinds)
-    {
-        <button type="button" role="tab" aria-selected="@(kind == _kind)" @key="kind"
-                class="@TabClass(kind)" @onclick="() => SelectKindAsync(kind)">@L[$"Lookups.Kind.{kind}"]</button>
-    }
-</div>
-
 <ErrorList Errors="_errors" />
 
 <AuthorizeView Policy="@Permissions.ProductsUpdate" Context="auth">
-    <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="lookup" class="card mb-5">
-        <DataAnnotationsValidator />
-        <div class="mb-3 flex items-center justify-between gap-2">
-            <h2 class="text-sm font-bold text-slate-800">@(_model.Id is null ? L["Lookups.Add"] : L["Lookups.Edit"])</h2>
-            @if (_model.Id is not null)
-            {
-                <button type="button" class="btn btn-secondary btn-sm" @onclick="CancelEdit">@L["Common.Cancel"]</button>
-            }
-        </div>
-        <div class="flex flex-col gap-3 sm:flex-row md:items-end">
-            <div class="flex-1">
-                <FormField Label="@L["Lookups.Field.Name"]" For="lookup-name" Required="true">
-                    <InputText id="lookup-name" class="input" placeholder="@L["Lookups.Field.Name"]" @bind-Value="_model.Name" />
-                    <FieldError For="() => _model.Name" />
-                </FormField>
-            </div>
-            @if (_kind == LookupKind.Category)
-            {
-                <div class="sm:!w-56">
-                    <FormField Label="@L["Lookups.Field.Parent"]" For="lookup-parent">
-                        <select id="lookup-parent" class="input" @bind="_model.ParentId">
-                            <option value="">@L["Lookups.NoParent"]</option>
-                            @foreach (var parent in _rows?.Where(r => r.ParentId is null && r.Id != _model.Id) ?? [])
-                            {
-                                <option value="@parent.Id">@parent.Name</option>
-                            }
-                        </select>
-                    </FormField>
-                </div>
-            }
-            @if (_kind == LookupKind.Unit)
-            {
-                <div class="sm:!w-40">
-                    <FormField Label="@L["Lookups.Field.Symbol"]" For="lookup-symbol" Required="true">
-                        <InputText id="lookup-symbol" class="input" placeholder="@L["Lookups.Field.Symbol"]" @bind-Value="_model.Symbol" />
-                        <FieldError For="() => _model.Symbol" />
-                    </FormField>
-                </div>
-            }
-            <button type="submit" class="btn btn-primary w-full sm:w-auto" disabled="@_saving">@L["Common.Save"]</button>
-        </div>
-    </EditForm>
-</AuthorizeView>
+    <Authorized>
+        <LookupTabsBar Kinds="Kinds"
+                       ActiveKind="_kind"
+                       ActiveMode="_formMode"
+                       @bind-SearchTerm="_searchTerm"
+                       CanManage="true"
+                       OnSelectKind="SelectKindAsync"
+                       OnSelectMode="ToggleFormMode" />
 
-@if (_rows is null)
-{
-    <LoadingSkeleton />
-}
-else if (_rows.Count == 0)
-{
-    <EmptyState Title="@L["Lookups.Empty"]" Hint="@L["Lookups.EmptyHint"]" Icon="archive" />
-}
-else
-{
-    <div class="table-wrap">
-        <table class="data-table">
-            <thead>
-                <tr>
-                    <th scope="col">@L["Lookups.Field.Name"]</th>
-                    @if (_kind == LookupKind.Unit)
-                    {
-                        <th scope="col">@L["Lookups.Field.Symbol"]</th>
-                    }
-                    <th scope="col">@L["Lookups.Field.Products"]</th>
-                    <th scope="col">@L["Products.Field.Actions"]</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var row in _rows)
-                {
-                    <tr @key="row.Id">
-                        <td class="font-medium">@if (row.ParentName is not null){<span class="text-slate-400">@row.ParentName ›</span>} @row.Name</td>
-                        @if (_kind == LookupKind.Unit)
-                        {
-                            <td>@row.Symbol</td>
-                        }
-                        <td>@row.ProductCount</td>
-                        <td><div class="flex items-center gap-1">
-                            <AuthorizeView Policy="@Permissions.ProductsUpdate">
-                                <button type="button" class="icon-btn" title="@L["Common.Edit"]" aria-label="@L["Common.Edit"]" @onclick="() => StartEdit(row)"><Icon Name="pencil" Class="h-4 w-4" /></button>
-                                <button type="button" class="icon-btn hover:!bg-red-50 hover:!text-red-600" title="@L["Common.Delete"]" aria-label="@L["Common.Delete"]" @onclick="() => AskDelete(row)"><Icon Name="trash" Class="h-4 w-4" /></button>
-                            </AuthorizeView>
-                        </div></td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
-}
+        @switch (_formMode)
+        {
+            case LookupFormMode.Single:
+                <LookupFormCard Model="_model"
+                                Kind="_kind"
+                                ParentOptions="ParentOptions"
+                                Saving="_saving"
+                                OnSave="SaveAsync"
+                                OnCancel="CloseForms" />
+                break;
+            case LookupFormMode.Bulk:
+                <LookupBulkFormCard Kind="_kind"
+                                    ParentOptions="ParentOptions"
+                                    Saving="_saving"
+                                    LastResult="_bulkResult"
+                                    OnSubmit="SaveBulkAsync"
+                                    OnCancel="CloseForms" />
+                break;
+            case LookupFormMode.Excel:
+                <LookupExcelImportCard Kind="_kind"
+                                       Busy="_saving"
+                                       Result="_excelResult"
+                                       OnPreview="PreviewExcelAsync"
+                                       OnCommit="CommitExcelAsync"
+                                       OnCancel="CloseForms" />
+                break;
+        }
+
+        @if (_rows is null)
+        {
+            <LoadingSkeleton />
+        }
+        else if (FilteredRows.Count == 0)
+        {
+            <EmptyState Title="@L["Lookups.Empty"]" Hint="@L["Lookups.EmptyHint"]" Icon="archive" />
+        }
+        else
+        {
+            <LookupGrid Rows="FilteredRows"
+                        Kind="_kind"
+                        CanManage="true"
+                        OnEdit="StartEdit"
+                        OnDelete="AskDelete" />
+        }
+    </Authorized>
+    <NotAuthorized>
+        <LookupTabsBar Kinds="Kinds"
+                       ActiveKind="_kind"
+                       ActiveMode="LookupFormMode.None"
+                       @bind-SearchTerm="_searchTerm"
+                       CanManage="false"
+                       OnSelectKind="SelectKindAsync" />
+
+        @if (_rows is null)
+        {
+            <LoadingSkeleton />
+        }
+        else if (FilteredRows.Count == 0)
+        {
+            <EmptyState Title="@L["Lookups.Empty"]" Hint="@L["Lookups.EmptyHint"]" Icon="archive" />
+        }
+        else
+        {
+            <LookupGrid Rows="FilteredRows"
+                        Kind="_kind"
+                        CanManage="false"
+                        OnEdit="StartEdit"
+                        OnDelete="AskDelete" />
+        }
+    </NotAuthorized>
+</AuthorizeView>
 
 <ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
                Title="@L["Lookups.DeleteTitle"]" Message="@L["Lookups.DeleteMessage"]"

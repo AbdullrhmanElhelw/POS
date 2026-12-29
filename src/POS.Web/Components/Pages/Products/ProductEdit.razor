@@ -77,6 +77,18 @@ else
                     <option value="@POS.Domain.Catalog.ProductType.StockOnly">@L["ProductType.StockOnly"]</option>
                 </InputSelect>
             </FormField>
+            @if (_printers.Count > 0)
+            {
+                <FormField Label="@L["PrinterRouting.Printer"]" For="kitchen-printer">
+                    <InputSelect id="kitchen-printer" class="input" @bind-Value="_kitchenPrinterId">
+                        <option value="">@L["Common.None"]</option>
+                        @foreach (var printer in _printers)
+                        {
+                            <option value="@printer.Id">@printer.Name</option>
+                        }
+                    </InputSelect>
+                </FormField>
+            }
         </FormSection>
 
         <FormSection Title="@L["Form.Product.Pricing"]" Description="@L["Form.Product.PricingHint"]">

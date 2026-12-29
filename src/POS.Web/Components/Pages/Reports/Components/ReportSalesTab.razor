@@ -1,0 +1,80 @@
+@using POS.Application.Modules.Reports
+@using POS.Application.Modules.Restaurant
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatCard Label="@L["Reports.Invoices"]" Value="@FilteredSales.InvoiceCount.ToString("N0")" Icon="receipt" />
+    <StatCard Label="@L["Reports.GrossSales"]" Value="@FormatMoney(FilteredSales.GrossSales)" Icon="cart" />
+    <StatCard Label="@L["Reports.Returns"]" Value="@FormatMoney(FilteredSales.Returns)" Icon="arrows" Tone="red" />
+    <StatCard Label="@L["Reports.NetSales"]" Value="@FormatMoney(FilteredSales.NetSales)" Icon="wallet" />
+</div>
+
+<div class="mt-4 grid gap-4 lg:grid-cols-2">
+    <section class="card">
+        <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.Payments"]</h2>
+        <dl class="flex flex-col gap-1 text-sm">
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="FilteredSales.CashTotal" /></dd></div>
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="FilteredSales.CardTotal" /></dd></div>
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Credit"]</dt><dd><Money Value="FilteredSales.CreditTotal" /></dd></div>
+            <div class="flex justify-between"><dt>@L["Delivery.Fee"]</dt><dd><Money Value="FilteredSales.DeliveryFeesTotal" /></dd></div>
+        </dl>
+    </section>
+
+    <section class="card">
+        <h2 class="mb-3 font-semibold text-slate-900">@L["Pos.OrderType"]</h2>
+        @if (FilteredSales.ByOrderType.Count == 0)
+        {
+            <EmptyState Title="@L["Reports.NoData"]" />
+        }
+        else
+        {
+            <ul class="divide-y divide-slate-100 text-sm">
+                @foreach (var row in FilteredSales.ByOrderType)
+                {
+                    <li class="flex justify-between py-2">
+                        <span>@L[$"OrderType.{row.OrderType}"] <span class="text-slate-400">(@row.InvoiceCount)</span></span>
+                        <span class="font-semibold"><Money Value="row.NetSales" /></span>
+                    </li>
+                }
+            </ul>
+        }
+    </section>
+</div>
+
+@if (Sales is not null && ShowAllCashierDetails)
+{
+    <div class="mt-4 grid gap-4 lg:grid-cols-2">
+        <section class="card">
+            <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.TopProducts"]</h2>
+            @if (Sales.TopProducts.Count == 0)
+            {
+                <EmptyState Title="@L["Reports.NoData"]" />
+            }
+            else
+            {
+                <ul class="divide-y divide-slate-100 text-sm">
+                    @foreach (var product in Sales.TopProducts)
+                    {
+                        <li class="flex justify-between py-2" @key="product.Sku"><span>@product.ProductName <span class="text-slate-400">x @product.Quantity.ToString("0.##")</span></span><span class="font-semibold"><Money Value="product.Revenue" /></span></li>
+                    }
+                </ul>
+            }
+        </section>
+
+        <section class="card">
+            <h2 class="mb-3 font-semibold text-slate-900">@L["Reports.ByCashier"]</h2>
+            @if (FilteredSales.ByCashier.Count == 0)
+            {
+                <EmptyState Title="@L["Reports.NoData"]" />
+            }
+            else
+            {
+                <ul class="divide-y divide-slate-100 text-sm">
+                    @foreach (var row in FilteredSales.ByCashier)
+                    {
+                        <li class="flex justify-between py-2"><span>@row.CashierName <span class="text-slate-400">(@row.InvoiceCount)</span></span><span class="font-semibold"><Money Value="row.NetSales" /></span></li>
+                    }
+                </ul>
+            }
+        </section>
+    </div>
+}

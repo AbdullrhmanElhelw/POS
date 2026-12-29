@@ -70,6 +70,7 @@ public partial class Pos : IAsyncDisposable
     private bool _saving;
     private bool _confirmClear;
     private bool _tableModalOpen;
+    private bool _deliveryModalOpen;
     private readonly HashSet<int> _discountOpen = new();
     private Guid _submissionId = Guid.NewGuid();
 
@@ -93,6 +94,12 @@ public partial class Pos : IAsyncDisposable
 
     [Inject]
     private POS.Web.Realtime.PosLiveSyncService LiveSync { get; set; } = default!;
+
+    [Inject]
+    private POS.Web.Configuration.ServerConnectionService TerminalConnection { get; set; } = default!;
+
+    [Inject]
+    private POS.Application.Modules.Printing.IKitchenPrinterRoutingService KitchenRouting { get; set; } = default!;
 
     private decimal _taxRatePercent;
 
@@ -406,10 +413,41 @@ public partial class Pos : IAsyncDisposable
             await OpenTablePickerAsync();
         }
 
-        if (type == OrderType.Delivery && string.IsNullOrWhiteSpace(_deliveryAddress) && _customerId > 0)
+        if (type == OrderType.Delivery)
         {
-            _deliveryAddress = _customers.FirstOrDefault(c => c.Id == _customerId)?.Address;
+            if (_customerId > 0)
+            {
+                var cust = _customers.FirstOrDefault(c => c.Id == _customerId);
+                if (cust is not null)
+                {
+                    if (string.IsNullOrWhiteSpace(_deliveryAddress)) _deliveryAddress = cust.Address;
+                    if (_deliveryZoneId == 0 && cust.DeliveryZoneId is > 0) _deliveryZoneId = cust.DeliveryZoneId.Value;
+                }
+            }
+            else
+            {
+                _deliveryModalOpen = true;
+            }
         }
+    }
+
+    private void OpenDeliveryModal() => _deliveryModalOpen = true;
+
+    private void OnDeliveryCustomerConfirmed(DeliveryCustomerSelection selection)
+    {
+        if (selection.IsNew)
+        {
+            _customers = [selection.Customer, .. _customers];
+        }
+        else if (selection.WasUpdated)
+        {
+            _customers = _customers.Select(c => c.Id == selection.Customer.Id ? selection.Customer : c).ToList();
+        }
+
+        _customerId = selection.Customer.Id;
+        _deliveryZoneId = selection.DeliveryZoneId;
+        _deliveryAddress = selection.Address;
+        _deliveryModalOpen = false;
     }
 
     private async Task OpenTablePickerAsync()
@@ -433,6 +471,11 @@ public partial class Pos : IAsyncDisposable
     {
         _tableModalOpen = false;
         await LoadTableAsync(tableId);
+    }
+
+    private void OnCustomerCreated(CustomerDto customer)
+    {
+        _customers = [customer, .. _customers];
     }
 
     private void OnCustomerChanged(ChangeEventArgs e)
@@ -581,7 +624,7 @@ public partial class Pos : IAsyncDisposable
                 var displayNumber = saleDto is { ReceiptSequence: > 0 } ? $"#{saleDto.ReceiptSequence}" : (saleDto?.Number ?? string.Empty);
 
                 var completedOrderType = _orderType;
-                await PrintSaleImmediateAsync(result.Value);
+                await PrintSaleImmediateAsync(result.Value, completedOrderType);
                 if (completedOrderType == OrderType.Delivery)
                 {
                     await LiveSync.NotifyDeliveryChangedAsync();
@@ -600,24 +643,48 @@ public partial class Pos : IAsyncDisposable
         }
     }
 
-    /// <summary>Prints receipt + kitchen ticket in the background (direct printer or hidden iframe) without leaving the POS screen.</summary>
-    private async Task PrintSaleImmediateAsync(int saleId)
+    /// <summary>Prints receipt + kitchen ticket in the background (direct printer or hidden iframe) without leaving the POS screen. For Delivery, only the kitchen prep ticket prints here; the customer receipt prints at Dispatch.</summary>
+    private async Task PrintSaleImmediateAsync(int saleId, OrderType completedOrderType)
     {
         var settings = await BusinessSettings.GetAsync(CancellationToken.None);
-        var hasDirectPrinter = settings.PrinterMode != POS.Domain.Settings.PrinterMode.Browser
-            || settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser;
+        var terminal = TerminalConnection.LoadCurrent();
+        var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
+        var overrideMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : (POS.Domain.Settings.PrinterMode?)null;
+        var overrideTarget = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null;
+        var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+        var hasCategoryPrinters = (await KitchenRouting.GetPrintersAsync()).Any(p => p.IsActive);
+
+        if (completedOrderType == OrderType.Delivery)
+        {
+            if (settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser || hasCategoryPrinters)
+            {
+                var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(
+                    saleId, arabic, overrideMode, overrideTarget, PrintReceipt: false, PrintKitchen: true));
+                if (!print.IsSuccess)
+                {
+                    Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));
+                }
+            }
+
+            return;
+        }
+
+        var hasDirectPrinter = effectiveMode != POS.Domain.Settings.PrinterMode.Browser
+            || settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser
+            || hasCategoryPrinters;
 
         if (hasDirectPrinter)
         {
-            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
-            var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(saleId, arabic));
+            var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(
+                saleId, arabic, overrideMode, overrideTarget));
             if (!print.IsSuccess)
             {
                 Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));
             }
         }
 
-        if (settings.PrinterMode == POS.Domain.Settings.PrinterMode.Browser)
+        if (effectiveMode == POS.Domain.Settings.PrinterMode.Browser)
         {
             await Js.InvokeVoidAsync("posPrintSilent", $"sales/{saleId}?autoprint=1");
         }
@@ -627,8 +694,10 @@ public partial class Pos : IAsyncDisposable
     private async Task PrintKitchenImmediateAsync(int orderId)
     {
         var settings = await BusinessSettings.GetAsync(CancellationToken.None);
+        var hasCategoryPrinters = (await KitchenRouting.GetPrintersAsync()).Any(p => p.IsActive);
         var hasDirectPrinter = settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser
-            || settings.PrinterMode != POS.Domain.Settings.PrinterMode.Browser;
+            || settings.PrinterMode != POS.Domain.Settings.PrinterMode.Browser
+            || hasCategoryPrinters;
 
         if (hasDirectPrinter)
         {

@@ -1,0 +1,130 @@
+@using POS.Application.Modules.Sales
+@using POS.Application.Modules.Settings
+@using POS.Domain.Sales
+
+<article class="roll-receipt receipt-thermal mx-auto print:border-0 print:shadow-none">
+    <header class="roll-header">
+        @if (!string.IsNullOrEmpty(Settings?.LogoFileName))
+        {
+            <img src="@($"media/products/{Settings!.LogoFileName}")" alt="" class="mx-auto mb-1.5 h-10 object-contain" />
+        }
+        <h2 class="text-base font-extrabold text-slate-900">@(Settings?.BusinessName ?? L["App.Name"])</h2>
+        @if (!string.IsNullOrWhiteSpace(Settings?.Address)) { <p class="text-[11px] text-slate-600">@Settings!.Address</p> }
+        @if (!string.IsNullOrWhiteSpace(Settings?.Phone)) { <p class="text-[11px] text-slate-600" dir="ltr">@Settings!.Phone</p> }
+        @if (!string.IsNullOrWhiteSpace(Settings?.TaxNumber)) { <p class="text-[11px] text-slate-600">@L["Settings.TaxNumber"]: <span dir="ltr">@Settings!.TaxNumber</span></p> }
+
+        <div class="mt-2 flex items-center justify-center gap-2 text-xs font-bold text-slate-900">
+            <span>@L["Sales.Invoice"]</span>
+            <span dir="ltr">#@(Sale.ReceiptSequence > 0 ? Sale.ReceiptSequence : Sale.Id)</span>
+            <span class="rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-bold text-slate-800">@L[$"OrderType.{Sale.OrderType}"]</span>
+        </div>
+        @if (Sale.Status == SaleStatus.Cancelled)
+        {
+            <p class="mt-1 text-xs font-extrabold text-red-700">@L["SaleStatus.Cancelled"]</p>
+        }
+    </header>
+
+    <dl class="roll-meta">
+        <div><dt>@L["Movements.Field.Date"]</dt><dd dir="ltr">@Sale.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</dd></div>
+        <div><dt>@L["Shifts.Field.Cashier"]</dt><dd>@Sale.CashierName</dd></div>
+        <div><dt>@L["Pos.Customer"]</dt><dd>@(Sale.CustomerName ?? L["Pos.WalkIn"])</dd></div>
+        @if (!string.IsNullOrEmpty(Sale.TableName))
+        {
+            <div><dt>@L["Tables.Table"]</dt><dd>@Sale.TableName</dd></div>
+        }
+        @if (!string.IsNullOrEmpty(Sale.DeliveryZoneName))
+        {
+            <div><dt>@L["Delivery.Zone"]</dt><dd>@Sale.DeliveryZoneName</dd></div>
+        }
+        @if (!string.IsNullOrEmpty(Sale.DeliveryAddress))
+        {
+            <div><dt>@L["Delivery.Address"]</dt><dd>@Sale.DeliveryAddress</dd></div>
+        }
+        @if (!string.IsNullOrEmpty(Sale.DriverName))
+        {
+            <div><dt>@L["Delivery.Driver"]</dt><dd>@Sale.DriverName</dd></div>
+        }
+    </dl>
+
+    <table class="roll-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Products.Field.Name"]</th>
+                <th scope="col" class="text-center">@L["Pos.Qty"]</th>
+                <th scope="col" class="text-end">@L["Sales.UnitPrice"]</th>
+                <th scope="col" class="text-end">@L["Sales.Total"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var item in Sale.Items)
+            {
+                <tr @key="item.ProductId">
+                    <td>
+                        <div class="font-semibold text-slate-900">@item.ProductName</div>
+                        @if (!string.IsNullOrWhiteSpace(item.Note))
+                        {
+                            <div class="text-[11px] font-medium text-slate-700">• @item.Note</div>
+                        }
+                        @if (item.Discount > 0)
+                        {
+                            <div class="text-[10px] text-slate-500">@L["Sales.Discount"]: -<Money Value="item.Discount" /></div>
+                        }
+                    </td>
+                    <td class="text-center tabular-nums">@item.Quantity.ToString("0.####")</td>
+                    <td class="text-end tabular-nums"><Money Value="item.UnitPrice" /></td>
+                    <td class="text-end font-bold tabular-nums"><Money Value="item.LineTotal" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <dl class="roll-totals">
+        @if (Sale.LineDiscounts + Sale.InvoiceDiscount > 0 || Sale.TaxAmount > 0 || Sale.DeliveryFee > 0)
+        {
+            <div><dt>@L["Sales.Subtotal"]</dt><dd class="tabular-nums"><Money Value="Sale.Subtotal" /></dd></div>
+        }
+        @if (Sale.LineDiscounts + Sale.InvoiceDiscount > 0)
+        {
+            <div><dt>@L["Sales.Discounts"]</dt><dd class="tabular-nums">-<Money Value="Sale.LineDiscounts + Sale.InvoiceDiscount" /></dd></div>
+        }
+        @if (Sale.TaxAmount > 0)
+        {
+            <div><dt>@L["Sales.Tax"] (@Sale.TaxRate.ToString("0.##")%)</dt><dd class="tabular-nums"><Money Value="Sale.TaxAmount" /></dd></div>
+        }
+        @if (Sale.DeliveryFee > 0)
+        {
+            <div><dt>@L["Delivery.Fee"]</dt><dd class="tabular-nums"><Money Value="Sale.DeliveryFee" /></dd></div>
+        }
+        <div class="roll-grand">
+            <dt>@L["Sales.Total"]</dt>
+            <dd class="tabular-nums"><Money Value="Sale.Total" /></dd>
+        </div>
+    </dl>
+
+    <dl class="roll-payments">
+        @foreach (var payment in Sale.Payments)
+        {
+            <div><dt>@L[$"PaymentMethod.{payment.Method}"]</dt><dd class="tabular-nums"><Money Value="payment.Amount" /></dd></div>
+        }
+        @if (Sale.ChangeGiven > 0)
+        {
+            <div><dt>@L["Pos.Change"]</dt><dd class="tabular-nums"><Money Value="Sale.ChangeGiven" /></dd></div>
+        }
+    </dl>
+
+    @if (Sale.Returns.Count > 0)
+    {
+        <section class="mt-2 border-t border-dashed border-slate-300 pt-2 text-[11px]">
+            <h3 class="mb-1 font-bold text-slate-900">@L["Sales.Returns"]</h3>
+            @foreach (var saleReturn in Sale.Returns)
+            {
+                <div class="flex justify-between" @key="saleReturn.Id">
+                    <span>@string.Join("، ", saleReturn.Items.Select(i => $"{i.ProductName} x {i.Quantity:0.####}"))</span>
+                    <span class="font-semibold text-red-700 tabular-nums">-<Money Value="saleReturn.Total" /></span>
+                </div>
+            }
+        </section>
+    }
+
+    <p class="roll-footer">@(string.IsNullOrWhiteSpace(Settings?.ReceiptFooter) ? L["Sales.ThankYou"] : Settings!.ReceiptFooter)</p>
+</article>

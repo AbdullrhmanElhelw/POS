@@ -33,7 +33,9 @@ else if (_report is not null)
             <div class="flex justify-between py-2"><dt>@L["Shifts.Field.Opening"]</dt><dd class="font-semibold"><Money Value="_report.OpeningAmount" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["Reports.Invoices"]</dt><dd class="font-semibold tabular-nums">@_report.InvoiceCount</dd></div>
             <div class="flex justify-between py-2"><dt>@L["Reports.GrossSales"]</dt><dd class="font-semibold"><Money Value="_report.GrossSales" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["Sales.Discounts"]</dt><dd class="font-semibold text-amber-700">-<Money Value="_report.DiscountsTotal" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["Reports.Returns"]</dt><dd class="font-semibold text-red-700">-<Money Value="_report.ReturnsTotal" /></dd></div>
+            <div class="flex justify-between py-2"><dt>@L["Reports.Voids"] (@_report.VoidedCount)</dt><dd class="font-semibold text-red-700"><Money Value="_report.VoidedTotal" /></dd></div>
             <div class="flex justify-between py-2"><dt class="font-bold">@L["Reports.NetSales"]</dt><dd class="font-bold"><Money Value="_report.NetSales" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Cash"]</dt><dd><Money Value="_report.CashSales" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["PaymentMethod.Card"]</dt><dd><Money Value="_report.CardSales" /></dd></div>
@@ -42,6 +44,7 @@ else if (_report is not null)
             {
                 <div class="flex justify-between py-2"><dt>@L["Delivery.Fee"]</dt><dd><Money Value="_report.DeliveryFees" /></dd></div>
             }
+            <div class="flex justify-between py-2"><dt>@L["Nav.Expenses"]</dt><dd class="text-red-700">-<Money Value="_report.ExpensesTotal" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["CashMovement.CashIn"]</dt><dd class="text-emerald-700">+<Money Value="_report.CashInTotal" /></dd></div>
             <div class="flex justify-between py-2"><dt>@L["CashMovement.CashOut"]</dt><dd class="text-red-700">-<Money Value="_report.CashOutTotal" /></dd></div>
             <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Expected"]</dt><dd><Money Value="_report.ExpectedCash" /></dd></div>
@@ -50,6 +53,46 @@ else if (_report is not null)
                 <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Counted"]</dt><dd><Money Value="counted" /></dd></div>
                 <div class="flex justify-between py-2 text-base font-bold"><dt>@L["Shifts.Field.Variance"]</dt><dd><Money Value="_report.Variance ?? 0m" /></dd></div>
             }
+            <div class="flex justify-between py-2 text-base font-extrabold text-emerald-800"><dt>@L["Reports.NetProfit"]</dt><dd><Money Value="_report.NetProfit" /></dd></div>
         </dl>
+
+        @if (_report.Orders is { Count: > 0 } orders)
+        {
+            <section class="mt-3 border-t border-dashed border-slate-300 pt-2">
+                <h3 class="mb-1.5 text-xs font-bold text-slate-900">@L["Reports.DayOrders"] (@orders.Count)</h3>
+                <ul class="space-y-1 text-xs">
+                    @foreach (var order in orders)
+                    {
+                        var seq = order.ReceiptSequence > 0 ? order.ReceiptSequence : order.SaleId;
+                        <li class="border-b border-dotted border-slate-200 pb-1 last:border-b-0" @key="order.SaleId">
+                            <div class="flex items-center justify-between gap-2">
+                                <span class="min-w-0 truncate">
+                                    <span dir="ltr" class="font-bold text-slate-900">#@seq</span>
+                                    @if (!string.IsNullOrWhiteSpace(order.CustomerName))
+                                    {
+                                        <span class="text-slate-700"> · @order.CustomerName</span>
+                                    }
+                                    @if (order.IsVoided)
+                                    {
+                                        <span class="ms-1 rounded bg-red-100 px-1 text-[10px] font-bold text-red-700">@L["SaleStatus.Cancelled"]</span>
+                                    }
+                                </span>
+                                <span class="shrink-0 font-semibold tabular-nums @(order.IsVoided ? "text-red-700 line-through" : "")">
+                                    <Money Value="@(order.IsVoided ? order.VoidedTotal : order.NetTotal)" />
+                                </span>
+                            </div>
+                            @if (order.DiscountTotal > 0)
+                            {
+                                <div class="text-[10px] text-amber-700">@L["Sales.Discount"]: <Money Value="order.DiscountTotal" /></div>
+                            }
+                            @if (order.IsVoided && !string.IsNullOrWhiteSpace(order.VoidReason))
+                            {
+                                <div class="text-[10px] text-red-700">@L["Sales.Void.Reason"]: @order.VoidReason</div>
+                            }
+                        </li>
+                    }
+                </ul>
+            </section>
+        }
     </article>
 }

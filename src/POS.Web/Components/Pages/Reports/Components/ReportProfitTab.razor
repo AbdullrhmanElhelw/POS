@@ -1,0 +1,16 @@
+@using POS.Application.Modules.Reports
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatCard Label="@L["Reports.Revenue"]" Value="@FormatMoney(Profit.Revenue)" Icon="cart" />
+    <StatCard Label="@L["Reports.Cogs"]" Value="@FormatMoney(Profit.CostOfGoods)" Icon="cube" />
+    <StatCard Label="@L["Reports.GrossProfit"]" Value="@($"{FormatMoney(Profit.GrossProfit)} ({Profit.MarginPercent:0.#}%)")" Icon="wallet" />
+    <StatCard Label="@L["Reports.Expenses"]" Value="@FormatMoney(Profit.Expenses)" Icon="wallet" Tone="red" />
+</div>
+
+<section class="card mx-auto mt-4 max-w-md">
+    <p class="text-sm text-slate-500">@L["Reports.NetProfit"]</p>
+    <p id="net-profit" class="text-3xl font-extrabold tabular-nums @(Profit.NetProfit < 0 ? "text-red-700" : "text-emerald-700")">
+        <Money Value="Profit.NetProfit" />
+    </p>
+    <p class="mt-2 text-xs text-slate-500">@L["Reports.ProfitNote"]</p>
+</section>

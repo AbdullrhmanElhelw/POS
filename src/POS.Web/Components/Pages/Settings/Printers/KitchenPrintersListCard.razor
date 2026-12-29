@@ -1,0 +1,47 @@
+@using POS.Application.Modules.Printing
+
+<section class="card">
+    <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+        <div>
+            <h2 class="text-base font-extrabold text-slate-900">@L["PrinterRouting.PrintersTitle"]</h2>
+            <p class="text-xs text-slate-500">@L["PrinterRouting.PrintersSubtitle"]</p>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" @onclick="OnNewPrinter">+ @L["PrinterRouting.New"]</button>
+    </div>
+
+    @if (Printers.Count == 0)
+    {
+        <EmptyState Title="@L["PrinterRouting.NoPrinters"]" Icon="clipboard" />
+    }
+    else
+    {
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["PrinterRouting.PrinterName"]</th>
+                        <th scope="col">@L["PrinterRouting.PrinterType"]</th>
+                        <th scope="col">@L["Printer.Target"]</th>
+                        <th scope="col"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var p in Printers)
+                    {
+                        <tr @key="p.Id" class="@(p.IsActive ? "" : "opacity-50")">
+                            <td class="font-bold text-slate-900">@p.Name</td>
+                            <td><span class="badge badge-slate">@L[$"Printer.Mode.{p.Mode}"]</span></td>
+                            <td dir="ltr" class="font-mono text-xs text-slate-600">@p.Target</td>
+                            <td>
+                                <div class="flex items-center justify-end gap-2">
+                                    <button type="button" class="link-action" @onclick="() => OnEditPrinter.InvokeAsync(p)">@L["Common.Edit"]</button>
+                                    <button type="button" class="link-action !text-red-600" @onclick="() => OnDeletePrinter.InvokeAsync(p)">@L["Common.Delete"]</button>
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

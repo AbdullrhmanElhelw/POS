@@ -1,0 +1,40 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <div class="mb-5 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">
+                @(IsEdit ? L["Delivery.EditZone"] : L["Delivery.AddZone"])
+            </h2>
+            <button type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    aria-label="@L["Common.Cancel"]"
+                    @onclick="OnCancel">
+                &times;
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <FormField Label="@L["Delivery.ZoneName"]" For="zone-name" Required="true">
+                <input id="zone-name" class="input" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+
+            <FormField Label="@L["Delivery.Fee"]" For="zone-fee" Required="true">
+                <input id="zone-fee" type="number" step="any" min="0" dir="ltr" class="input" value="@Fee" @onchange="OnFeeChanged" />
+            </FormField>
+
+            <label class="toggle pt-1">
+                <input type="checkbox" class="sr-only peer" checked="@IsActive" @onchange="OnActiveChanged" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@Saving">@L["Common.Cancel"]</button>
+            <button type="button" class="btn btn-primary" disabled="@Saving" @onclick="OnSave">@L["Common.Save"]</button>
+        </div>
+    </div>
+</div>

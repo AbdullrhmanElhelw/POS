@@ -1,0 +1,78 @@
+@using POS.Domain.Settings
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">@(IsEdit ? L["Common.Edit"] : L["PrinterRouting.New"])</h2>
+            <button type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    @onclick="OnCancel">
+                &times;
+            </button>
+        </div>
+
+        <div class="space-y-4">
+            <FormField Label="@L["PrinterRouting.PrinterName"]" For="kp-name" Required="true">
+                <input id="kp-name" class="input" placeholder="المطبخ / البار" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <FormField Label="@L["PrinterRouting.PrinterType"]" For="kp-mode">
+                    <select id="kp-mode" class="input" value="@Mode" @onchange="OnModeChanged">
+                        <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
+                        <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
+                        <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
+                    </select>
+                </FormField>
+
+                <FormField Label="@L["Printer.Paper"]" For="kp-paper">
+                    <select id="kp-paper" class="input" value="@PaperMm" @onchange="OnPaperChanged">
+                        <option value="80">80 mm</option>
+                        <option value="58">58 mm</option>
+                    </select>
+                </FormField>
+            </div>
+
+            <FormField Label="@L["Printer.Target"]" For="kp-target" Required="true">
+                @if (Mode == PrinterMode.Windows && _installedPrinters.Count > 0)
+                {
+                    <div class="flex items-center gap-2">
+                        <select id="kp-target" class="input flex-1" dir="ltr" value="@Target" @onchange="e => TargetChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)">
+                            <option value="">@L["Common.Choose"]</option>
+                            @if (!string.IsNullOrWhiteSpace(Target) && !_installedPrinters.Contains(Target, StringComparer.OrdinalIgnoreCase))
+                            {
+                                <option value="@Target">@Target</option>
+                            }
+                            @foreach (var p in _installedPrinters)
+                            {
+                                <option value="@p">@p</option>
+                            }
+                        </select>
+                        <button type="button" class="btn btn-secondary btn-sm shrink-0" title="@L["Printer.Refresh"]" @onclick="RefreshPrinters">
+                            <Icon Name="arrows" Class="h-4 w-4" />
+                        </button>
+                    </div>
+                }
+                else
+                {
+                    <input id="kp-target" dir="ltr" class="input" placeholder="192.168.1.50:9100 / POS-80" value="@Target" @onchange="e => TargetChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+                }
+            </FormField>
+
+            <label class="toggle pt-1">
+                <input type="checkbox" class="sr-only peer" checked="@IsActive" @onchange="e => IsActiveChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+        </div>
+
+        <div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@Saving">@L["Common.Cancel"]</button>
+            <button type="button" class="btn btn-primary" @onclick="OnSave" disabled="@Saving">@L["Common.Save"]</button>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,39 @@
+@if (Manifest is not null)
+{
+    <style>@@page { size: 80mm auto; margin: 2mm; }</style>
+    <article class="manifest-roll receipt-thermal">
+        <header class="manifest-header">
+            <h3 class="text-sm font-extrabold text-slate-900">@L["Delivery.ManifestTitle"]</h3>
+            <p class="mt-0.5 text-xs font-bold text-slate-800">@L["Delivery.Driver"]: @Manifest.DriverName</p>
+            <p class="mt-0.5 text-[11px] text-slate-600" dir="ltr">@Manifest.DispatchedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</p>
+        </header>
+
+        <ul class="manifest-list">
+            @foreach (var item in Manifest.Orders)
+            {
+                <li class="manifest-row" @key="item.SaleId">
+                    <div class="flex justify-between gap-2 font-bold text-slate-900">
+                        <span>#@(item.ReceiptSequence > 0 ? item.ReceiptSequence : item.SaleId) · @(item.CustomerName ?? L["Pos.WalkIn"])</span>
+                        <strong class="tabular-nums"><bdi><Money Value="item.Total" /></bdi></strong>
+                    </div>
+                    @if (!string.IsNullOrWhiteSpace(item.CustomerPhone))
+                    {
+                        <p class="text-[11px] text-slate-600" dir="ltr">@item.CustomerPhone</p>
+                    }
+                    <p class="text-[11px] text-slate-600">@item.DeliveryZoneName — @(item.DeliveryAddress ?? "-")</p>
+                </li>
+            }
+        </ul>
+
+        <footer class="manifest-footer">
+            <div class="flex justify-between text-xs">
+                <span>@L["Delivery.TotalFees"]</span>
+                <span class="tabular-nums"><bdi><Money Value="Manifest.TotalDeliveryFees" /></bdi></span>
+            </div>
+            <div class="mt-1 flex justify-between text-sm font-extrabold text-slate-900">
+                <span>@L["Delivery.CashToCollect"]</span>
+                <span class="tabular-nums"><bdi><Money Value="Manifest.TotalCashToCollect" /></bdi></span>
+            </div>
+        </footer>
+    </article>
+}

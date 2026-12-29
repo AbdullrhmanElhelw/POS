@@ -1,0 +1,25 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Delivery.ZoneName"]</th>
+                <th scope="col">@L["Reports.Invoices"]</th>
+                <th scope="col">@L["Delivery.Fee"]</th>
+                <th scope="col">@L["Sales.Total"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Zones)
+            {
+                <tr @key="row.ZoneName">
+                    <td class="font-medium">@row.ZoneName</td>
+                    <td class="tabular-nums">@row.OrderCount</td>
+                    <td class="tabular-nums"><Money Value="row.DeliveryFees" /></td>
+                    <td class="font-semibold tabular-nums"><Money Value="row.SalesTotal" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -14,12 +14,20 @@ public sealed class Category : Entity
 
     public int? ParentCategoryId { get; private set; }
 
+    public int? KitchenId { get; private set; }
+
     public static Category Create(string name, int? parentCategoryId = null) =>
         new() { Name = ValidName(name), ParentCategoryId = parentCategoryId };
 
     public void SetParent(int? parentCategoryId)
     {
         ParentCategoryId = parentCategoryId;
+        MarkUpdated();
+    }
+
+    public void SetKitchen(int? kitchenId)
+    {
+        KitchenId = kitchenId is > 0 ? kitchenId : null;
         MarkUpdated();
     }
 

@@ -1,0 +1,225 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="space-y-3">
+    @if (Drivers.Count == 0)
+    {
+        <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs text-amber-900">
+            <p class="font-semibold">@L["Delivery.NoDriversHint"]</p>
+            <a href="delivery/drivers" class="mt-2 inline-flex font-bold text-brand-700 underline">+ @L["Delivery.AddDriver"]</a>
+        </div>
+    }
+    else if (Drivers.Count <= 8)
+    {
+        <div>
+            <div class="mb-1.5 flex items-center justify-between">
+                <span class="flex items-center gap-1.5 text-xs font-bold text-emerald-700">
+                    <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                    @L["Delivery.DriversAvailable"]
+                </span>
+                <span class="text-[11px] font-bold text-slate-400 tabular-nums">(@AvailableDrivers.Count)</span>
+            </div>
+
+            @if (AvailableDrivers.Count == 0)
+            {
+                <p class="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-3 py-2 text-center text-[11px] text-slate-500">
+                    @L["Delivery.NoAvailableDrivers"]
+                </p>
+            }
+            else
+            {
+                <div class="grid grid-cols-2 gap-2">
+                    @foreach (var driver in AvailableDrivers)
+                    {
+                        var active = SelectedDriverId == driver.Id;
+                        <button type="button"
+                                class="driver-pick-card @(active ? "driver-pick-card-on" : "")"
+                                aria-pressed="@active"
+                                @key="driver.Id"
+                                @onclick="() => SelectedDriverIdChanged.InvokeAsync(driver.Id)">
+                            <span class="driver-pick-avatar">@Initial(driver.Name)</span>
+                            <span class="min-w-0 flex-1 truncate text-start">@driver.Name</span>
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+
+        @if (OutDrivers.Count > 0)
+        {
+            <div class="border-t border-slate-100 pt-2.5">
+                <div class="mb-1.5 flex items-center justify-between">
+                    <span class="flex items-center gap-1.5 text-xs font-bold text-amber-700">
+                        <span class="h-2 w-2 rounded-full bg-amber-500"></span>
+                        @L["Delivery.DriversOut"]
+                    </span>
+                    <span class="text-[11px] font-bold text-slate-400 tabular-nums">(@OutDrivers.Count)</span>
+                </div>
+
+                <div class="driver-list-scroll space-y-1.5">
+                    @foreach (var driver in OutDrivers)
+                    {
+                        var active = SelectedDriverId == driver.Id;
+                        <div class="driver-out-row @(active ? "driver-out-row-on" : "")" @key="driver.Id">
+                            <button type="button"
+                                    class="flex min-w-0 flex-1 items-center gap-2 text-start"
+                                    aria-pressed="@active"
+                                    @onclick="() => SelectedDriverIdChanged.InvokeAsync(driver.Id)">
+                                <span class="driver-pick-avatar !bg-amber-100 !text-amber-800">@Initial(driver.Name)</span>
+                                <span class="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">@driver.Name</span>
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 tabular-nums">
+                                    @driver.ActiveOrderCount
+                                </span>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-secondary btn-sm shrink-0 !px-2 !py-1 !text-[11px]"
+                                    disabled="@Busy"
+                                    @onclick="() => OnCompleteDriver.InvokeAsync(driver.Id)">
+                                @L["Delivery.MarkReturned"]
+                            </button>
+                        </div>
+                    }
+                </div>
+            </div>
+        }
+    }
+    else
+    {
+        <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 text-xs">
+                <span class="font-bold text-emerald-700">@L["Delivery.DriversAvailable"]: @AvailableDrivers.Count</span>
+                <span class="font-bold text-amber-700">@L["Delivery.DriversOut"]: @OutDrivers.Count</span>
+            </div>
+
+            <div class="flex items-center gap-2">
+                <input type="search"
+                       class="input input-sm flex-1"
+                       placeholder="@L["Delivery.SearchDriver"]"
+                       aria-label="@L["Delivery.SearchDriver"]"
+                       value="@_driverQuery"
+                       @oninput="e => _driverQuery = e.Value?.ToString() ?? string.Empty" />
+                <button type="button"
+                        class="btn btn-secondary btn-sm shrink-0"
+                        @onclick="() => _pickerModalOpen = true">
+                    @L["Delivery.AllDrivers"] (@Drivers.Count)
+                </button>
+            </div>
+
+            @if (SelectedDriver is { } chosen)
+            {
+                <div class="driver-pick-card driver-pick-card-on justify-between">
+                    <div class="flex min-w-0 items-center gap-2">
+                        <span class="driver-pick-avatar">@Initial(chosen.Name)</span>
+                        <span class="truncate">@chosen.Name</span>
+                        @if (chosen.ActiveOrderCount > 0)
+                        {
+                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800 tabular-nums">@chosen.ActiveOrderCount</span>
+                        }
+                    </div>
+                    <button type="button" class="text-xs font-bold text-slate-500 hover:text-slate-900" @onclick="() => SelectedDriverIdChanged.InvokeAsync(0)">&times;</button>
+                </div>
+            }
+
+            @if (!string.IsNullOrWhiteSpace(_driverQuery))
+            {
+                <div class="driver-list-scroll space-y-1 rounded-xl border border-slate-200 bg-white p-1.5">
+                    @foreach (var driver in FilteredDrivers.Take(8))
+                    {
+                        var active = SelectedDriverId == driver.Id;
+                        <button type="button"
+                                class="driver-pick-card w-full justify-between @(active ? "driver-pick-card-on" : "")"
+                                @key="driver.Id"
+                                @onclick="() => PickFromSearchAsync(driver.Id)">
+                            <span class="truncate">@driver.Name</span>
+                            @if (driver.ActiveOrderCount > 0)
+                            {
+                                <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-extrabold text-amber-800">@L["Delivery.DriversOut"] (@driver.ActiveOrderCount)</span>
+                            }
+                            else
+                            {
+                                <span class="rounded-full bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700">@L["Delivery.AvailableBadge"]</span>
+                            }
+                        </button>
+                    }
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@if (_pickerModalOpen)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+         role="dialog"
+         aria-modal="true"
+         @onclick="() => _pickerModalOpen = false">
+        <div class="flex max-h-[85vh] w-full max-w-2xl flex-col rounded-2xl border border-slate-200 bg-white p-5 shadow-2xl"
+             @onclick:stopPropagation="true">
+            <div class="mb-3 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <h3 class="text-base font-extrabold text-slate-900">@L["Delivery.AllDrivers"] (@Drivers.Count)</h3>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        @onclick="() => _pickerModalOpen = false">
+                    &times;
+                </button>
+            </div>
+
+            <div class="mb-3 flex flex-wrap items-center gap-2">
+                <button type="button"
+                        class="btn btn-sm @(!_showOutTab ? "btn-primary" : "btn-secondary")"
+                        @onclick="() => _showOutTab = false">
+                    @L["Delivery.DriversAvailable"] (@AvailableDrivers.Count)
+                </button>
+                <button type="button"
+                        class="btn btn-sm @(_showOutTab ? "btn-primary" : "btn-secondary")"
+                        @onclick="() => _showOutTab = true">
+                    @L["Delivery.DriversOut"] (@OutDrivers.Count)
+                </button>
+                <input type="search"
+                       class="input input-sm flex-1"
+                       placeholder="@L["Delivery.SearchDriver"]"
+                       value="@_driverQuery"
+                       @oninput="e => _driverQuery = e.Value?.ToString() ?? string.Empty" />
+            </div>
+
+            <div class="min-h-0 flex-1 overflow-y-auto pe-1">
+                @{
+                    var list = _showOutTab ? OutDrivers : AvailableDrivers;
+                }
+                @if (list.Count == 0)
+                {
+                    <p class="py-8 text-center text-sm text-slate-500">@L["Delivery.NoAvailableDrivers"]</p>
+                }
+                else
+                {
+                    <div class="grid gap-2 sm:grid-cols-2">
+                        @foreach (var driver in list)
+                        {
+                            var active = SelectedDriverId == driver.Id;
+                            <div class="driver-out-row !bg-white !border-slate-200 @(active ? "!border-[#ef6c57] !bg-[#fff1ee]" : "")" @key="driver.Id">
+                                <button type="button"
+                                        class="flex min-w-0 flex-1 items-center gap-2 text-start"
+                                        @onclick="() => PickFromModalAsync(driver.Id)">
+                                    <span class="driver-pick-avatar">@Initial(driver.Name)</span>
+                                    <span class="min-w-0 flex-1 truncate text-xs font-bold text-slate-800">@driver.Name</span>
+                                    @if (driver.ActiveOrderCount > 0)
+                                    {
+                                        <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 tabular-nums">@driver.ActiveOrderCount</span>
+                                    }
+                                </button>
+                                @if (driver.ActiveOrderCount > 0)
+                                {
+                                    <button type="button"
+                                            class="btn btn-secondary btn-sm shrink-0 !px-2 !py-1 !text-[11px]"
+                                            disabled="@Busy"
+                                            @onclick="() => OnCompleteDriver.InvokeAsync(driver.Id)">
+                                        @L["Delivery.MarkReturned"]
+                                    </button>
+                                }
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+}

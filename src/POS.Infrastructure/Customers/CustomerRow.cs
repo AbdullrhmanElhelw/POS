@@ -11,6 +11,7 @@ internal sealed class CustomerRow
     public string? Group { get; init; }
     public string? Notes { get; init; }
     public decimal CreditLimit { get; init; }
+    public int? DeliveryZoneId { get; init; }
     public bool IsActive { get; init; }
     public decimal Balance { get; init; }
 }

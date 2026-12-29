@@ -10,8 +10,38 @@ public partial class StockCountDetail
     private StockCountDetailDto? _detail;
     private readonly Dictionary<int, decimal?> _counted = [];
     private IReadOnlyList<string> _errors = [];
+    private string _filterTerm = string.Empty;
     private bool _busy;
     private bool _confirmPost;
+
+    private IReadOnlyList<StockCountLineDto> FilteredLines
+    {
+        get
+        {
+            if (_detail is null) return [];
+            if (string.IsNullOrWhiteSpace(_filterTerm)) return _detail.Lines;
+            var q = _filterTerm.Trim();
+            return _detail.Lines.Where(l =>
+                l.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase)
+                || l.Sku.Contains(q, StringComparison.OrdinalIgnoreCase)).ToList();
+        }
+    }
+
+    private void QuickScanCountAsync(string term)
+    {
+        if (_detail is null) return;
+        var q = term.Trim();
+        var match = _detail.Lines.FirstOrDefault(l => string.Equals(l.Sku, q, StringComparison.OrdinalIgnoreCase))
+            ?? _detail.Lines.FirstOrDefault(l => l.ProductName.Contains(q, StringComparison.OrdinalIgnoreCase));
+        if (match is null)
+        {
+            Toasts.Error(L["Pos.NoProducts"]);
+            return;
+        }
+
+        _counted[match.ProductId] = (_counted.GetValueOrDefault(match.ProductId) ?? 0m) + 1m;
+        Toasts.Success($"{match.ProductName}: {_counted[match.ProductId]:0.##}");
+    }
 
     [Parameter]
     public int Id { get; set; }

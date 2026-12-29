@@ -18,6 +18,7 @@ public enum ReportTab
     Customers,
     Shifts,
     DeliveryZones,
+    VoidsReturns,
     Profit,
     Stock,
     Balances,
@@ -34,6 +35,7 @@ public partial class ReportsPage
     private IReadOnlyList<CustomerReportRowDto>? _customersReport;
     private IReadOnlyList<ShiftReportRowDto>? _shiftsReport;
     private IReadOnlyList<DeliveryZoneReportRowDto>? _zonesReport;
+    private VoidsReturnsReportDto? _voidsReturns;
     private IReadOnlyList<CashierUserOptionDto> _users = [];
     private ProfitReportDto? _profit;
     private StockReportDto? _stock;
@@ -101,6 +103,10 @@ public partial class ReportsPage
                 break;
             case ReportTab.DeliveryZones:
                 _zonesReport = await ExtendedPos.GetDeliveryZonesReportAsync(fromDate, toDate);
+                _errors = [];
+                break;
+            case ReportTab.VoidsReturns:
+                _voidsReturns = await ExtendedPos.GetVoidsAndReturnsReportAsync(fromDate, toDate, uid);
                 _errors = [];
                 break;
             case ReportTab.Profit:

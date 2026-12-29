@@ -33,6 +33,8 @@ else
 
     <ServerModeSelector Mode="_options.Mode" OnModeChange="OnModeChanged" />
 
+    <TerminalPrinterCard Options="_options" />
+
     <ServerConnectionForm Options="_options"
                           Busy="_busy"
                           OnTest="TestAsync"

@@ -4,7 +4,7 @@ using POS.Domain.Sales;
 namespace POS.Application.Modules.Restaurant;
 
 public sealed record DeliveryZoneDto(int Id, string Name, decimal Fee, bool IsActive);
-public sealed record DeliveryDriverDto(int Id, string Name, string? Phone, bool IsActive);
+public sealed record DeliveryDriverDto(int Id, string Name, string? Phone, bool IsActive, int ActiveOrderCount = 0);
 public sealed record TableSectionDto(int Id, string Name, int DisplayOrder, bool IsActive, int TableCount = 0, int OccupiedCount = 0);
 public sealed record RestaurantTableDto(int Id, string Name, string Code, int Capacity, bool IsActive, int? OpenOrderId = null, int OpenItemCount = 0, decimal OpenTotal = 0m, int? SectionId = null, string? SectionName = null);
 
@@ -20,7 +20,7 @@ public sealed record TableOrderDto(
 public sealed record DispatchOrderDto(
     int SaleId, int ReceiptSequence, string Number, DateTime CreatedAtUtc, string? CustomerName, string? CustomerPhone,
     string? DeliveryAddress, string? DeliveryZoneName, decimal DeliveryFee, decimal Total, decimal CashAmount,
-    int? DriverId, string? DriverName, DateTime? DispatchedAtUtc);
+    int? DriverId, string? DriverName, DateTime? DispatchedAtUtc, DateTime? DeliveredAtUtc = null);
 
 public sealed record DispatchManifestDto(
     string DriverName, string? DriverPhone, DateTime DispatchedAtUtc,
@@ -31,15 +31,55 @@ public sealed record ShiftReportDto(
     decimal OpeningAmount, decimal ExpectedCash, decimal? CountedCash, decimal? Variance,
     int InvoiceCount, decimal GrossSales, decimal ReturnsTotal, decimal NetSales,
     decimal CashSales, decimal CardSales, decimal CreditSales, decimal DeliveryFees,
-    decimal CashInTotal, decimal CashOutTotal);
+    decimal CashInTotal, decimal CashOutTotal,
+    decimal DiscountsTotal = 0m,
+    int VoidedCount = 0,
+    decimal VoidedTotal = 0m,
+    decimal ExpensesTotal = 0m,
+    decimal NetProfit = 0m,
+    IReadOnlyList<EndOfDayOrderRowDto>? Orders = null);
 
 public sealed record CashierUserOptionDto(Guid Id, string UserName, string FullName);
+
+public sealed record EndOfDayOrderRowDto(
+    int SaleId,
+    int ReceiptSequence,
+    string Number,
+    string? CustomerName,
+    decimal NetTotal,
+    decimal DiscountTotal = 0m,
+    bool IsVoided = false,
+    string? VoidReason = null,
+    decimal VoidedTotal = 0m);
 
 public sealed record FilteredSalesReportDto(
     int InvoiceCount, decimal GrossSales, decimal Returns, decimal NetSales,
     decimal CashTotal, decimal CardTotal, decimal CreditTotal, decimal DeliveryFeesTotal,
     IReadOnlyList<CashierSalesBreakdownDto> ByCashier,
-    IReadOnlyList<OrderTypeBreakdownDto> ByOrderType);
+    IReadOnlyList<OrderTypeBreakdownDto> ByOrderType,
+    IReadOnlyList<EndOfDayOrderRowDto>? Orders = null,
+    decimal DiscountsTotal = 0m,
+    int VoidedCount = 0,
+    decimal VoidedTotal = 0m,
+    decimal ExpensesTotal = 0m,
+    decimal CashInTotal = 0m,
+    decimal CashOutTotal = 0m,
+    decimal NetProfit = 0m);
+
+public sealed record VoidedSaleRowDto(
+    int SaleId, int ReceiptSequence, string Number, DateTime CreatedAtUtc, DateTime VoidedAtUtc,
+    string CashierName, string? VoidedBy, string? CustomerName, string? Reason, decimal Total);
+
+public sealed record SalesReturnRowDto(
+    int ReturnId, int SaleId, int ReceiptSequence, string SaleNumber, DateTime CreatedAtUtc,
+    string CashierName, string? CustomerName, RefundMethod Method, string? Reason, decimal Total);
+
+public sealed record VoidsReturnsReportDto(
+    IReadOnlyList<VoidedSaleRowDto> Voids,
+    IReadOnlyList<SalesReturnRowDto> Returns,
+    decimal TotalVoided,
+    decimal TotalReturned,
+    IReadOnlyList<PartialVoidReportRowDto>? PartialVoids = null);
 
 public sealed record CashierSalesBreakdownDto(string CashierName, int InvoiceCount, decimal NetSales);
 public sealed record OrderTypeBreakdownDto(OrderType OrderType, int InvoiceCount, decimal NetSales);
@@ -71,6 +111,8 @@ public interface IExtendedPosService
 
     Task<IReadOnlyList<DispatchOrderDto>> GetDeliveryOrdersAsync(DateOnly? date, bool pendingOnly, CancellationToken ct = default);
     Task<DispatchManifestDto> AssignDriverAsync(int driverId, IReadOnlyCollection<int> saleIds, CancellationToken ct = default);
+    Task CompleteDeliveryAsync(int saleId, CancellationToken ct = default);
+    Task CompleteDriverDeliveriesAsync(int driverId, CancellationToken ct = default);
 
     Task<ShiftReportDto?> GetShiftReportAsync(int shiftId, CancellationToken ct = default);
     Task<IReadOnlyList<CashierUserOptionDto>> GetCashierUsersAsync(CancellationToken ct = default);
@@ -79,4 +121,5 @@ public interface IExtendedPosService
     Task<IReadOnlyList<CustomerReportRowDto>> GetCustomersReportAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
     Task<IReadOnlyList<ShiftReportRowDto>> GetShiftsReportAsync(DateOnly from, DateOnly to, Guid? userId, CancellationToken ct = default);
     Task<IReadOnlyList<DeliveryZoneReportRowDto>> GetDeliveryZonesReportAsync(DateOnly from, DateOnly to, CancellationToken ct = default);
+    Task<VoidsReturnsReportDto> GetVoidsAndReturnsReportAsync(DateOnly from, DateOnly to, Guid? userId, CancellationToken ct = default);
 }

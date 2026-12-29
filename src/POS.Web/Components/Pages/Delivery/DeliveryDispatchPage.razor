@@ -13,19 +13,33 @@
                 TotalOrders="@(_orders?.Count ?? 0)"
                 OnRefresh="LoadAsync" />
 
-<div class="pos-body">
-    <DispatchOrdersGrid Orders="_orders"
+<DispatchStatsBar PendingCount="PendingCount"
+                  AssignedCount="AssignedCount"
+                  @bind-SearchTerm="_searchTerm" />
+
+<div class="pos-body print:hidden">
+    <DispatchOrdersGrid Orders="FilteredOrders"
                         SelectedIds="_selectedIds"
                         Errors="_errors"
-                        OnToggleOrder="ToggleOrder" />
+                        OnToggleOrder="ToggleOrder"
+                        OnCompleteOrder="CompleteOrderAsync" />
 
     <DispatchAssignPanel Drivers="_drivers"
                          @bind-DriverId="_driverId"
                          SelectedCount="_selectedIds.Count"
                          SelectedCashTotal="SelectedCashTotal"
+                         SelectedFeesTotal="SelectedFeesTotal"
                          Busy="_busy"
                          Manifest="_manifest"
                          OnClearSelection="() => _selectedIds.Clear()"
                          OnDispatch="DispatchAsync"
-                         OnPrint="PrintAsync" />
+                         OnPrint="PrintAsync"
+                         OnCompleteDriver="CompleteDriverAsync" />
 </div>
+
+@if (_manifest is not null)
+{
+    <div class="hidden print:block">
+        <DispatchManifestReceipt Manifest="_manifest" />
+    </div>
+}

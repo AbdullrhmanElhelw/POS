@@ -23,7 +23,7 @@
     <AuthorizeView Policy="@Permissions.ProductsView">
         <p class="nav-section">@L["Nav.Section.Catalog"]</p>
         <NavItem Href="products" Icon="cube" Text="@L["Nav.Products"]" />
-        <NavItem Href="catalog/lookups" Icon="archive" Text="@L["Nav.Lookups"]" />
+        <NavItem Href="catalog/lookups" Icon="tag" Text="@L["Nav.Lookups"]" />
     </AuthorizeView>
 
     <AuthorizeView Policy="@Permissions.InventoryView">
@@ -39,7 +39,7 @@
         <NavItem Href="purchases" Icon="clipboard" Text="@L["Nav.Purchases"]" Exclude="purchases/return" />
         <NavItem Href="suppliers" Icon="truck" Text="@L["Nav.Suppliers"]" />
         <AuthorizeView Policy="@Permissions.PurchasesReturn" Context="returnAuth">
-            <NavItem Href="purchases/return" Icon="clipboard" Text="@L["Nav.PurchaseReturn"]" />
+            <NavItem Href="purchases/return" Icon="arrows" Text="@L["Nav.PurchaseReturn"]" />
         </AuthorizeView>
     </AuthorizeView>
 
@@ -49,9 +49,9 @@
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.SalesView">
         <NavItem Href="sales" Icon="receipt" Text="@L["Nav.Sales"]" />
-        <NavItem Href="pos/tables" Icon="clipboard" Text="@L["Nav.Tables"]" />
+        <NavItem Href="pos/tables" Icon="squares" Text="@L["Nav.Tables"]" />
         <NavItem Href="delivery/dispatch" Icon="truck" Text="@L["Nav.DeliveryDispatch"]" />
-        <NavItem Href="delivery/zones" Icon="building" Text="@L["Nav.DeliveryZones"]" />
+        <NavItem Href="delivery/zones" Icon="map-pin" Text="@L["Nav.DeliveryZones"]" />
         <NavItem Href="delivery/drivers" Icon="users" Text="@L["Nav.DeliveryDrivers"]" />
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.ExpensesView">
@@ -62,8 +62,9 @@
         <NavItem Href="audit" Icon="clipboard" Text="@L["Nav.Audit"]" />
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.SettingsManage">
+        <NavItem Href="printers" Icon="printer" Text="@L["Nav.Printers"]" />
         <NavItem Href="settings" Icon="cog" Text="@L["Nav.Settings"]" />
-        <NavItem Href="admin/server-connection" Icon="building" Text="@L["Nav.ServerConnection"]" />
+        <NavItem Href="admin/server-connection" Icon="server" Text="@L["Nav.ServerConnection"]" />
         <NavItem Href="admin/backup" Icon="shield" Text="@L["Nav.Backup"]" />
     </AuthorizeView>
     <AuthorizeView Policy="@Permissions.ReportsView">
@@ -75,7 +76,7 @@
 
     <AuthorizeView Policy="@Permissions.CashView">
         <p class="nav-section">@L["Nav.Section.Cash"]</p>
-        <NavItem Href="cash/shifts" Icon="clipboard" Text="@L["Nav.Shifts"]" />
+        <NavItem Href="cash/shifts" Icon="banknotes" Text="@L["Nav.Shifts"]" />
         <NavItem Href="cash/registers" Icon="building" Text="@L["Nav.Registers"]" />
     </AuthorizeView>
 

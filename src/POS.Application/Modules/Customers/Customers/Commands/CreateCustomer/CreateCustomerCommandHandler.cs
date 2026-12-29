@@ -11,7 +11,7 @@ public sealed class CreateCustomerCommandHandler(ICustomersRepository repository
     public async Task<Result<int>> Handle(CreateCustomerCommand request, CancellationToken cancellationToken)
     {
         var customer = Customer.Create(
-            request.Name, request.Phone, request.Email, request.Address, request.Group, request.Notes, request.CreditLimit);
+            request.Name, request.Phone, request.Email, request.Address, request.Group, request.Notes, request.CreditLimit, request.DeliveryZoneId);
         repository.AddCustomer(customer);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result<int>.Success(customer.Id);

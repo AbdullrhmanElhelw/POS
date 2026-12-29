@@ -1,6 +1,6 @@
 @page "/settings"
 @attribute [Authorize(Policy = Permissions.SettingsManage)]
-@using POS.Domain.Settings
+@using POS.Web.Components.Pages.Settings.Components
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Settings.Title"]</PageTitle>
@@ -10,190 +10,42 @@
 <ErrorList Errors="_errors" />
 
 <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
-    <div class="flex flex-col gap-6">
-        <FormSection Title="@L["Form.Settings.Business"]" Description="@L["Form.Settings.BusinessHint"]">
-        <div class="span-full">
-            <FormField Label="@L["Settings.BusinessName"]" For="business-name" Required="true">
-                <input id="business-name" class="input" @bind="_name" />
-            </FormField>
-        </div>
-        <FormField Label="@L["Settings.Phone"]" For="business-phone">
-            <input id="business-phone" dir="ltr" class="input" @bind="_phone" />
-        </FormField>
-        <FormField Label="@L["Settings.TaxNumber"]" For="business-taxno">
-            <input id="business-taxno" dir="ltr" class="input" @bind="_taxNumber" />
-        </FormField>
-        <div class="span-full">
-            <FormField Label="@L["Settings.Address"]" For="business-address">
-                <input id="business-address" class="input" @bind="_address" />
-            </FormField>
-        </div>
-    </FormSection>
-
-    <FormSection Title="@L["Form.Settings.Invoice"]" Description="@L["Form.Settings.InvoiceHint"]">
-        <FormField Label="@L["Settings.InvoicePrefix"]" For="prefix" Hint="@L["Settings.InvoicePrefixHint"]">
-            <input id="prefix" dir="ltr" class="input" maxlength="10" @bind="_prefix" />
-        </FormField>
-        <FormField Label="@L["Settings.TaxRate"]" For="tax-rate" Hint="@L["Form.Settings.TaxHint"]">
-            <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" @bind="_tax" />
-        </FormField>
-        <FormField Label="@L["Settings.ReceiptFormat"]" For="receipt-format">
-            <select id="receipt-format" class="input" disabled>
-                <option value="thermal" selected>@L["Settings.Receipt.Thermal"]</option>
-            </select>
-        </FormField>
-        <div class="span-full">
-            <FormField Label="@L["Settings.Logo"]" For="logo-file" Hint="@L["Settings.LogoHint"]">
-                <div class="logo-picker">
-                    <div class="logo-preview" id="logo-preview">
-                        @if (!string.IsNullOrEmpty(_logoPreview))
-                        {
-                            <img src="@_logoPreview" alt="" />
-                        }
-                        else if (!string.IsNullOrEmpty(_logo))
-                        {
-                            <img src="@($"media/products/{_logo}")" alt="" />
-                        }
-                        else
-                        {
-                            <Icon Name="cube" Class="h-8 w-8 text-slate-300" />
-                        }
-                    </div>
-                    <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
-                        <InputFile id="logo-file" OnChange="UploadLogoAsync" accept="image/jpeg,image/png,image/webp" class="file-input" />
-                        @if (!string.IsNullOrEmpty(_logo))
-                        {
-                            <button type="button" id="remove-logo" class="link-action !text-red-600" @onclick="RemoveLogoAsync">@L["Form.Product.ImageRemove"]</button>
-                        }
-                    </div>
-                </div>
-            </FormField>
-        </div>
-        <div class="span-full">
-            <FormField Label="@L["Settings.ReceiptFooter"]" For="receipt-footer">
-                <input id="receipt-footer" class="input" @bind="_footer" />
-            </FormField>
-        </div>
-    </FormSection>
-    </div>
+    <SettingsBusinessCard @bind-Name="_name"
+                          @bind-Phone="_phone"
+                          @bind-TaxNumber="_taxNumber"
+                          @bind-Address="_address"
+                          @bind-Prefix="_prefix"
+                          @bind-Tax="_tax"
+                          @bind-Footer="_footer"
+                          Logo="_logo"
+                          LogoPreview="_logoPreview"
+                          OnUploadLogo="UploadLogoAsync"
+                          OnRemoveLogo="RemoveLogoAsync" />
 
     <div class="flex flex-col gap-6">
-    <FormSection Title="@L["Settings.CurrencyTitle"]" Description="@L["Settings.CurrencyTitleHint"]">
-        <FormField Label="@L["Settings.CurrencyCode"]" For="currency-code" Hint="@L["Settings.CurrencyCode.Hint"]">
-            <input id="currency-code" dir="ltr" class="input uppercase" maxlength="3" @bind="_currencyCode" @bind:event="oninput" />
-        </FormField>
-        <FormField Label="@L["Settings.Currency"]" For="currency" Hint="@L["Settings.CurrencyHint"]">
-            <input id="currency" class="input" maxlength="10" @bind="_currency" @bind:event="oninput" />
-        </FormField>
-        <FormField Label="@L["Settings.CurrencySymbolPosition"]" For="currency-position">
-            <select id="currency-position" class="input" value="@(_symbolBefore ? "before" : "after")" @onchange="OnPositionChanged">
-                <option value="after" selected="@(!_symbolBefore)">@L["Settings.CurrencyAfter"]</option>
-                <option value="before" selected="@_symbolBefore">@L["Settings.CurrencyBefore"]</option>
-            </select>
-        </FormField>
-        <FormField Label="@L["Settings.CurrencyDecimals"]" For="currency-decimals">
-            <select id="currency-decimals" class="input" @bind="_decimals">
-                @foreach (var d in new[] { 0, 1, 2, 3 })
-                {
-                    <option value="@d">@d</option>
-                }
-            </select>
-        </FormField>
-        <div class="span-full settings-preview">
-            <span class="text-sm text-slate-500">@L["Settings.CurrencyPreview"]</span>
-            <strong id="currency-preview" class="text-lg tabular-nums"><bdi>@PreviewMoney</bdi></strong>
-        </div>
-    </FormSection>
+        <SettingsCurrencyRulesCard @bind-CurrencyCode="_currencyCode"
+                                   @bind-Currency="_currency"
+                                   @bind-SymbolBefore="_symbolBefore"
+                                   @bind-Decimals="_decimals"
+                                   PreviewMoney="@PreviewMoney"
+                                   @bind-MaxDiscount="_maxDiscount"
+                                   @bind-AllowNegative="_allowNegative"
+                                   @bind-ExpenseApproval="_expenseApproval"
+                                   @bind-WorkMode="_workMode" />
 
-    <FormSection Title="@L["Settings.Rules"]" Description="@L["Settings.RulesHint"]">
-        <FormField Label="@L["Settings.MaxDiscount"]" For="max-discount" Hint="@L["Settings.MaxDiscountHint"]">
-            <input id="max-discount" type="number" step="any" min="0" max="100" dir="ltr" class="input" @bind="_maxDiscount" />
-        </FormField>
-        <div class="flex items-end pb-2">
-            <label class="toggle">
-                <input id="allow-negative" type="checkbox" class="sr-only peer" @bind="_allowNegative" />
-                <span class="toggle-track"></span>
-                @L["Settings.AllowNegative"]
-            </label>
-        </div>
-        <div class="flex items-end pb-2">
-            <label class="toggle">
-                <input id="expense-approval" type="checkbox" class="sr-only peer" @bind="_expenseApproval" />
-                <span class="toggle-track"></span>
-                @L["Settings.ExpenseApproval"]
-            </label>
-        </div>
-    </FormSection>
-
-    <FormSection Title="@L["Printer.Title"]" Description="@L["Printer.Hint"]">
-        <FormField Label="@L["Printer.Mode"]" For="printer-mode">
-            <select id="printer-mode" class="input" @bind="_printerMode">
-                <option value="@PrinterMode.Browser">@L["Printer.Mode.Browser"]</option>
-                <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
-                <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
-                <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
-            </select>
-        </FormField>
-        @if (_printerMode != PrinterMode.Browser)
-        {
-            <FormField Label="@L["Printer.Target"]" For="printer-target" Hint="@TargetHint">
-                <input id="printer-target" class="input" dir="ltr" @bind="_printerTarget" />
-            </FormField>
-            <FormField Label="@L["Printer.Paper"]" For="printer-paper">
-                <select id="printer-paper" class="input" @bind="_paperMm">
-                    <option value="80">80 mm</option>
-                    <option value="58">58 mm</option>
-                </select>
-            </FormField>
-            <div class="flex items-end pb-2">
-                <label class="toggle">
-                    <input id="printer-raster" type="checkbox" class="sr-only peer" @bind="_printerRaster" />
-                    <span class="toggle-track"></span>
-                    @L["Printer.Raster"]
-                </label>
-            </div>
-            <div class="flex items-end pb-2">
-                <label class="toggle">
-                    <input id="print-after-sale" type="checkbox" class="sr-only peer" @bind="_printAfterSale" />
-                    <span class="toggle-track"></span>
-                    @L["Printer.AutoPrint"]
-                </label>
-            </div>
-            <div class="flex items-end pb-2">
-                <label class="toggle">
-                    <input id="kick-drawer" type="checkbox" class="sr-only peer" @bind="_kickDrawer" />
-                    <span class="toggle-track"></span>
-                    @L["Printer.KickDrawer"]
-                </label>
-            </div>
-            <div class="span-full flex flex-wrap items-center gap-3">
-                <button type="button" id="test-print" class="btn btn-secondary" disabled="@_testing" @onclick="TestPrintAsync">@L["Printer.Test"]</button>
-                @if (_testResult is not null)
-                {
-                    <span id="test-print-result" class="text-sm font-medium @(_testOk ? "text-emerald-700" : "text-red-700")">@_testResult</span>
-                }
-            </div>
-        }
-        <div class="span-full mt-2 border-t border-slate-100 pt-4">
-            <h3 class="mb-3 text-sm font-bold text-slate-800">@L["Printer.KitchenTitle"]</h3>
-            <div class="grid gap-4 md:grid-cols-2">
-                <FormField Label="@L["Printer.Mode"]" For="kitchen-printer-mode">
-                    <select id="kitchen-printer-mode" class="input" @bind="_kitchenPrinterMode">
-                        <option value="@PrinterMode.Browser">@L["Printer.Mode.None"]</option>
-                        <option value="@PrinterMode.Windows">@L["Printer.Mode.Windows"]</option>
-                        <option value="@PrinterMode.Network">@L["Printer.Mode.Network"]</option>
-                        <option value="@PrinterMode.Serial">@L["Printer.Mode.Serial"]</option>
-                    </select>
-                </FormField>
-                @if (_kitchenPrinterMode != PrinterMode.Browser)
-                {
-                    <FormField Label="@L["Printer.Target"]" For="kitchen-printer-target">
-                        <input id="kitchen-printer-target" class="input" dir="ltr" @bind="_kitchenPrinterTarget" />
-                    </FormField>
-                }
-            </div>
-        </div>
-    </FormSection>
+        <SettingsPrintersCard @bind-PrinterMode="_printerMode"
+                              @bind-PrinterTarget="_printerTarget"
+                              TargetHint="@TargetHint"
+                              @bind-PaperMm="_paperMm"
+                              @bind-PrinterRaster="_printerRaster"
+                              @bind-PrintAfterSale="_printAfterSale"
+                              @bind-KickDrawer="_kickDrawer"
+                              @bind-KitchenPrinterMode="_kitchenPrinterMode"
+                              @bind-KitchenPrinterTarget="_kitchenPrinterTarget"
+                              Testing="_testing"
+                              TestResult="_testResult"
+                              TestOk="_testOk"
+                              OnTestPrint="TestPrintAsync" />
     </div>
 
     <div class="settings-savebar lg:col-span-2">

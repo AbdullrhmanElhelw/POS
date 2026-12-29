@@ -1,0 +1,51 @@
+@using POS.Application.Modules.Cash
+@using POS.Domain.Cash
+@using POS.Web.Models
+
+<div class="mb-6 grid items-start gap-4 xl:grid-cols-2">
+    <AuthorizeView Policy="@Permissions.CashMove" Context="moveAuth">
+        <EditForm Model="Movement" OnValidSubmit="OnRecordMovement" FormName="cash-movement" class="flex flex-col gap-4 rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6">
+            <div class="flex items-start gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="arrows" Class="h-5 w-5" /></span>
+                <div><h2 class="text-base font-extrabold text-brand-900">@L["Shifts.Movement.Title"]</h2><p class="mt-1 text-sm text-slate-500">@L["Movements.Field.Note"]</p></div>
+            </div>
+            <FormField Label="@L["Movements.Field.Type"]" For="movement-type">
+                <InputSelect id="movement-type" class="input" @bind-Value="Movement.Type">
+                    <option value="@CashMovementType.Deposit">@L["CashMovement.Deposit"]</option>
+                    <option value="@CashMovementType.Withdrawal">@L["CashMovement.Withdrawal"]</option>
+                </InputSelect>
+            </FormField>
+            <FormField Label="@L["Customers.Ledger.Amount"]" For="movement-amount">
+                <InputNumber id="movement-amount" class="input" @bind-Value="Movement.Amount" />
+            </FormField>
+            <FormField Label="@L["Movements.Field.Note"]" For="movement-note">
+                <InputText id="movement-note" class="input" @bind-Value="Movement.Note" />
+            </FormField>
+            <div class="border-t border-slate-100 pt-3"><button type="submit" id="record-movement" class="btn btn-secondary w-full sm:w-auto" disabled="@Busy"><Icon Name="arrows" Class="h-4 w-4" />@L["Common.Save"]</button></div>
+        </EditForm>
+    </AuthorizeView>
+
+    <AuthorizeView Policy="@Permissions.CashShiftClose" Context="closeAuth">
+        <EditForm Model="CloseModel" OnValidSubmit="OnCloseShift" FormName="close-shift" class="relative flex flex-col gap-4 overflow-hidden rounded-3xl border border-[#E7E1D8] bg-white p-5 shadow-card sm:p-6">
+            <div class="pointer-events-none absolute -end-12 -top-12 h-40 w-40 rounded-full bg-[#FFF4EF]" aria-hidden="true"></div>
+            <div class="relative flex items-start gap-3">
+                <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF4EF] text-[#A23D30]"><Icon Name="clipboard" Class="h-5 w-5" /></span>
+                <div><h2 class="text-base font-extrabold text-brand-900">@L["Shifts.Close.Title"]</h2><p class="mt-1 text-sm leading-6 text-slate-500">@L["Shifts.Close.Hint"]</p></div>
+            </div>
+            <div class="relative flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF6F0] px-4 py-3">
+                <span class="text-sm font-semibold text-slate-600">@L["Shifts.Field.Expected"]</span>
+                <strong class="text-lg font-extrabold text-brand-900"><Money Value="Shift.ExpectedAmount" /></strong>
+            </div>
+            <FormField Label="@L["Shifts.Field.Counted"]" For="counted">
+                <InputNumber id="counted" class="input input-lg tabular-nums" @bind-Value="CloseModel.CountedAmount" />
+            </FormField>
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-100 px-4 py-3" aria-live="polite">
+                <span class="text-sm font-semibold text-slate-600">@L["Shifts.Field.Difference"]</span>
+                <strong class="text-lg font-extrabold @ShiftKpiRow.DifferenceTone(CloseModel.CountedAmount - Shift.ExpectedAmount)"><Money Value="@(CloseModel.CountedAmount - Shift.ExpectedAmount)" /></strong>
+            </div>
+            <div class="border-t border-slate-100 pt-3">
+                <button type="submit" id="close-shift" class="btn btn-primary w-full" disabled="@Busy"><Icon Name="check-circle" Class="h-5 w-5" />@L["Shifts.Close"]</button>
+            </div>
+        </EditForm>
+    </AuthorizeView>
+</div>

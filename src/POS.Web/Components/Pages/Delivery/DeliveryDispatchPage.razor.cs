@@ -1,14 +1,21 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
+using POS.Application.Common.Messaging;
+using POS.Application.Modules.Printing.Commands;
 using POS.Application.Modules.Restaurant;
+using POS.Application.Modules.Settings;
 using POS.Domain.Common;
+using POS.Domain.Settings;
+using POS.Web.Configuration;
 
 namespace POS.Web.Components.Pages.Delivery;
 
 public partial class DeliveryDispatchPage : IAsyncDisposable
 {
     [Inject] private IExtendedPosService ExtendedPos { get; set; } = default!;
+    [Inject] private BusinessSettingsProvider BusinessSettings { get; set; } = default!;
+    [Inject] private ServerConnectionService TerminalConnection { get; set; } = default!;
     [Inject] private IJSRuntime Js { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private POS.Web.Realtime.PosLiveSyncService LiveSync { get; set; } = default!;
@@ -20,16 +27,38 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
     private DispatchManifestDto? _manifest;
     private DateOnly _date = DateOnly.FromDateTime(DateTime.Today);
     private bool _pendingOnly = true;
+    private string _searchTerm = string.Empty;
     private int _driverId;
     private bool _busy;
+    private int _knownUnassignedCount;
 
     private CancellationTokenSource? _pollCts;
+
+    private int PendingCount => _orders?.Count(o => o.DriverId is null) ?? 0;
+    private int AssignedCount => _orders?.Count(o => o.DriverId is not null) ?? 0;
+
+    private IReadOnlyList<DispatchOrderDto>? FilteredOrders
+    {
+        get
+        {
+            if (_orders is null) return null;
+            if (string.IsNullOrWhiteSpace(_searchTerm)) return _orders;
+            var q = _searchTerm.Trim();
+            return _orders.Where(o =>
+                (o.CustomerName?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
+                || (o.CustomerPhone?.Contains(q, StringComparison.OrdinalIgnoreCase) ?? false)
+                || o.ReceiptSequence.ToString().Contains(q, StringComparison.Ordinal)
+                || o.SaleId.ToString().Contains(q, StringComparison.Ordinal)).ToList();
+        }
+    }
 
     private decimal SelectedCashTotal => _orders?
         .Where(o => _selectedIds.Contains(o.SaleId))
         .Sum(o => o.Total) ?? 0m;
 
-    private int _knownUnassignedCount;
+    private decimal SelectedFeesTotal => _orders?
+        .Where(o => _selectedIds.Contains(o.SaleId))
+        .Sum(o => o.DeliveryFee) ?? 0m;
 
     protected override async Task InitializeAsync()
     {
@@ -85,7 +114,11 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
         }, token);
     }
 
-    private async Task LoadAsync() => _orders = await ExtendedPos.GetDeliveryOrdersAsync(_date, _pendingOnly);
+    private async Task LoadAsync()
+    {
+        _orders = await ExtendedPos.GetDeliveryOrdersAsync(_date, _pendingOnly);
+        _drivers = await ExtendedPos.GetDriversAsync(activeOnly: true);
+    }
 
     private async Task OnDateChangedAsync(DateOnly date)
     {
@@ -113,10 +146,34 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
         _errors = [];
         try
         {
-            _manifest = await ExtendedPos.AssignDriverAsync(_driverId, _selectedIds.ToList());
+            var assignedIds = _selectedIds.ToList();
+            _manifest = await ExtendedPos.AssignDriverAsync(_driverId, assignedIds);
             _selectedIds.Clear();
+            _driverId = 0;
             await LoadAsync();
-            await Js.InvokeVoidAsync("window.print");
+            await LiveSync.NotifyDeliveryChangedAsync();
+            StateHasChanged();
+
+            var settings = await BusinessSettings.GetAsync(CancellationToken.None);
+            var terminal = TerminalConnection.LoadCurrent();
+            var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
+            var overrideMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : (PrinterMode?)null;
+            var overrideTarget = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null;
+
+            if (effectiveMode != PrinterMode.Browser)
+            {
+                var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+                foreach (var saleId in assignedIds)
+                {
+                    await Sender.Send(new PrintSaleReceiptCommand(
+                        saleId, arabic, overrideMode, overrideTarget, PrintReceipt: true, PrintKitchen: false));
+                }
+            }
+            else
+            {
+                await Task.Delay(120);
+                await Js.InvokeVoidAsync("window.print");
+            }
         }
         catch (DomainException ex)
         {
@@ -129,6 +186,37 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
     }
 
     private async Task PrintAsync() => await Js.InvokeVoidAsync("window.print");
+
+    private async Task CompleteOrderAsync(int saleId)
+    {
+        _busy = true;
+        try
+        {
+            await ExtendedPos.CompleteDeliveryAsync(saleId);
+            await LoadAsync();
+            await LiveSync.NotifyDeliveryChangedAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task CompleteDriverAsync(int driverId)
+    {
+        _busy = true;
+        try
+        {
+            await ExtendedPos.CompleteDriverDeliveriesAsync(driverId);
+            if (_driverId == driverId) _driverId = 0;
+            await LoadAsync();
+            await LiveSync.NotifyDeliveryChangedAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
 
     public ValueTask DisposeAsync()
     {

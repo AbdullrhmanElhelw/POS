@@ -13,6 +13,7 @@ public sealed record UpdateCustomerCommand : ICommand, ICustomerFields, IRequire
     public string? Group { get; init; }
     public string? Notes { get; init; }
     public decimal CreditLimit { get; init; }
+    public int? DeliveryZoneId { get; init; }
 
     string IRequirePermission.Permission => Permissions.CustomersManage;
 }

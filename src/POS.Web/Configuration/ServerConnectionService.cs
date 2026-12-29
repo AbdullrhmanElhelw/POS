@@ -17,6 +17,9 @@ public sealed class ServerConnectionOptions
     public bool UseWindowsAuth { get; set; } = true;
     public string Username { get; set; } = string.Empty;
     public string Password { get; set; } = string.Empty;
+    public bool UseLocalReceiptPrinter { get; set; }
+    public POS.Domain.Settings.PrinterMode ReceiptPrinterMode { get; set; } = POS.Domain.Settings.PrinterMode.Browser;
+    public string ReceiptPrinterTarget { get; set; } = string.Empty;
 }
 
 public sealed class ServerStartupState

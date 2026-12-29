@@ -1,0 +1,54 @@
+@using POS.Domain.Settings
+
+<FormSection Title="@L["Settings.CurrencyTitle"]" Description="@L["Settings.CurrencyTitleHint"]">
+    <FormField Label="@L["Settings.CurrencyCode"]" For="currency-code" Hint="@L["Settings.CurrencyCode.Hint"]">
+        <input id="currency-code" dir="ltr" class="input uppercase" maxlength="3" value="@CurrencyCode" @oninput="e => CurrencyCodeChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+    </FormField>
+    <FormField Label="@L["Settings.Currency"]" For="currency" Hint="@L["Settings.CurrencyHint"]">
+        <input id="currency" class="input" maxlength="10" value="@Currency" @oninput="e => CurrencyChanged.InvokeAsync(e.Value?.ToString())" />
+    </FormField>
+    <FormField Label="@L["Settings.CurrencySymbolPosition"]" For="currency-position">
+        <select id="currency-position" class="input" value="@(SymbolBefore ? "before" : "after")" @onchange="OnPositionChanged">
+            <option value="after" selected="@(!SymbolBefore)">@L["Settings.CurrencyAfter"]</option>
+            <option value="before" selected="@SymbolBefore">@L["Settings.CurrencyBefore"]</option>
+        </select>
+    </FormField>
+    <FormField Label="@L["Settings.CurrencyDecimals"]" For="currency-decimals">
+        <select id="currency-decimals" class="input" value="@Decimals" @onchange="OnDecimalsChanged">
+            @foreach (var d in new[] { 0, 1, 2, 3 })
+            {
+                <option value="@d">@d</option>
+            }
+        </select>
+    </FormField>
+    <div class="span-full settings-preview">
+        <span class="text-sm text-slate-500">@L["Settings.CurrencyPreview"]</span>
+        <strong id="currency-preview" class="text-lg tabular-nums"><bdi>@PreviewMoney</bdi></strong>
+    </div>
+</FormSection>
+
+<FormSection Title="@L["Settings.Rules"]" Description="@L["Settings.RulesHint"]">
+    <FormField Label="@L["Settings.WorkMode"]" For="work-mode" Hint="@L["Settings.WorkModeHint"]">
+        <select id="work-mode" class="input" value="@WorkMode" @onchange="OnWorkModeChanged">
+            <option value="@WorkMode.Shifts">@L["Settings.WorkMode.Shifts"]</option>
+            <option value="@WorkMode.DailyClose">@L["Settings.WorkMode.DailyClose"]</option>
+        </select>
+    </FormField>
+    <FormField Label="@L["Settings.MaxDiscount"]" For="max-discount" Hint="@L["Settings.MaxDiscountHint"]">
+        <input id="max-discount" type="number" step="any" min="0" max="100" dir="ltr" class="input" value="@MaxDiscount" @onchange="OnMaxDiscountChanged" />
+    </FormField>
+    <div class="flex items-end pb-2">
+        <label class="toggle">
+            <input id="allow-negative" type="checkbox" class="sr-only peer" checked="@AllowNegative" @onchange="e => AllowNegativeChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.AllowNegative"]
+        </label>
+    </div>
+    <div class="flex items-end pb-2">
+        <label class="toggle">
+            <input id="expense-approval" type="checkbox" class="sr-only peer" checked="@ExpenseApproval" @onchange="e => ExpenseApprovalChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.ExpenseApproval"]
+        </label>
+    </div>
+</FormSection>

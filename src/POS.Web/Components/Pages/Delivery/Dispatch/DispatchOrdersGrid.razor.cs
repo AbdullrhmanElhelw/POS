@@ -12,4 +12,5 @@ public partial class DispatchOrdersGrid
     [Parameter, EditorRequired] public ISet<int> SelectedIds { get; set; } = new HashSet<int>();
     [Parameter] public IReadOnlyList<string> Errors { get; set; } = [];
     [Parameter] public EventCallback<int> OnToggleOrder { get; set; }
+    [Parameter] public EventCallback<int> OnCompleteOrder { get; set; }
 }

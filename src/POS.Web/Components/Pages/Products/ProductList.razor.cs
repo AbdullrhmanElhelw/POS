@@ -61,6 +61,13 @@ public partial class ProductList
     }
 
     private ProductDto? _toggleTarget;
+    private bool _importOpen;
+
+    private async Task OnProductsImportedAsync()
+    {
+        Toasts.Success(L["Import.Done"]);
+        await LoadAsync();
+    }
 
     private void AskToggle(ProductDto item) => _toggleTarget = item;
 

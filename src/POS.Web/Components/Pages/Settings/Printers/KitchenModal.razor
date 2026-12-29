@@ -1,0 +1,63 @@
+@using POS.Application.Modules.Catalog.Lookups
+@using POS.Application.Modules.Printing
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="flex max-h-[90vh] w-full max-w-lg flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <h2 class="text-lg font-bold text-slate-900">@(IsEdit ? L["Common.Edit"] : L["PrinterRouting.NewKitchen"])</h2>
+            <button type="button"
+                    class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                    @onclick="OnCancel">
+                &times;
+            </button>
+        </div>
+
+        <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
+            <FormField Label="@L["PrinterRouting.KitchenName"]" For="kitchen-name" Required="true">
+                <input id="kitchen-name" class="input" placeholder="مطبخ المشويات / مطبخ البار" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+
+            <FormField Label="@L["PrinterRouting.Printer"]" For="kitchen-printer">
+                <select id="kitchen-printer" class="input" value="@(PrinterId ?? 0)" @onchange="OnPrinterChanged">
+                    <option value="0">@L["Common.Choose"]</option>
+                    @foreach (var p in Printers)
+                    {
+                        <option value="@p.Id">@p.Name</option>
+                    }
+                </select>
+            </FormField>
+
+            <div>
+                <p class="mb-2 text-xs font-bold text-slate-700">@L["Lookups.Kind.Category"]</p>
+                <div class="grid max-h-44 grid-cols-2 gap-2 overflow-y-auto rounded-xl border border-slate-200 bg-slate-50 p-3">
+                    @foreach (var cat in Categories)
+                    {
+                        var checkedCat = SelectedCategoryIds.Contains(cat.Id);
+                        <label class="flex cursor-pointer items-center gap-2 text-xs font-semibold text-slate-700" @key="cat.Id">
+                            <input type="checkbox"
+                                   class="h-4 w-4 accent-brand-600"
+                                   checked="@checkedCat"
+                                   @onchange="e => ToggleCategory(cat.Id, e.Value is bool b && b)" />
+                            <span class="truncate">@cat.Name</span>
+                        </label>
+                    }
+                </div>
+            </div>
+
+            <label class="toggle pt-1">
+                <input type="checkbox" class="sr-only peer" checked="@IsActive" @onchange="e => IsActiveChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Common.Active"]
+            </label>
+        </div>
+
+        <div class="mt-5 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@Saving">@L["Common.Cancel"]</button>
+            <button type="button" class="btn btn-primary" @onclick="OnSave" disabled="@Saving">@L["Common.Save"]</button>
+        </div>
+    </div>
+</div>

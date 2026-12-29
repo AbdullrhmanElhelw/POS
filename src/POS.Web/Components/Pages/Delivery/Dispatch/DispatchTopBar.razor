@@ -8,9 +8,9 @@
 
     <div class="flex min-w-0 items-center gap-2">
         <span class="truncate text-base font-extrabold text-slate-900">@L["Delivery.DispatchTitle"]</span>
-        <span class="hidden items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 sm:inline-flex">
+        <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 sm:inline-flex">
             <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            <span>@TotalOrders</span>
+            <span>@L["Pos.ShiftOpen"]</span>
         </span>
     </div>
 
@@ -31,6 +31,8 @@
         <button type="button" class="btn btn-secondary btn-sm" @onclick="OnRefresh">
             @L["Reports.Run"]
         </button>
+
+        <span class="hidden h-5 w-px bg-slate-200 sm:inline-block"></span>
 
         <a href="dashboard" class="btn btn-secondary btn-sm shrink-0">@L["Pos.Exit"]</a>
     </div>

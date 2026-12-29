@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using POS.Application.Modules.Customers;
 using POS.Application.Modules.Restaurant;
 using POS.Domain.Sales;
 
@@ -15,20 +16,12 @@ public partial class PosOrderContext
     [Parameter] public RestaurantTableDto? SelectedTable { get; set; }
     [Parameter] public EventCallback OnOpenTablePicker { get; set; }
 
+    [Parameter] public IReadOnlyList<CustomerDto> Customers { get; set; } = [];
+    [Parameter] public int CustomerId { get; set; }
     [Parameter] public IReadOnlyList<DeliveryZoneDto> Zones { get; set; } = [];
     [Parameter] public int DeliveryZoneId { get; set; }
-    [Parameter] public EventCallback<int> DeliveryZoneIdChanged { get; set; }
-
     [Parameter] public string? DeliveryAddress { get; set; }
-    [Parameter] public EventCallback<string?> DeliveryAddressChanged { get; set; }
+    [Parameter] public EventCallback OnOpenDeliveryModal { get; set; }
 
     [Parameter, EditorRequired] public Func<decimal, string> FormatMoney { get; set; } = default!;
-
-    private Task OnZoneChanged(ChangeEventArgs e)
-    {
-        var id = int.TryParse(e.Value?.ToString(), out var parsed) ? parsed : 0;
-        return DeliveryZoneIdChanged.InvokeAsync(id);
-    }
-
-    private Task OnAddressInput(ChangeEventArgs e) => DeliveryAddressChanged.InvokeAsync(e.Value?.ToString());
 }

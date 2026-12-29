@@ -69,7 +69,7 @@ public sealed class CustomersRepository(PosDbContext db) : ICustomersRepository
 
     private static IQueryable<CustomerDto> ToDto(IQueryable<CustomerRow> rows) =>
         rows.Select(c => new CustomerDto(
-            c.Id, c.Name, c.Phone, c.Email, c.Address, c.Group, c.Notes, c.CreditLimit, c.IsActive, c.Balance));
+            c.Id, c.Name, c.Phone, c.Email, c.Address, c.Group, c.Notes, c.CreditLimit, c.IsActive, c.Balance, c.DeliveryZoneId));
 
     private IQueryable<CustomerRow> CustomerRows() =>
         db.Customers.AsNoTracking().Select(c => new CustomerRow
@@ -82,6 +82,7 @@ public sealed class CustomersRepository(PosDbContext db) : ICustomersRepository
             Group = c.Group,
             Notes = c.Notes,
             CreditLimit = c.CreditLimit,
+            DeliveryZoneId = c.DeliveryZoneId,
             IsActive = c.IsActive,
             Balance = db.CustomerLedgerEntries.Where(e => e.CustomerId == c.Id).Sum(e => (decimal?)e.Amount) ?? 0m,
         });

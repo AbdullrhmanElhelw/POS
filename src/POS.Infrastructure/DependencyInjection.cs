@@ -27,6 +27,8 @@ public static class DependencyInjection
         services.AddScoped<POS.Application.Common.Abstractions.ISampleDataLoader, Persistence.Seed.SampleDataLoader>();
         services.AddScoped<AuditSaveChangesInterceptor>();
         services.AddSingleton<POS.Application.Modules.Printing.IPrinterTransport, Printing.PrinterTransport>();
+        services.AddSingleton<POS.Application.Modules.Printing.IInstalledPrinterService, Printing.InstalledPrinterService>();
+        services.AddScoped<POS.Application.Modules.Printing.IKitchenPrinterRoutingService, Printing.KitchenPrinterRoutingService>();
         services.AddDbContext<PosDbContext>((provider, options) => options
             .UseSqlServer(connectionString)
             .AddInterceptors(provider.GetRequiredService<AuditSaveChangesInterceptor>()));

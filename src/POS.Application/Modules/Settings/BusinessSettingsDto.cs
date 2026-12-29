@@ -26,4 +26,7 @@ public sealed record BusinessSettingsDto(
     bool CurrencySymbolBefore = false,
     int CurrencyDecimals = 2,
     POS.Domain.Settings.PrinterMode KitchenPrinterMode = POS.Domain.Settings.PrinterMode.Browser,
-    string? KitchenPrinterTarget = null);
+    string? KitchenPrinterTarget = null,
+    POS.Domain.Settings.WorkMode WorkMode = POS.Domain.Settings.WorkMode.Shifts,
+    POS.Domain.Settings.KitchenRoutingLevel KitchenRoutingLevel = POS.Domain.Settings.KitchenRoutingLevel.Category,
+    bool PrintBackupReceipt = false);

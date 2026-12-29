@@ -17,7 +17,7 @@ public sealed class UpdateCustomerCommandHandler(ICustomersRepository repository
         }
 
         customer.UpdateDetails(
-            request.Name, request.Phone, request.Email, request.Address, request.Group, request.Notes, request.CreditLimit);
+            request.Name, request.Phone, request.Email, request.Address, request.Group, request.Notes, request.CreditLimit, request.DeliveryZoneId);
         await unitOfWork.SaveChangesAsync(cancellationToken);
         return Result.Success();
     }

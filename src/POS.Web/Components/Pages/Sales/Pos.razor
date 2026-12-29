@@ -55,9 +55,12 @@ else if (_loaded)
                              OnOrderTypeChange="SetOrderType"
                              SelectedTable="@_tables.FirstOrDefault(t => t.Id == _tableId)"
                              OnOpenTablePicker="OpenTablePickerAsync"
+                             Customers="_customers"
+                             CustomerId="_customerId"
                              Zones="_zones"
-                             @bind-DeliveryZoneId="_deliveryZoneId"
-                             @bind-DeliveryAddress="_deliveryAddress"
+                             DeliveryZoneId="_deliveryZoneId"
+                             DeliveryAddress="@_deliveryAddress"
+                             OnOpenDeliveryModal="OpenDeliveryModal"
                              FormatMoney="Money" />
 
             <PosCartLines Cart="_cart"
@@ -107,7 +110,7 @@ else if (_loaded)
             <strong><bdi>@Money(GrandTotal)</bdi></strong>
         </div>
         <button type="button" id="pos-checkout-mobile" class="pos-checkout" disabled="@(!CanCheckout)" aria-describedby="pos-hint-mobile" @onclick="CheckoutAsync">
-            <span class="pos-checkout-text">@(_orderType == OrderType.DineIn ? L["Pos.CloseTableAndInvoice"] : L["Pos.CompleteSale"])</span>
+            <span class="pos-checkout-text">@(_orderType == OrderType.DineIn ? L["Pos.CloseTableAndInvoice"] : _orderType == OrderType.Delivery ? L["Pos.Delivery.SendToKitchenAndDispatch"] : L["Pos.CompleteSale"])</span>
         </button>
         <p id="pos-hint-mobile" class="@(HintIsProblem ? "pos-mobile-hint pos-mobile-hint-warn" : "pos-mobile-hint")" aria-live="polite">@Hint</p>
     </div>
@@ -136,4 +139,14 @@ else if (_loaded)
                          OnSelectSection="SelectModalSection"
                          OnSelectTable="SelectModalTableAsync"
                          OnClose="() => _tableModalOpen = false" />
+
+    <PosDeliveryCustomerModal Open="_deliveryModalOpen"
+                              Customers="_customers"
+                              Zones="_zones"
+                              CurrentCustomerId="_customerId"
+                              CurrentZoneId="_deliveryZoneId"
+                              CurrentAddress="@_deliveryAddress"
+                              FormatMoney="Money"
+                              OnConfirm="OnDeliveryCustomerConfirmed"
+                              OnCancel="() => _deliveryModalOpen = false" />
 }

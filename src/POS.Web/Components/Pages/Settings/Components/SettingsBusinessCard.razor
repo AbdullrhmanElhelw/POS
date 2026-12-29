@@ -1,0 +1,68 @@
+@using Microsoft.AspNetCore.Components.Forms
+
+<div class="flex flex-col gap-6">
+    <FormSection Title="@L["Form.Settings.Business"]" Description="@L["Form.Settings.BusinessHint"]">
+        <div class="span-full">
+            <FormField Label="@L["Settings.BusinessName"]" For="business-name" Required="true">
+                <input id="business-name" class="input" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+            </FormField>
+        </div>
+        <FormField Label="@L["Settings.Phone"]" For="business-phone">
+            <input id="business-phone" dir="ltr" class="input" value="@Phone" @onchange="e => PhoneChanged.InvokeAsync(e.Value?.ToString())" />
+        </FormField>
+        <FormField Label="@L["Settings.TaxNumber"]" For="business-taxno">
+            <input id="business-taxno" dir="ltr" class="input" value="@TaxNumber" @onchange="e => TaxNumberChanged.InvokeAsync(e.Value?.ToString())" />
+        </FormField>
+        <div class="span-full">
+            <FormField Label="@L["Settings.Address"]" For="business-address">
+                <input id="business-address" class="input" value="@Address" @onchange="e => AddressChanged.InvokeAsync(e.Value?.ToString())" />
+            </FormField>
+        </div>
+    </FormSection>
+
+    <FormSection Title="@L["Form.Settings.Invoice"]" Description="@L["Form.Settings.InvoiceHint"]">
+        <FormField Label="@L["Settings.InvoicePrefix"]" For="prefix" Hint="@L["Settings.InvoicePrefixHint"]">
+            <input id="prefix" dir="ltr" class="input" maxlength="10" value="@Prefix" @onchange="e => PrefixChanged.InvokeAsync(e.Value?.ToString())" />
+        </FormField>
+        <FormField Label="@L["Settings.TaxRate"]" For="tax-rate" Hint="@L["Form.Settings.TaxHint"]">
+            <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" value="@Tax" @onchange="OnTaxChanged" />
+        </FormField>
+        <FormField Label="@L["Settings.ReceiptFormat"]" For="receipt-format">
+            <select id="receipt-format" class="input" disabled>
+                <option value="thermal" selected>@L["Settings.Receipt.Thermal"]</option>
+            </select>
+        </FormField>
+        <div class="span-full">
+            <FormField Label="@L["Settings.Logo"]" For="logo-file" Hint="@L["Settings.LogoHint"]">
+                <div class="logo-picker">
+                    <div class="logo-preview" id="logo-preview">
+                        @if (!string.IsNullOrEmpty(LogoPreview))
+                        {
+                            <img src="@LogoPreview" alt="" />
+                        }
+                        else if (!string.IsNullOrEmpty(Logo))
+                        {
+                            <img src="@($"media/products/{Logo}")" alt="" />
+                        }
+                        else
+                        {
+                            <Icon Name="cube" Class="h-8 w-8 text-slate-300" />
+                        }
+                    </div>
+                    <div class="flex min-w-0 flex-1 flex-col items-start gap-2">
+                        <InputFile id="logo-file" OnChange="OnUploadLogo" accept="image/jpeg,image/png,image/webp" class="file-input" />
+                        @if (!string.IsNullOrEmpty(Logo))
+                        {
+                            <button type="button" id="remove-logo" class="link-action !text-red-600" @onclick="OnRemoveLogo">@L["Form.Product.ImageRemove"]</button>
+                        }
+                    </div>
+                </div>
+            </FormField>
+        </div>
+        <div class="span-full">
+            <FormField Label="@L["Settings.ReceiptFooter"]" For="receipt-footer">
+                <input id="receipt-footer" class="input" value="@Footer" @onchange="e => FooterChanged.InvokeAsync(e.Value?.ToString())" />
+            </FormField>
+        </div>
+    </FormSection>
+</div>

@@ -1,0 +1,139 @@
+@using Microsoft.AspNetCore.Components.Forms
+@using POS.Application.Modules.Catalog.Lookups.Management
+
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+     role="dialog"
+     aria-modal="true"
+     @onclick="OnCancel">
+    <div class="excel-card flex max-h-[90vh] w-full max-w-3xl flex-col rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+         @onclick:stopPropagation="true">
+        <div class="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-3">
+            <div>
+                <h2 class="text-lg font-bold text-slate-900">@L["Lookups.Excel.Title"]</h2>
+                <p class="text-xs text-slate-500">@L["Lookups.Excel.Subtitle"]</p>
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="catalog/lookups/import-template/@(Kind.ToString().ToLowerInvariant()).xlsx"
+                   rel="external"
+                   data-enhance-nav="false"
+                   class="btn btn-secondary btn-sm">
+                    @L["Lookups.Excel.DownloadTemplate"]
+                </a>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label="@L["Common.Cancel"]"
+                        @onclick="OnCancel">
+                    &times;
+                </button>
+            </div>
+        </div>
+
+        <div class="min-h-0 flex-1 overflow-y-auto pe-1">
+            <div class="excel-dropzone rounded-xl border border-dashed border-slate-300 bg-slate-50/70 p-4">
+                <label for="lookup-excel-file" class="mb-2 block text-xs font-semibold text-slate-700">
+                    @L["Lookups.Excel.ChooseFile"]
+                </label>
+                <InputFile id="lookup-excel-file"
+                           class="file-input !max-w-full"
+                           accept=".xlsx,.csv"
+                           OnChange="HandleFileSelectedAsync"
+                           disabled="@Busy" />
+                @if (!string.IsNullOrWhiteSpace(_fileName))
+                {
+                    <div class="mt-2 text-xs font-medium text-slate-600">@_fileName</div>
+                }
+            </div>
+
+            @if (!string.IsNullOrWhiteSpace(_localError))
+            {
+                <div class="mt-3 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                    @L[_localError]
+                </div>
+            }
+
+            @if (Busy)
+            {
+                <div class="mt-4">
+                    <LoadingSkeleton />
+                </div>
+            }
+            else if (Result is not null)
+            {
+                <div class="mt-4 flex flex-wrap items-center gap-2">
+                    <span class="badge badge-green">@L["Import.Ready"]: @Result.ReadyCount</span>
+                    <span class="badge badge-amber">@L["Import.Skipped"]: @Result.SkippedCount</span>
+                    <span class="badge badge-red">@L["Import.Invalid"]: @Result.InvalidCount</span>
+                </div>
+
+                @if (Result.Rows.Count > 0)
+                {
+                    <div class="table-wrap mt-3 max-h-72 overflow-y-auto">
+                        <table class="data-table">
+                            <thead>
+                                <tr>
+                                    <th scope="col">#</th>
+                                    <th scope="col">@L["Lookups.Field.Name"]</th>
+                                    @if (Kind == LookupKind.Category)
+                                    {
+                                        <th scope="col">@L["Lookups.Field.Parent"]</th>
+                                    }
+                                    @if (Kind == LookupKind.Unit)
+                                    {
+                                        <th scope="col">@L["Lookups.Field.Symbol"]</th>
+                                    }
+                                    <th scope="col">@L["Import.Status"]</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var row in Result.Rows)
+                                {
+                                    <tr>
+                                        <td>@row.RowNumber</td>
+                                        <td>@row.Name</td>
+                                        @if (Kind == LookupKind.Category)
+                                        {
+                                            <td>@(row.ParentName ?? "—")</td>
+                                        }
+                                        @if (Kind == LookupKind.Unit)
+                                        {
+                                            <td dir="ltr">@(row.Symbol ?? "—")</td>
+                                        }
+                                        <td>
+                                            @switch (row.Status)
+                                            {
+                                                case BulkLookupRowStatus.Ready:
+                                                    <span class="badge badge-green">@L[Result.Committed ? "Import.Created" : "Import.Ready"]</span>
+                                                    break;
+                                                case BulkLookupRowStatus.Skipped:
+                                                    <span class="badge badge-amber">@L["Import.Skipped"]</span>
+                                                    break;
+                                                default:
+                                                    <span class="badge badge-red">@L[row.Error ?? "Import.Invalid"]</span>
+                                                    break;
+                                            }
+                                        </td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            }
+        </div>
+
+        <div class="mt-4 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+            <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@Busy">
+                @L["Common.Cancel"]
+            </button>
+            @if (Result is { Committed: false, ReadyCount: > 0 })
+            {
+                <button type="button"
+                        class="btn btn-primary"
+                        disabled="@Busy"
+                        @onclick="CommitAsync">
+                    @L["Import.Commit"] (@Result.ReadyCount)
+                </button>
+            }
+        </div>
+    </div>
+</div>

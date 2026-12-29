@@ -1,0 +1,113 @@
+@using POS.Application.Modules.Customers
+@using POS.Application.Modules.Restaurant
+@inherits ScopedComponentBase
+
+@if (Open)
+{
+    <div class="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-[2px]"
+         role="dialog"
+         aria-modal="true"
+         @onclick="OnCancel">
+        <div class="w-full max-w-lg rounded-2xl border border-slate-200 bg-white p-6 shadow-2xl"
+             @onclick:stopPropagation="true">
+            <div class="mb-4 flex items-center justify-between gap-2 border-b border-slate-100 pb-3">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-900">@L["Pos.Delivery.CustomerModalTitle"]</h2>
+                    <p class="text-xs text-slate-500">@L["Pos.Delivery.CustomerModalSubtitle"]</p>
+                </div>
+                <button type="button"
+                        class="flex h-8 w-8 items-center justify-center rounded-lg border border-slate-200 bg-white text-lg font-bold text-slate-500 hover:bg-slate-50 hover:text-slate-900"
+                        aria-label="@L["Common.Cancel"]"
+                        @onclick="OnCancel">
+                    &times;
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div class="relative">
+                    <FormField Label="@L["Customers.Field.Phone"]" For="delivery-cust-phone" Required="true">
+                        <input id="delivery-cust-phone"
+                               type="tel"
+                               dir="ltr"
+                               autofocus
+                               autocomplete="off"
+                               class="input text-base font-bold tracking-wide"
+                               placeholder="01xxxxxxxxx"
+                               value="@_phone"
+                               @oninput="OnPhoneInput" />
+                    </FormField>
+
+                    @if (_showSuggestions && Suggestions.Count > 0)
+                    {
+                        <div class="delivery-modal-suggestions">
+                            @foreach (var c in Suggestions)
+                            {
+                                <button type="button"
+                                        class="delivery-modal-suggestion-item"
+                                        @key="c.Id"
+                                        @onclick="() => PickCustomer(c)">
+                                    <div class="flex items-center justify-between gap-2">
+                                        <span class="font-bold text-slate-900">@c.Name</span>
+                                        <span class="font-mono text-xs font-bold text-brand-700" dir="ltr">@c.Phone</span>
+                                    </div>
+                                    @if (!string.IsNullOrWhiteSpace(c.Address))
+                                    {
+                                        <div class="mt-0.5 truncate text-xs text-slate-500">@c.Address</div>
+                                    }
+                                </button>
+                            }
+                        </div>
+                    }
+                </div>
+
+                @if (_matchedCustomer is not null)
+                {
+                    <div class="flex items-center justify-between gap-2 rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs">
+                        <span class="font-bold text-emerald-800">@L["Pos.Delivery.RegisteredCustomer"]</span>
+                        <button type="button" class="font-semibold text-slate-600 underline hover:text-slate-900" @onclick="ClearMatched">
+                            @L["Pos.Delivery.NewCustomer"]
+                        </button>
+                    </div>
+                }
+
+                <FormField Label="@L["Customers.Field.Name"]" For="delivery-cust-name" Required="true">
+                    <input id="delivery-cust-name" class="input" placeholder="@L["Customers.Field.Name"]" @bind="_name" />
+                </FormField>
+
+                <FormField Label="@L["Delivery.Zone"]" For="delivery-cust-zone" Required="true">
+                    <select id="delivery-cust-zone" class="input" @bind="_zoneId">
+                        <option value="0">@L["Common.Choose"]</option>
+                        @foreach (var zone in Zones)
+                        {
+                            <option value="@zone.Id">@zone.Name (@FormatMoney(zone.Fee))</option>
+                        }
+                    </select>
+                </FormField>
+
+                <FormField Label="@L["Delivery.Address"]" For="delivery-cust-address" Required="true">
+                    <textarea id="delivery-cust-address"
+                              rows="2"
+                              class="input !h-auto py-2"
+                              placeholder="@L["Pos.Delivery.AddressDetailPlaceholder"]"
+                              @bind="_address"></textarea>
+                </FormField>
+
+                @if (!string.IsNullOrWhiteSpace(_error))
+                {
+                    <div class="rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-xs font-semibold text-red-700">
+                        @_error
+                    </div>
+                }
+            </div>
+
+            <div class="mt-6 flex items-center justify-end gap-2 border-t border-slate-100 pt-4">
+                <button type="button" class="btn btn-secondary" @onclick="OnCancel" disabled="@_saving">
+                    @L["Common.Cancel"]
+                </button>
+                <button type="button" id="delivery-create-order" class="btn btn-primary" disabled="@_saving" @onclick="ConfirmAsync">
+                    @L["Pos.Delivery.CreateOrder"]
+                </button>
+            </div>
+        </div>
+    </div>
+}

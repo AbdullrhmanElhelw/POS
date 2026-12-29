@@ -1,0 +1,27 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Pos.Customer"]</th>
+                <th scope="col">@L["Customers.Field.Phone"]</th>
+                <th scope="col">@L["Reports.Invoices"]</th>
+                <th scope="col">@L["Sales.Total"]</th>
+                <th scope="col">@L["PaymentMethod.Credit"]</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Customers)
+            {
+                <tr @key="row.Id">
+                    <td class="font-medium">@row.Name</td>
+                    <td><span dir="ltr">@(row.Phone ?? "-")</span></td>
+                    <td class="tabular-nums">@row.InvoiceCount</td>
+                    <td class="font-semibold tabular-nums"><Money Value="row.TotalSpent" /></td>
+                    <td class="tabular-nums"><Money Value="row.CreditAmount" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

@@ -1,0 +1,8 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+    <StatCard Label="@L["Nav.Purchases"]" Value="@Purchases.OrderCount.ToString("N0")" Icon="clipboard" />
+    <StatCard Label="@L["Reports.TotalPurchased"]" Value="@FormatMoney(Purchases.TotalPurchased)" Icon="cart" />
+    <StatCard Label="@L["Nav.PurchaseReturn"]" Value="@Purchases.ReturnCount.ToString("N0")" Icon="arrows" Tone="red" />
+    <StatCard Label="@L["Reports.TotalReturned"]" Value="@FormatMoney(Purchases.TotalReturned)" Icon="wallet" Tone="red" />
+</div>

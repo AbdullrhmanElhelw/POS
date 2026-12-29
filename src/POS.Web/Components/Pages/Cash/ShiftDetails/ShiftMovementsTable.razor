@@ -1,0 +1,43 @@
+@using POS.Application.Modules.Cash
+
+<section class="overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-card" aria-labelledby="shift-movements-title">
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 p-4 sm:px-5">
+        <div class="flex items-center gap-3">
+            <span class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="arrows" Class="h-5 w-5" /></span>
+            <div><h2 id="shift-movements-title" class="font-extrabold text-brand-900">@L["Shifts.Movements"]</h2></div>
+        </div>
+    </div>
+
+    @if (Movements.Count == 0)
+    {
+        <div class="p-4 sm:p-5"><EmptyState Title="@L["Shifts.Movements.Empty"]" /></div>
+    }
+    else
+    {
+        <div class="table-wrap !rounded-none !border-0">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Movements.Field.Date"]</th>
+                        <th scope="col">@L["Movements.Field.Type"]</th>
+                        <th scope="col">@L["Movements.Field.Reference"]</th>
+                        <th scope="col">@L["Customers.Ledger.Amount"]</th>
+                        <th scope="col">@L["Movements.Field.Note"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var movement in Movements)
+                    {
+                        <tr @key="movement.Id">
+                            <td><bdi dir="ltr">@movement.CreatedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></td>
+                            <td>@L[$"CashMovement.{movement.Type}"]</td>
+                            <td>@movement.Reference</td>
+                            <td class="@(movement.Amount < 0 ? "text-red-700" : "text-emerald-700") font-semibold" dir="ltr">@movement.Amount.ToString("+#,0.00;-#,0.00")</td>
+                            <td>@movement.Note</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

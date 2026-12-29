@@ -1,0 +1,43 @@
+.manifest-roll {
+    width: 76mm;
+    max-width: 76mm;
+    background-color: #ffffff;
+    border: 1px dashed #cbd5e1;
+    border-radius: 0.75rem;
+    padding: 0.65rem;
+    font-size: 11px;
+    color: #0f172a;
+}
+
+.manifest-header {
+    text-align: center;
+    padding-bottom: 0.45rem;
+    border-bottom: 1px dashed #cbd5e1;
+}
+
+.manifest-list {
+    margin: 0.35rem 0;
+    padding: 0;
+    list-style: none;
+}
+
+.manifest-row {
+    padding: 0.35rem 0;
+    border-bottom: 1px dotted #e2e8f0;
+}
+
+.manifest-footer {
+    padding-top: 0.45rem;
+    border-top: 1px dashed #94a3b8;
+}
+
+@media print {
+    .manifest-roll {
+        width: 74mm !important;
+        max-width: 74mm !important;
+        border: 0 !important;
+        border-radius: 0 !important;
+        padding: 0 !important;
+        color: #000000 !important;
+    }
+}

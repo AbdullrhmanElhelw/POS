@@ -1,0 +1,49 @@
+@using POS.Domain.Sales
+@using POS.Web.Models
+
+<AuthorizeView Policy="@Permissions.SalesReturn">
+    <section class="card mx-auto mt-6 max-w-3xl print:hidden">
+        <h3 class="mb-4 text-base font-semibold text-slate-900">@L["Sales.ReturnItems"]</h3>
+        <ErrorList Errors="Errors" />
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Products.Field.Name"]</th>
+                        <th scope="col">@L["Sales.Returnable"]</th>
+                        <th scope="col">@L["Sales.ReturnQty"]</th>
+                        <th scope="col">@L["Sales.Restock"]</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in Lines)
+                    {
+                        <tr @key="line.ProductId">
+                            <td>@line.ProductName</td>
+                            <td>@line.Remaining.ToString("0.####")</td>
+                            <td><input type="number" class="input max-w-28" step="any" min="0" max="@line.Remaining" @bind="line.Quantity" /></td>
+                            <td><input type="checkbox" class="h-4 w-4 accent-brand-600" @bind="line.Restock" /></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+        <div class="mt-4 grid gap-4 md:grid-cols-2">
+            <FormField Label="@L["Sales.RefundMethod"]" For="refund-method">
+                <select id="refund-method" class="input" value="@RefundMethod" @onchange="OnRefundMethodChanged">
+                    <option value="@RefundMethod.Cash">@L["RefundMethod.Cash"]</option>
+                    @if (HasCustomer)
+                    {
+                        <option value="@RefundMethod.Account">@L["RefundMethod.Account"]</option>
+                    }
+                </select>
+            </FormField>
+            <FormField Label="@L["Sales.ReturnReason"]" For="return-reason">
+                <input id="return-reason" class="input" value="@ReturnReason" @onchange="e => ReturnReasonChanged.InvokeAsync(e.Value?.ToString())" />
+            </FormField>
+        </div>
+        <div class="mt-4">
+            <button type="button" id="submit-return" class="btn btn-danger" disabled="@Returning" @onclick="OnSubmitReturn">@L["Sales.SubmitReturn"]</button>
+        </div>
+    </section>
+</AuthorizeView>

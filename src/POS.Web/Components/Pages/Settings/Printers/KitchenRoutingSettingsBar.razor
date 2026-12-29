@@ -1,0 +1,25 @@
+@using POS.Domain.Settings
+
+<section class="card mb-5 p-4">
+    <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end sm:justify-between">
+        <div class="flex flex-col gap-4 sm:flex-row sm:flex-wrap sm:items-end">
+            <div class="w-full sm:w-64">
+                <FormField Label="@L["PrinterRouting.Level"]" For="routing-level">
+                    <select id="routing-level" class="input" value="@Level" @onchange="OnLevelChanged">
+                        <option value="@KitchenRoutingLevel.Category">@L["PrinterRouting.Level.Category"]</option>
+                        <option value="@KitchenRoutingLevel.Kitchen">@L["PrinterRouting.Level.Kitchen"]</option>
+                        <option value="@KitchenRoutingLevel.Product">@L["PrinterRouting.Level.Product"]</option>
+                    </select>
+                </FormField>
+            </div>
+
+            <label class="toggle sm:pb-2">
+                <input id="print-backup-receipt" type="checkbox" class="sr-only peer" checked="@PrintBackup" @onchange="OnBackupChanged" />
+                <span class="toggle-track"></span>
+                <span class="text-sm">@L["PrinterRouting.BackupReceipt"]</span>
+            </label>
+        </div>
+
+        <button type="button" class="btn btn-primary w-full sm:w-auto" disabled="@Saving" @onclick="OnSave">@L["Common.Save"]</button>
+    </div>
+</section>

@@ -1,0 +1,8 @@
+.bulk-card {
+    border-color: rgb(226 232 240);
+}
+
+.bulk-table th,
+.bulk-table td {
+    vertical-align: middle;
+}

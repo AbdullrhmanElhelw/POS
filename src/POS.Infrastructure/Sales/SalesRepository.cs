@@ -29,9 +29,12 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             return null;
         }
 
-        var sale = await db.Sales.AsNoTracking().AsSplitQuery().Include(s => s.Items).Include(s => s.Payments).Include(s => s.Returns).ThenInclude(r => r.Items).FirstAsync(s => s.Id == id, cancellationToken);
+        var sale = await db.Sales.AsNoTracking().AsSplitQuery().Include(s => s.Items).Include(s => s.Payments).Include(s => s.Returns).ThenInclude(r => r.Items).Include(s => s.VoidItems).FirstAsync(s => s.Id == id, cancellationToken);
         var items = sale.Items.OrderBy(i => i.Id)
-            .Select(i => new SaleItemDto(i.ProductId, i.ProductName, i.Sku, i.UnitSymbol, i.Quantity, i.UnitPrice, i.Discount, i.LineTotal, i.ReturnedQuantity, i.Note))
+            .Select(i => new SaleItemDto(i.ProductId, i.ProductName, i.Sku, i.UnitSymbol, i.Quantity, i.UnitPrice, i.Discount, i.LineTotal, i.ReturnedQuantity, i.Note, i.VoidedQuantity))
+            .ToList();
+        var voidItems = sale.VoidItems.OrderBy(v => v.Id)
+            .Select(v => new SaleVoidItemDto(v.Id, v.ProductId, v.ProductName, v.Quantity, v.Amount, v.Reason, v.VoidedBy, v.VoidedAtUtc))
             .ToList();
         var totals = SaleTotals.Calculate(sale.Items.Select(i => new PricedLine(i.Quantity, i.UnitPrice, i.Discount, i.TaxRatePercent)), sale.InvoiceDiscount, sale.TaxRate);
 
@@ -42,7 +45,8 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             sale.Returns.OrderBy(r => r.Id).Select(r => new SalesReturnDto(
                 r.Id, r.Number, r.CreatedAtUtc, r.UserName, r.Reason, r.Method, r.Total, r.CashRefunded, r.AccountCredited,
                 r.Items.Select(i => new SalesReturnItemDto(i.ProductName, i.Quantity, i.Amount, i.Restock)).ToList())).ToList(),
-            sale.ReceiptSequence, sale.OrderType, sale.TableName, sale.DeliveryZoneName, sale.DeliveryFee, sale.DeliveryAddress, sale.DriverName, sale.DispatchedAtUtc);
+            sale.ReceiptSequence, sale.OrderType, sale.TableName, sale.DeliveryZoneName, sale.DeliveryFee, sale.DeliveryAddress, sale.DriverName, sale.DispatchedAtUtc,
+            sale.VoidedItemsTotal, voidItems);
     }
 
     public async Task<PagedResult<SaleListItemDto>> SearchSalesAsync(SearchSalesQuery query, CancellationToken cancellationToken)
@@ -59,9 +63,16 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
             rows = rows.Where(s => s.OrderType == orderType);
         }
 
-        if (query.Term is not null)
+        if (!string.IsNullOrWhiteSpace(query.Term))
         {
-            rows = rows.Where(s => s.Number.Contains(query.Term) || (s.CustomerName != null && s.CustomerName.Contains(query.Term)));
+            var term = query.Term.Trim();
+            var numTerm = term.TrimStart('#');
+            var hasInt = int.TryParse(numTerm, out var numericId);
+            rows = rows.Where(s =>
+                s.Number.Contains(term)
+                || s.ReceiptSequence.ToString().Contains(numTerm)
+                || (hasInt && (s.ReceiptSequence == numericId || s.Id == numericId))
+                || (s.CustomerName != null && s.CustomerName.Contains(term)));
         }
 
         var totalCount = await rows.CountAsync(cancellationToken);
@@ -76,7 +87,7 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
     }
 
     public Task<Sale?> GetSaleAsync(int id, CancellationToken cancellationToken) =>
-        db.Sales.AsSplitQuery().Include(s => s.Items).Include(s => s.Payments).Include(s => s.Returns).FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+        db.Sales.AsSplitQuery().Include(s => s.Items).Include(s => s.Payments).Include(s => s.Returns).Include(s => s.VoidItems).FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
 
     public async Task<int?> GetSaleIdBySubmissionAsync(Guid submissionId, CancellationToken cancellationToken) =>
         await db.Sales.AsNoTracking().Where(s => s.SubmissionId == submissionId).Select(s => (int?)s.Id).FirstOrDefaultAsync(cancellationToken);

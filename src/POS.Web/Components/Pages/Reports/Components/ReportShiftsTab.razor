@@ -1,0 +1,31 @@
+@using POS.Application.Modules.Restaurant
+
+<div class="table-wrap">
+    <table class="data-table">
+        <thead>
+            <tr>
+                <th scope="col">@L["Shifts.Field.Register"]</th>
+                <th scope="col">@L["Shifts.Field.Cashier"]</th>
+                <th scope="col">@L["Shifts.Field.OpenedAt"]</th>
+                <th scope="col">@L["Shifts.Field.Expected"]</th>
+                <th scope="col">@L["Shifts.Field.Counted"]</th>
+                <th scope="col">@L["Shifts.Field.Variance"]</th>
+                <th scope="col"></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var row in Shifts)
+            {
+                <tr @key="row.Id">
+                    <td class="font-medium">@row.RegisterName</td>
+                    <td>@row.CashierName</td>
+                    <td dir="ltr">@row.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</td>
+                    <td class="tabular-nums"><Money Value="row.ExpectedCash" /></td>
+                    <td class="tabular-nums">@(row.CountedCash is { } c ? FormatMoney(c) : "-")</td>
+                    <td class="tabular-nums">@(row.Variance is { } v ? FormatMoney(v) : "-")</td>
+                    <td><a href="@($"cash/shifts/{row.Id}/report")" class="link-action">@L["Shifts.PrintReport"]</a></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>

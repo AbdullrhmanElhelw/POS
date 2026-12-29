@@ -61,6 +61,7 @@ public sealed class TestApp : IAsyncDisposable
         services.AddSingleton(Printer);
         services.AddSingleton<POS.Application.Modules.Printing.IPrinterTransport>(Printer);
         services.AddSingleton<POS.Application.Modules.Printing.IReceiptImageRenderer, FakeReceiptRenderer>();
+        services.AddScoped<POS.Application.Modules.Printing.IKitchenPrinterRoutingService, POS.Infrastructure.Printing.KitchenPrinterRoutingService>();
         services.AddSingleton<ICurrentUser>(User);
         services.AddSingleton<IIdentityGateway>(Gateway);
 
@@ -77,6 +78,8 @@ public sealed class TestApp : IAsyncDisposable
     public FakePrinterTransport Printer { get; }
 
     public ISender Sender => _scope.ServiceProvider.GetRequiredService<ISender>();
+
+    public IServiceProvider Services => _scope.ServiceProvider;
 
     public PosDbContext Db => _scope.ServiceProvider.GetRequiredService<PosDbContext>();
 
