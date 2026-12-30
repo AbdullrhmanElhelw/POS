@@ -56,6 +56,7 @@ public static class DependencyInjection
         services.AddScoped<IdentitySeeder>();
         services.AddScoped<IIdentityGateway, IdentityGateway>();
         services.AddScoped<POS.Application.Modules.Branches.IBranchesSyncService, Branches.BranchesSyncService>();
+        services.AddScoped<POS.Application.Modules.Leads.IDemoRequestRepository, Leads.DemoRequestRepository>();
         return services;
     }
 }

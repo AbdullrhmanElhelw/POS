@@ -8,6 +8,11 @@ public partial class Landing
     private static readonly FeatureInfo[] Features =
     [
         new("Landing.Feature.Sales.Title", "Landing.Feature.Sales.Text", Soon: false),
+        new("Landing.Feature.Tables.Title", "Landing.Feature.Tables.Text", Soon: false),
+        new("Landing.Feature.Delivery.Title", "Landing.Feature.Delivery.Text", Soon: false),
+        new("Landing.Feature.KitchenPrinters.Title", "Landing.Feature.KitchenPrinters.Text", Soon: false),
+        new("Landing.Feature.Recipes.Title", "Landing.Feature.Recipes.Text", Soon: false),
+        new("Landing.Feature.Branches.Title", "Landing.Feature.Branches.Text", Soon: false),
         new("Landing.Feature.Catalog.Title", "Landing.Feature.Catalog.Text", Soon: false),
         new("Landing.Feature.Stock.Title", "Landing.Feature.Stock.Text", Soon: false),
         new("Landing.Feature.Purchasing.Title", "Landing.Feature.Purchasing.Text", Soon: false),
@@ -23,4 +28,10 @@ public partial class Landing
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    private bool _demoModalOpen;
+
+    private void OpenDemoModal() => _demoModalOpen = true;
+
+    private void CloseDemoModal() => _demoModalOpen = false;
 }

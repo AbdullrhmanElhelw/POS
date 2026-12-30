@@ -1,0 +1,64 @@
+@if (Open)
+{
+    <div class="landing-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="demo-modal-title" @onclick="CloseAsync">
+        <div class="landing-modal-box" @onclick:stopPropagation="true">
+            <div class="landing-modal-head">
+                <div>
+                    <h2 id="demo-modal-title" class="text-lg font-extrabold text-brand-900">@L["Landing.Demo.Title"]</h2>
+                    <p class="mt-0.5 text-xs text-slate-500">@L["Landing.Demo.Subtitle"]</p>
+                </div>
+                <button type="button" class="icon-btn" aria-label="@L["Common.Cancel"]" @onclick="CloseAsync">&times;</button>
+            </div>
+
+            @if (_submitted)
+            {
+                <div class="py-6 text-center space-y-3">
+                    <span class="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-700">
+                        <Icon Name="check-circle" Class="h-8 w-8" />
+                    </span>
+                    <h3 class="text-lg font-bold text-brand-900">@L["Landing.Demo.SuccessTitle"]</h3>
+                    <p class="text-sm text-slate-600">@L["Landing.Demo.SuccessText"]</p>
+                    <div class="pt-3 flex justify-center gap-3">
+                        <a href="login" class="btn btn-primary">@L["Landing.Cta.Login"]</a>
+                        <button type="button" class="btn btn-secondary" @onclick="CloseAsync">@L["Common.Close"]</button>
+                    </div>
+                </div>
+            }
+            else
+            {
+                <ErrorList Errors="_errors" />
+
+                <form class="space-y-4" @onsubmit="SubmitAsync" @onsubmit:preventDefault="true">
+                    <FormField Label="@L["Landing.Demo.Field.Name"]" For="demo-name" Required="true">
+                        <input id="demo-name" class="input" @bind="_contactName" placeholder="@L["Landing.Demo.Placeholder.Name"]" />
+                    </FormField>
+
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <FormField Label="@L["Landing.Demo.Field.Phone"]" For="demo-phone" Required="true">
+                            <input id="demo-phone" dir="ltr" class="input" @bind="_phone" placeholder="01012345678" />
+                        </FormField>
+
+                        <FormField Label="@L["Landing.Demo.Field.Branches"]" For="demo-branches" Required="true">
+                            <input id="demo-branches" type="number" min="1" max="500" class="input tabular-nums" @bind="_branchCount" />
+                        </FormField>
+                    </div>
+
+                    <FormField Label="@L["Landing.Demo.Field.Business"]" For="demo-business" Required="true">
+                        <input id="demo-business" class="input" @bind="_businessName" placeholder="@L["Landing.Demo.Placeholder.Business"]" />
+                    </FormField>
+
+                    <FormField Label="@L["Landing.Demo.Field.Notes"]" For="demo-notes">
+                        <textarea id="demo-notes" rows="2" class="input" @bind="_notes" placeholder="@L["Landing.Demo.Placeholder.Notes"]"></textarea>
+                    </FormField>
+
+                    <div class="landing-modal-foot">
+                        <button type="button" class="btn btn-secondary" disabled="@_submitting" @onclick="CloseAsync">@L["Common.Cancel"]</button>
+                        <button type="submit" id="demo-submit-btn" class="btn btn-primary" disabled="@_submitting">
+                            @(_submitting ? L["Common.Saving"] : L["Landing.Demo.Submit"])
+                        </button>
+                    </div>
+                </form>
+            }
+        </div>
+    </div>
+}

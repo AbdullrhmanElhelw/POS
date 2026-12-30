@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
+using Microsoft.JSInterop;
 using POS.Application.Modules.Branches;
 using POS.Application.Modules.Branches.Commands.SaveBranch;
 using POS.Application.Modules.Branches.Commands.UpdateHqSyncConfig;
@@ -15,6 +16,7 @@ public partial class BranchesPage
     [Inject] private IBranchesSyncService BranchesService { get; set; } = default!;
     [Inject] private IStringLocalizer<SharedResource> L { get; set; } = default!;
     [Inject] private NavigationManager Navigation { get; set; } = default!;
+    [Inject] private IJSRuntime Js { get; set; } = default!;
 
     private IReadOnlyList<BranchDto> _branches = [];
     private IReadOnlyList<string> _errors = [];
@@ -226,6 +228,19 @@ public partial class BranchesPage
         {
             Toasts.Success(L["Branches.KeyRegenerated"]);
             await LoadAsync();
+        }
+    }
+
+    private async Task CopyTextAsync(string value)
+    {
+        try
+        {
+            await Js.InvokeVoidAsync("navigator.clipboard.writeText", value);
+            Toasts.Success(L["Common.Copied"]);
+        }
+        catch (JSException)
+        {
+            // Clipboard API may be unavailable on non-HTTPS origins; ignore silently.
         }
     }
 }

@@ -21,14 +21,20 @@
             <p class="text-sm font-extrabold text-slate-900">@L["Branches.HqBannerTitle"]</p>
             <p class="text-xs text-slate-600">@L["Branches.HqBannerSubtitle"]</p>
         </div>
-        <code dir="ltr" class="hq-endpoint-code">@HqBaseUrl</code>
+        <div class="flex flex-wrap items-center gap-2">
+            <code dir="ltr" class="hq-endpoint-code">@HqBaseUrl</code>
+            <button type="button" class="btn btn-secondary btn-sm" @onclick="() => CopyTextAsync(HqBaseUrl)">
+                @L["Common.Copy"]
+            </button>
+        </div>
     </div>
 
     <BranchesListCard Branches="_branches"
                       OnNewBranch="OpenNewBranch"
                       OnEditBranch="OpenEditBranch"
                       OnDeleteBranch="AskDeleteBranch"
-                      OnRegenerateKey="RegenerateKeyAsync" />
+                      OnRegenerateKey="RegenerateKeyAsync"
+                      OnCopyKey="CopyTextAsync" />
 }
 else if (_nodeRole == SystemNodeRole.Branch)
 {

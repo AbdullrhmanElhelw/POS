@@ -9,6 +9,7 @@ using POS.Domain.Customers;
 using POS.Domain.Delivery;
 using POS.Domain.Expenses;
 using POS.Domain.Inventory;
+using POS.Domain.Leads;
 using POS.Domain.Purchasing;
 using POS.Domain.Sales;
 using POS.Domain.Settings;
@@ -96,6 +97,8 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
     public DbSet<TableOrder> TableOrders => Set<TableOrder>();
 
     public DbSet<TableOrderItem> TableOrderItems => Set<TableOrderItem>();
+
+    public DbSet<DemoRequest> DemoRequests => Set<DemoRequest>();
 
     async Task IUnitOfWork.SaveChangesAsync(CancellationToken cancellationToken)
     {

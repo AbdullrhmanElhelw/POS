@@ -63,6 +63,7 @@ public sealed class TestApp : IAsyncDisposable
         services.AddSingleton<POS.Application.Modules.Printing.IReceiptImageRenderer, FakeReceiptRenderer>();
         services.AddScoped<POS.Application.Modules.Printing.IKitchenPrinterRoutingService, POS.Infrastructure.Printing.KitchenPrinterRoutingService>();
         services.AddScoped<POS.Application.Modules.Branches.IBranchesSyncService, POS.Infrastructure.Branches.BranchesSyncService>();
+        services.AddScoped<POS.Application.Modules.Leads.IDemoRequestRepository, POS.Infrastructure.Leads.DemoRequestRepository>();
         services.AddScoped<POS.Application.Modules.Dashboard.IDashboardReader, POS.Infrastructure.Dashboard.DashboardReader>();
         services.AddScoped<POS.Application.Modules.Restaurant.IExtendedPosService, POS.Infrastructure.Sales.ExtendedPosService>();
         services.AddSingleton<ICurrentUser>(User);

@@ -19,7 +19,10 @@
                         <a href="dashboard" class="btn btn-primary btn-lg">@L["Landing.Cta.Dashboard"]<Icon Name="arrow-left" Class="h-4 w-4 ltr:rotate-180" /></a>
                     </Authorized>
                     <NotAuthorized>
-                        <a href="login" class="btn btn-primary btn-lg">@L["Landing.Cta.Start"]<Icon Name="arrow-left" Class="h-4 w-4 ltr:rotate-180" /></a>
+                        <button type="button" id="hero-demo-btn" class="btn btn-primary btn-lg" @onclick="OpenDemoModal">
+                            @L["Landing.Cta.RequestDemo"]<Icon Name="arrow-left" Class="h-4 w-4 ltr:rotate-180" />
+                        </button>
+                        <a href="login" class="btn btn-secondary btn-lg">@L["Landing.Cta.Login"]</a>
                     </NotAuthorized>
                 </AuthorizeView>
                 <a href="#features" class="btn btn-lg text-brand-900 hover:bg-white">@L["Landing.Cta.Explore"]<Icon Name="arrow-left" Class="h-4 w-4 ltr:rotate-180" /></a>
@@ -97,6 +100,11 @@
             var icon = feature.TitleKey switch
             {
                 "Landing.Feature.Sales.Title" => "cart",
+                "Landing.Feature.Tables.Title" => "squares",
+                "Landing.Feature.Delivery.Title" => "map-pin",
+                "Landing.Feature.KitchenPrinters.Title" => "printer",
+                "Landing.Feature.Recipes.Title" => "tag",
+                "Landing.Feature.Branches.Title" => "branches",
                 "Landing.Feature.Catalog.Title" => "cube",
                 "Landing.Feature.Stock.Title" => "archive",
                 "Landing.Feature.Purchasing.Title" => "truck",
@@ -135,11 +143,16 @@
                 </li>
             }
         </ol>
-        <div class="mt-9 text-center">
+        <div class="mt-9 flex flex-wrap justify-center gap-3 text-center">
             <AuthorizeView>
                 <Authorized><a href="dashboard" class="btn btn-primary btn-lg">@L["Landing.Cta.Dashboard"]</a></Authorized>
-                <NotAuthorized><a href="login" class="btn btn-primary btn-lg">@L["Landing.Cta.Start"]</a></NotAuthorized>
+                <NotAuthorized>
+                    <button type="button" class="btn btn-primary btn-lg" @onclick="OpenDemoModal">@L["Landing.Cta.RequestDemo"]</button>
+                    <a href="login" class="btn btn-secondary btn-lg">@L["Landing.Cta.Login"]</a>
+                </NotAuthorized>
             </AuthorizeView>
         </div>
     </div>
 </section>
+
+<POS.Web.Components.Pages.LandingComponents.LandingDemoModal Open="_demoModalOpen" OnClose="CloseDemoModal" />

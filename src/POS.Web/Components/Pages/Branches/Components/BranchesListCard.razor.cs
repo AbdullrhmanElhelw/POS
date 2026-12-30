@@ -13,4 +13,5 @@ public partial class BranchesListCard
     [Parameter] public EventCallback<BranchDto> OnEditBranch { get; set; }
     [Parameter] public EventCallback<BranchDto> OnDeleteBranch { get; set; }
     [Parameter] public EventCallback<BranchDto> OnRegenerateKey { get; set; }
+    [Parameter] public EventCallback<string> OnCopyKey { get; set; }
 }

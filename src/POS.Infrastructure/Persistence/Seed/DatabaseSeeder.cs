@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using POS.Domain.Branches;
 using POS.Domain.Catalog;
 using POS.Domain.Inventory;
 
@@ -27,6 +28,11 @@ public static class DatabaseSeeder
         if (!await db.Warehouses.AnyAsync(cancellationToken))
         {
             db.Warehouses.Add(Warehouse.Create("المخزن الرئيسي", "MAIN"));
+        }
+
+        if (!await db.Branches.AnyAsync(cancellationToken))
+        {
+            db.Branches.Add(Branch.Create("الفرع الرئيسي", "BR-01", PriceTier.Tier1, isActive: true));
         }
 
         await db.SaveChangesAsync(cancellationToken);

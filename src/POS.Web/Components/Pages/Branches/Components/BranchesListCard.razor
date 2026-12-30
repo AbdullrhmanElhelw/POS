@@ -44,6 +44,12 @@
                                     <code dir="ltr" class="sync-key-code">@b.SyncKey</code>
                                     <button type="button"
                                             class="link-action text-xs"
+                                            title="@L["Common.Copy"]"
+                                            @onclick="() => OnCopyKey.InvokeAsync(b.SyncKey)">
+                                        @L["Common.Copy"]
+                                    </button>
+                                    <button type="button"
+                                            class="link-action text-xs"
                                             title="@L["Branches.RegenerateKey"]"
                                             @onclick="() => OnRegenerateKey.InvokeAsync(b)">
                                         @L["Branches.RegenerateKey"]
