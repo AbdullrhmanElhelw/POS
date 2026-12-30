@@ -42,7 +42,7 @@ public partial class ProductEdit
     private IKitchenPrinterRoutingService PrinterRouting { get; set; } = default!;
 
     private string Margin => _model is { SellingPrice: > 0 } m
-        ? $"{m.SellingPrice - m.PurchaseCost:N2} ({(m.SellingPrice - m.PurchaseCost) / m.SellingPrice:P0})"
+        ? $"{Money(m.SellingPrice - m.PurchaseCost)} ({((m.SellingPrice - m.PurchaseCost) / m.SellingPrice * 100m).ToString("0.#", System.Globalization.CultureInfo.InvariantCulture)}%)"
         : "-";
 
     private string Title => L[Id is null ? "Products.New" : "Products.EditTitle"];

@@ -20,16 +20,32 @@ public partial class BackupPage
 
     private async Task BackupNowAsync()
     {
-        _busy = true;
-        var result = await Sender.Send(new CreateBackupCommand());
-        _busy = false;
-        _errors = result.Errors;
-        if (result.IsSuccess)
+        if (_busy)
         {
-            Toasts.Success(L["Backup.Done"]);
+            return;
         }
 
-        await LoadAsync();
+        _busy = true;
+        _errors = [];
+        try
+        {
+            var result = await Sender.Send(new CreateBackupCommand());
+            _errors = result.Errors;
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Backup.Done"]);
+            }
+            else
+            {
+                Toasts.Error(string.Join(" ", result.Errors.Select(e => L[e].Value)));
+            }
+
+            await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
     }
 
     private async Task SaveScheduleAsync()

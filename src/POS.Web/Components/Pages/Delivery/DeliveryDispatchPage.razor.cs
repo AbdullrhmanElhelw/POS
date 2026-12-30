@@ -31,6 +31,7 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
     private int _driverId;
     private bool _busy;
     private int _knownUnassignedCount;
+    private bool _hasOpenShift;
 
     private CancellationTokenSource? _pollCts;
 
@@ -118,6 +119,7 @@ public partial class DeliveryDispatchPage : IAsyncDisposable
     {
         _orders = await ExtendedPos.GetDeliveryOrdersAsync(_date, _pendingOnly);
         _drivers = await ExtendedPos.GetDriversAsync(activeOnly: true);
+        _hasOpenShift = (await Sender.Send(new POS.Application.Modules.Cash.Shifts.Queries.GetMyOpenShift.GetMyOpenShiftQuery())).IsSuccess;
     }
 
     private async Task OnDateChangedAsync(DateOnly date)

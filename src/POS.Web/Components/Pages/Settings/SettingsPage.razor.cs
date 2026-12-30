@@ -196,6 +196,14 @@ public partial class SettingsPage
                 : saved;
             _testOk = result.IsSuccess;
             _testResult = result.IsSuccess ? L["Printer.TestOk"].Value : string.Join(" ", result.Errors.Select(e => L[e].Value));
+            if (_testOk)
+            {
+                Toasts.Success(_testResult);
+            }
+            else
+            {
+                Toasts.Error(_testResult);
+            }
         }
         finally
         {

@@ -12,7 +12,7 @@ public partial class App
 
     private IComponentRenderMode? PageRenderMode =>
         HttpContext?.GetEndpoint()?.Metadata.GetMetadata<ExcludeFromInteractiveRoutingAttribute>() is null
-            ? RenderMode.InteractiveServer
+            ? new InteractiveServerRenderMode(prerender: false)
             : null;
 
     private static string Language => CultureInfo.CurrentUICulture.TwoLetterISOLanguageName;

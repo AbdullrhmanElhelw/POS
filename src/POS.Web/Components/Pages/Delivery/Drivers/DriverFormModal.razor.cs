@@ -14,6 +14,7 @@ public partial class DriverFormModal
     [Parameter] public EventCallback<string?> PhoneChanged { get; set; }
     [Parameter] public bool IsActive { get; set; } = true;
     [Parameter] public EventCallback<bool> IsActiveChanged { get; set; }
+    [Parameter] public IReadOnlyList<string> Errors { get; set; } = [];
     [Parameter] public bool Saving { get; set; }
     [Parameter] public EventCallback OnSave { get; set; }
     [Parameter] public EventCallback OnCancel { get; set; }

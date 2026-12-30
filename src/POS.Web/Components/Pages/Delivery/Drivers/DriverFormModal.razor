@@ -17,6 +17,8 @@
         </div>
 
         <div class="space-y-4">
+            <ErrorList Errors="Errors" />
+
             <FormField Label="@L["Delivery.DriverName"]" For="driver-name" Required="true">
                 <input id="driver-name" class="input" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
             </FormField>

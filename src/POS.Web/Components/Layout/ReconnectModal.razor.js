@@ -16,7 +16,11 @@ function handleReconnectStateChanged(event) {
     } else if (event.detail.state === "failed") {
         document.addEventListener("visibilitychange", retryWhenDocumentBecomesVisible);
     } else if (event.detail.state === "rejected") {
-        location.reload();
+        // Show failure state so user sees that the last action did not complete before reloading
+        reconnectModal.classList.add("components-reconnect-failed");
+        if (!reconnectModal.open) {
+            reconnectModal.showModal();
+        }
     }
 }
 

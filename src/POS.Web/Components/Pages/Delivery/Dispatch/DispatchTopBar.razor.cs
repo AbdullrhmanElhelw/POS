@@ -15,6 +15,7 @@ public partial class DispatchTopBar
     [Parameter] public bool PendingOnly { get; set; }
     [Parameter] public EventCallback<bool> PendingOnlyChanged { get; set; }
     [Parameter] public int TotalOrders { get; set; }
+    [Parameter] public bool HasOpenShift { get; set; }
     [Parameter] public EventCallback OnRefresh { get; set; }
 
     private Task OnDateInput(ChangeEventArgs e)

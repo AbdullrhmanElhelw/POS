@@ -25,7 +25,17 @@ builder.Configuration.AddJsonFile(
 var logDirectory = builder.Configuration["Logging:File:Directory"] ?? Path.Combine(builder.Environment.ContentRootPath, "App_Data", "logs");
 builder.Logging.AddProvider(new POS.Web.Logging.FileLoggerProvider(logDirectory, builder.Configuration.GetValue("Logging:File:RetentionDays", 14)));
 
-builder.Services.AddRazorComponents().AddInteractiveServerComponents();
+builder.Services.AddRazorComponents()
+    .AddInteractiveServerComponents(options =>
+    {
+        options.DisconnectedCircuitRetentionPeriod = TimeSpan.FromMinutes(10);
+        options.DisconnectedCircuitMaxRetained = 200;
+    })
+    .AddHubOptions(options =>
+    {
+        options.ClientTimeoutInterval = TimeSpan.FromSeconds(60);
+        options.KeepAliveInterval = TimeSpan.FromSeconds(10);
+    });
 builder.Services.AddJsonLocalization();
 builder.Services.AddApplication();
 builder.Services.AddInfrastructure(builder.Configuration);

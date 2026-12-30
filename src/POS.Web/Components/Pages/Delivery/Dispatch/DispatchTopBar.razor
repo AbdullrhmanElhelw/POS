@@ -8,9 +8,9 @@
 
     <div class="flex min-w-0 items-center gap-2">
         <span class="truncate text-base font-extrabold text-slate-900">@L["Delivery.DispatchTitle"]</span>
-        <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 sm:inline-flex">
-            <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-            <span>@L["Pos.ShiftOpen"]</span>
+        <span class="hidden items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-bold sm:inline-flex @(HasOpenShift ? "bg-emerald-50 text-emerald-700" : "bg-amber-50 text-amber-800")">
+            <span class="h-1.5 w-1.5 rounded-full @(HasOpenShift ? "bg-emerald-500" : "bg-amber-500")"></span>
+            <span>@(HasOpenShift ? L["Pos.ShiftOpen"] : L["ShiftStatus.Closed"])</span>
         </span>
     </div>
 

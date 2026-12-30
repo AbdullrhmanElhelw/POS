@@ -80,7 +80,12 @@ public partial class ExpenseList
             {
                 _amount = 0;
                 _description = null;
+                Toasts.Success(L["Common.Saved"]);
                 await LoadAsync();
+            }
+            else if (_errors.Count > 0)
+            {
+                Toasts.Error(string.Join(" ", _errors.Select(e => L[e].Value)));
             }
         }
         finally

@@ -11,6 +11,7 @@
                 PendingOnly="_pendingOnly"
                 PendingOnlyChanged="OnPendingOnlyChangedAsync"
                 TotalOrders="@(_orders?.Count ?? 0)"
+                HasOpenShift="_hasOpenShift"
                 OnRefresh="LoadAsync" />
 
 <DispatchStatsBar PendingCount="PendingCount"

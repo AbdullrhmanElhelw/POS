@@ -37,6 +37,7 @@ public sealed class SqlServerBackupService(PosDbContext db, IOptions<BackupOptio
 
         try
         {
+            Directory.CreateDirectory(_options.Directory);
             var name = db.Database.GetDbConnection().Database;
             var path = Path.Combine(_options.Directory, $"{name}-{DateTime.UtcNow:yyyyMMdd-HHmmss}.bak");
 
