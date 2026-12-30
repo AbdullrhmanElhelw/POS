@@ -59,6 +59,7 @@ public sealed class AuditSaveChangesInterceptor(ICurrentUser currentUser) : Save
                 EntityState.Deleted => AuditAction.Deleted,
                 _ => AuditAction.Updated,
             }, e.Metadata.ClrType.Name, e.State == EntityState.Modified ? Describe(e) : null))
+            .Where(e => e.Action != AuditAction.Updated || !string.IsNullOrWhiteSpace(e.Changes))
             .ToList();
 
     private static string? Describe(EntityEntry entry)

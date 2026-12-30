@@ -8,4 +8,7 @@ public interface IBackupService
     Task<BackupStatusDto> GetStatusAsync(CancellationToken cancellationToken);
 
     Task<Result> CreateBackupAsync(CancellationToken cancellationToken);
+
+    Task<Result> RestoreBackupAsync(string fileName, CancellationToken cancellationToken) =>
+        Task.FromResult(Result.Failure(BackupErrors.NotSupported));
 }

@@ -25,7 +25,8 @@ public sealed record ProductDto(
     POS.Domain.Catalog.ProductType Type = POS.Domain.Catalog.ProductType.Sellable,
     decimal? SellingPrice2 = null,
     decimal? SellingPrice3 = null,
-    decimal? SellingPrice4 = null)
+    decimal? SellingPrice4 = null,
+    decimal StockQuantity = 0m)
 {
     public decimal GetSellingPrice(POS.Domain.Catalog.PriceTier tier) => tier switch
     {

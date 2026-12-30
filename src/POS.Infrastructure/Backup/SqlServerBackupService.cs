@@ -59,6 +59,44 @@ public sealed class SqlServerBackupService(PosDbContext db, IOptions<BackupOptio
         }
     }
 
+    public async Task<Result> RestoreBackupAsync(string fileName, CancellationToken cancellationToken)
+    {
+        if (!IsSupported)
+        {
+            return Result.Failure(BackupErrors.NotSupported);
+        }
+
+        var safeName = Path.GetFileName(fileName);
+        if (string.IsNullOrWhiteSpace(safeName) || !safeName.EndsWith(".bak", StringComparison.OrdinalIgnoreCase))
+        {
+            return Result.Failure(BackupErrors.FileNotFound);
+        }
+
+        var path = Path.Combine(_options.Directory, safeName);
+        if (!File.Exists(path))
+        {
+            return Result.Failure(BackupErrors.FileNotFound);
+        }
+
+        try
+        {
+            var name = db.Database.GetDbConnection().Database;
+            var quoted = "[" + name.Replace("]", "]]", StringComparison.Ordinal) + "]";
+#pragma warning disable EF1002
+            await db.Database.ExecuteSqlRawAsync(
+                $"USE master; ALTER DATABASE {quoted} SET SINGLE_USER WITH ROLLBACK IMMEDIATE; RESTORE DATABASE {quoted} FROM DISK = {{0}} WITH REPLACE; ALTER DATABASE {quoted} SET MULTI_USER;",
+                [path],
+                cancellationToken);
+#pragma warning restore EF1002
+            return Result.Success();
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            logger.LogError(ex, "Database restore failed for {File}", safeName);
+            return Result.Failure(BackupErrors.RestoreFailed);
+        }
+    }
+
     private List<BackupFileDto> ListFiles()
     {
         if (!Directory.Exists(_options.Directory))

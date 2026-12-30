@@ -18,4 +18,5 @@ public sealed record DashboardSummaryDto(
     IReadOnlyList<TopProductDto> TopProducts,
     IReadOnlyList<LowStockItemDto> LowStock,
     IReadOnlyList<OpenShiftDto> OpenShifts,
-    IReadOnlyList<RecentSaleDto> RecentSales);
+    IReadOnlyList<RecentSaleDto> RecentSales,
+    int PendingExpensesCount = 0);

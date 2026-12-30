@@ -82,6 +82,7 @@ else
                                     CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
                     <SortableHeader TField="ProductSortField" Label="@L["Products.Field.SellingPrice"]" Field="ProductSortField.SellingPrice"
                                     CurrentField="_sortField" Descending="_sortDescending" OnSort="SortAsync" />
+                    <th scope="col">@L["Stock.Field.OnHand"]</th>
                     <th scope="col">@L["Products.Field.Status"]</th>
                     <th scope="col">@L["Products.Field.Actions"]</th>
                 </tr>
@@ -101,6 +102,9 @@ else
                         <td>@product.CategoryName</td>
                         <td class="tabular-nums"><Money Value="product.PurchaseCost" /></td>
                         <td class="font-semibold tabular-nums text-slate-900"><Money Value="product.SellingPrice" /></td>
+                        <td class="tabular-nums font-semibold @(product.StockQuantity <= product.MinimumStock ? "text-amber-700" : "text-slate-700")">
+                            @product.StockQuantity.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture)
+                        </td>
                         <td><StatusBadge Active="@product.IsActive" /></td>
                         <td><div class="flex items-center gap-1">
                             <AuthorizeView Policy="@Permissions.ProductsUpdate">
@@ -124,5 +128,5 @@ else
 
 <ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
                Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
-               Message="@L["Confirm.ToggleMessage"]"
+               Message="@string.Format(L["Confirm.ToggleNamedMessage"].Value, _toggleTarget?.Name ?? string.Empty)"
                OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />

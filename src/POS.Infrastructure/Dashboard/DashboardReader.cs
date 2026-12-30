@@ -19,6 +19,7 @@ public sealed class DashboardReader(PosDbContext db) : IDashboardReader
         var warehouses = await db.Warehouses.AsNoTracking().CountAsync(w => w.IsActive, cancellationToken);
         var movements = await db.StockMovements.AsNoTracking().CountAsync(m => m.OccurredAtUtc >= todayStartUtc, cancellationToken);
         var expensesToday = await db.Expenses.AsNoTracking().Where(e => e.Status == POS.Domain.Expenses.ExpenseStatus.Approved && e.CreatedAtUtc >= todayStartUtc).Select(e => e.Amount).ToListAsync(cancellationToken);
+        var pendingExpenses = await db.Expenses.AsNoTracking().CountAsync(e => e.Status == POS.Domain.Expenses.ExpenseStatus.Pending, cancellationToken);
 
         var recentSales = await db.Sales.AsNoTracking()
             .Include(s => s.Items).Include(s => s.Payments)
@@ -49,7 +50,8 @@ public sealed class DashboardReader(PosDbContext db) : IDashboardReader
             TopProducts(recentSales),
             [],
             await OpenShiftsAsync(cancellationToken),
-            await RecentAsync(cancellationToken));
+            await RecentAsync(cancellationToken),
+            pendingExpenses);
         return await WithLowStockAsync(summary, cancellationToken);
     }
 

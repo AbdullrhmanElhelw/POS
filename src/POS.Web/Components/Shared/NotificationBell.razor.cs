@@ -11,12 +11,13 @@ public partial class NotificationBell
     private static readonly TimeSpan LongShift = TimeSpan.FromHours(12);
 
     private int _lowStock;
+    private int _pendingExpenses;
     private IReadOnlyList<OpenShiftDto> _longShifts = [];
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
-    private int Count => (_lowStock > 0 ? 1 : 0) + _longShifts.Count;
+    private int Count => (_lowStock > 0 ? 1 : 0) + (_pendingExpenses > 0 ? 1 : 0) + _longShifts.Count;
 
     protected override async Task InitializeAsync()
     {
@@ -24,6 +25,7 @@ public partial class NotificationBell
         if (summary.Value is { } value)
         {
             _lowStock = value.LowStockItems;
+            _pendingExpenses = value.PendingExpensesCount;
             _longShifts = value.OpenShifts.Where(s => DateTime.UtcNow - s.OpenedAtUtc > LongShift).ToList();
         }
     }

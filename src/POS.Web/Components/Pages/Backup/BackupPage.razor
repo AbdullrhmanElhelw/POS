@@ -66,6 +66,7 @@ else
                         <th scope="col">@L["Backup.File"]</th>
                         <th scope="col">@L["Backup.Size"]</th>
                         <th scope="col">@L["Backup.Created"]</th>
+                        <th scope="col"></th>
                     </tr>
                 </thead>
                 <tbody>
@@ -75,10 +76,19 @@ else
                             <td class="font-medium" dir="ltr">@file.FileName</td>
                             <td>@FormatSize(file.SizeBytes)</td>
                             <td>@file.CreatedAtUtc.ToLocalTime().ToString("g", System.Globalization.CultureInfo.CurrentCulture)</td>
+                            <td class="text-end">
+                                <button type="button" class="link-action text-amber-700" disabled="@_busy" @onclick="() => _restoreTarget = file.FileName">@L["Backup.Restore"]</button>
+                            </td>
                         </tr>
                     }
                 </tbody>
             </table>
         </div>
+
+        <ConfirmDialog Open="@(_restoreTarget is not null)" Danger="true"
+                       Title="@L["Backup.RestoreTitle"]"
+                       Message="@string.Format(L["Backup.RestoreConfirm"].Value, _restoreTarget ?? string.Empty)"
+                       ConfirmText="@L["Backup.Restore"]"
+                       OnConfirm="ConfirmRestoreAsync" OnCancel="() => _restoreTarget = null" />
     }
 }

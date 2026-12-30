@@ -12,6 +12,7 @@ public partial class BackupPage
     private bool _busy;
     private bool _auto = true;
     private int _hour = 2;
+    private string? _restoreTarget;
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
@@ -41,6 +42,37 @@ public partial class BackupPage
             }
 
             await LoadAsync();
+        }
+        finally
+        {
+            _busy = false;
+        }
+    }
+
+    private async Task ConfirmRestoreAsync()
+    {
+        var target = _restoreTarget;
+        _restoreTarget = null;
+        if (string.IsNullOrWhiteSpace(target) || _busy)
+        {
+            return;
+        }
+
+        _busy = true;
+        _errors = [];
+        try
+        {
+            var result = await Sender.Send(new RestoreBackupCommand(target));
+            _errors = result.Errors;
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Backup.Restored"]);
+                await LoadAsync();
+            }
+            else
+            {
+                Toasts.Error(string.Join(" ", result.Errors.Select(e => L[e].Value)));
+            }
         }
         finally
         {

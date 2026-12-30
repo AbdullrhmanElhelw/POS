@@ -139,7 +139,7 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
         return ordered.ThenBy(p => p.Id);
     }
 
-    private static IQueryable<ProductDto> ProjectToDto(IQueryable<Product> query) =>
+    private IQueryable<ProductDto> ProjectToDto(IQueryable<Product> query) =>
         query.Select(p => new ProductDto(
             p.Id,
             p.Name,
@@ -165,5 +165,6 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
             p.Type,
             p.SellingPrice2,
             p.SellingPrice3,
-            p.SellingPrice4));
+            p.SellingPrice4,
+            db.StockBalances.Where(b => b.ProductId == p.Id).Sum(b => (decimal?)b.Quantity) ?? 0m));
 }

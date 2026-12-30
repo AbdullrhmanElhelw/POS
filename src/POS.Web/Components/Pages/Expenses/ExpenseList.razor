@@ -23,7 +23,7 @@
                     <option value="0">@L["Common.Choose"]</option>
                     @foreach (var category in _categories.Where(c => c.IsActive))
                     {
-                        <option value="@category.Id">@category.Name</option>
+                        <option @key="category.Id" value="@category.Id">@category.Name</option>
                     }
                 </select>
             </FormField>

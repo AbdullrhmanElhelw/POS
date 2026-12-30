@@ -17,6 +17,10 @@
         else
         {
             <ul class="space-y-2 text-sm">
+                @if (_pendingExpenses > 0)
+                {
+                    <li><a href="expenses" class="block rounded-lg bg-sky-50 p-2 text-sky-900 hover:bg-sky-100">@string.Format(L["Notify.PendingExpenses"].Value, _pendingExpenses)</a></li>
+                }
                 @if (_lowStock > 0)
                 {
                     <li><a href="reports" class="block rounded-lg bg-amber-50 p-2 text-amber-900 hover:bg-amber-100">@string.Format(L["Notify.LowStock"].Value, _lowStock)</a></li>
