@@ -37,10 +37,15 @@ else
 {
     <AuthorizeView Policy="@Permissions.DeliveryZonesManage" Context="auth">
         <Authorized>
-            <ZonesTable Zones="_zones" CanManage="true" OnEdit="Edit" />
+            <ZonesTable Zones="_zones" CanManage="true" OnEdit="Edit" OnDelete="AskDelete" />
         </Authorized>
         <NotAuthorized>
             <ZonesTable Zones="_zones" CanManage="false" />
         </NotAuthorized>
     </AuthorizeView>
 }
+
+<ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@string.Format(L["Confirm.DeleteNamedMessage"].Value, _deleteTarget?.Name ?? string.Empty)"
+               OnConfirm="ConfirmDeleteAsync" OnCancel="CancelDelete" />

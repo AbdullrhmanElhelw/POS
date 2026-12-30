@@ -3,6 +3,7 @@ using Microsoft.Extensions.Localization;
 using POS.Application.Common.Paging;
 using POS.Application.Modules.Catalog.Lookups;
 using POS.Application.Modules.Catalog.Products;
+using POS.Application.Modules.Catalog.Products.Commands.DeleteProduct;
 using POS.Application.Modules.Catalog.Products.Commands.SetProductActive;
 using POS.Application.Modules.Catalog.Products.Queries.SearchProducts;
 
@@ -88,6 +89,34 @@ public partial class ProductList
         var result = await Sender.Send(new SetProductActiveCommand(product.Id, !product.IsActive));
         _errors = result.Errors;
         await LoadAsync();
+    }
+
+    private ProductDto? _deleteTarget;
+
+    private void AskDelete(ProductDto item) => _deleteTarget = item;
+
+    private void CancelDelete() => _deleteTarget = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var target = _deleteTarget;
+        _deleteTarget = null;
+        if (target is null)
+        {
+            return;
+        }
+
+        var result = await Sender.Send(new DeleteProductCommand(target.Id));
+        _errors = result.Errors;
+        if (result.IsSuccess)
+        {
+            Toasts.Success(L["Common.Deleted"]);
+            await LoadAsync();
+        }
+        else if (_errors.Count > 0)
+        {
+            Toasts.Error(string.Join(" ", _errors.Select(e => L[e].Value)));
+        }
     }
 
     private async Task LoadAsync()

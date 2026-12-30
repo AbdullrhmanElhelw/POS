@@ -37,10 +37,15 @@ else
 {
     <AuthorizeView Policy="@Permissions.DeliveryDriversManage" Context="auth">
         <Authorized>
-            <DriversTable Drivers="_drivers" CanManage="true" OnEdit="Edit" />
+            <DriversTable Drivers="_drivers" CanManage="true" OnEdit="Edit" OnDelete="AskDelete" />
         </Authorized>
         <NotAuthorized>
             <DriversTable Drivers="_drivers" CanManage="false" />
         </NotAuthorized>
     </AuthorizeView>
 }
+
+<ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@string.Format(L["Confirm.DeleteNamedMessage"].Value, _deleteTarget?.Name ?? string.Empty)"
+               OnConfirm="ConfirmDeleteAsync" OnCancel="CancelDelete" />

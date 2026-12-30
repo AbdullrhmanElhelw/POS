@@ -11,4 +11,5 @@ public partial class DriversTable
     [Parameter, EditorRequired] public IReadOnlyList<DeliveryDriverDto> Drivers { get; set; } = [];
     [Parameter] public bool CanManage { get; set; }
     [Parameter] public EventCallback<DeliveryDriverDto> OnEdit { get; set; }
+    [Parameter] public EventCallback<DeliveryDriverDto> OnDelete { get; set; }
 }

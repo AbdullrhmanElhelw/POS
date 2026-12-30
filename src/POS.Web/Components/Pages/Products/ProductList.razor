@@ -114,6 +114,9 @@ else
                                 <button type="button" class="icon-btn" title="@(product.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])" @onclick="() => AskToggle(product)">
                                     <Icon Name="@(product.IsActive ? "ban" : "check-circle")" Class="h-4 w-4" />
                                 </button>
+                                <button type="button" class="icon-btn !text-red-600" title="@L["Common.Delete"]" aria-label="@L["Common.Delete"]" @onclick="() => AskDelete(product)">
+                                    <Icon Name="trash" Class="h-4 w-4" />
+                                </button>
                             </AuthorizeView>
                         </div></td>
                     </tr>
@@ -130,3 +133,8 @@ else
                Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
                Message="@string.Format(L["Confirm.ToggleNamedMessage"].Value, _toggleTarget?.Name ?? string.Empty)"
                OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />
+
+<ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@string.Format(L["Confirm.DeleteNamedMessage"].Value, _deleteTarget?.Name ?? string.Empty)"
+               OnConfirm="ConfirmDeleteAsync" OnCancel="CancelDelete" />

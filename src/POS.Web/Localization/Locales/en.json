@@ -1495,5 +1495,13 @@
   "DemoRequest.BusinessNameRequired": "Business name is required.",
   "DemoRequest.BusinessNameTooLong": "Business name is too long.",
   "DemoRequest.BranchCountInvalid": "Branch count must be between 1 and 500.",
-  "DemoRequest.NotesTooLong": "Notes are too long."
+  "DemoRequest.NotesTooLong": "Notes are too long.",
+  "Common.Deleted": "Deleted successfully",
+  "Confirm.DeleteNamedMessage": "Are you sure you want to delete \"{0}\"? This cannot be undone.",
+  "Export.Started": "Downloading {0} file...",
+  "Product.InUse": "Cannot delete this product because it has related sales or stock movements; deactivate it instead.",
+  "Customer.InUse": "Cannot delete this customer because they have related sales or ledger entries; deactivate them instead.",
+  "Supplier.InUse": "Cannot delete this supplier because they have related purchase orders or payments; deactivate them instead.",
+  "Delivery.DriverInUse": "Cannot delete this driver because they have recorded delivery orders.",
+  "Delivery.ZoneInUse": "Cannot delete this zone because it is linked to orders or customers."
 }

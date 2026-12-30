@@ -19,7 +19,7 @@
         <h2 class="mb-3 text-lg font-bold text-slate-900">@L["Expenses.New"]</h2>
         <div class="grid gap-3 md:grid-cols-5 md:items-end">
             <FormField Label="@L["Expenses.Field.Category"]" For="expense-category">
-                <select id="expense-category" class="input" @bind="_categoryId">
+                <select id="expense-category" class="input" value="@_categoryId" @onchange="OnCategoryChanged">
                     <option value="0">@L["Common.Choose"]</option>
                     @foreach (var category in _categories.Where(c => c.IsActive))
                     {

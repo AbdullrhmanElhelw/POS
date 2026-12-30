@@ -6,7 +6,7 @@
     <div class="menu-pop">
         @foreach (var format in Formats)
         {
-            <a class="menu-item" rel="external" data-enhance-nav="false" href="@Url(format)">@Label(format)</a>
+            <a class="menu-item" rel="external" data-enhance-nav="false" href="@Url(format)" @onclick="() => NotifyExport(format)">@Label(format)</a>
         }
     </div>
 </details>

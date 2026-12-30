@@ -35,4 +35,8 @@ public interface ICatalogRepository
     Task<CatalogLookups> GetLookupsAsync(CancellationToken cancellationToken);
 
     void AddProduct(Product product);
+
+    Task<bool> IsProductInUseAsync(int productId, CancellationToken cancellationToken);
+
+    void RemoveProduct(Product product);
 }

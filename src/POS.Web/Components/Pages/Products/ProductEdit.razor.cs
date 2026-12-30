@@ -132,6 +132,10 @@ public partial class ProductEdit
                     Toasts.Success(L["Common.Saved"]);
                     Navigation.NavigateTo("products");
                 }
+                else if (_errors.Count > 0)
+                {
+                    Toasts.Error(string.Join(" ", _errors.Select(e => L[e].Value)));
+                }
             }
             else
             {
@@ -142,6 +146,10 @@ public partial class ProductEdit
                     await SaveProductPrinterRouteAsync(result.Value);
                     Toasts.Success(L["Common.Saved"]);
                     Navigation.NavigateTo("products");
+                }
+                else if (_errors.Count > 0)
+                {
+                    Toasts.Error(string.Join(" ", _errors.Select(e => L[e].Value)));
                 }
             }
         }

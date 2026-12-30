@@ -93,9 +93,11 @@ public interface IExtendedPosService
 {
     Task<IReadOnlyList<DeliveryZoneDto>> GetZonesAsync(bool activeOnly = false, CancellationToken ct = default);
     Task SaveZoneAsync(int? id, string name, decimal fee, bool isActive, CancellationToken ct = default);
+    Task<bool> DeleteZoneAsync(int id, CancellationToken ct = default);
 
     Task<IReadOnlyList<DeliveryDriverDto>> GetDriversAsync(bool activeOnly = false, CancellationToken ct = default);
     Task SaveDriverAsync(int? id, string name, string? phone, bool isActive, CancellationToken ct = default);
+    Task<bool> DeleteDriverAsync(int id, CancellationToken ct = default);
 
     Task<IReadOnlyList<TableSectionDto>> GetSectionsAsync(bool activeOnly = false, CancellationToken ct = default);
     Task SaveSectionAsync(int? id, string name, int displayOrder, bool isActive, CancellationToken ct = default);

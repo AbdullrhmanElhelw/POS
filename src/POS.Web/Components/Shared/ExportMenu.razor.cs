@@ -18,8 +18,13 @@ public partial class ExportMenu
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
+    [Inject]
+    private ToastService Toasts { get; set; } = default!;
+
     private static string Label(string format) => format switch { "xlsx" => "Excel (.xlsx)", "pdf" => "PDF", _ => "CSV" };
 
     private string Url(string format) =>
         $"export/{Dataset}/{format}" + (string.IsNullOrEmpty(Query) ? string.Empty : "?" + Query);
+
+    private void NotifyExport(string format) => Toasts.Success(L["Export.Started", Label(format)]);
 }

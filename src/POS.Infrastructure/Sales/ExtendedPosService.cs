@@ -68,6 +68,34 @@ public sealed class ExtendedPosService(PosDbContext db) : IExtendedPosService
         await db.SaveChangesAsync(ct);
     }
 
+    public async Task<bool> DeleteDriverAsync(int id, CancellationToken ct = default)
+    {
+        var driver = await db.DeliveryDrivers.FirstOrDefaultAsync(d => d.Id == id, ct);
+        if (driver is null || await db.Sales.AnyAsync(s => s.DriverId == id, ct))
+        {
+            return false;
+        }
+
+        db.DeliveryDrivers.Remove(driver);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
+    public async Task<bool> DeleteZoneAsync(int id, CancellationToken ct = default)
+    {
+        var zone = await db.DeliveryZones.FirstOrDefaultAsync(z => z.Id == id, ct);
+        if (zone is null
+            || await db.Sales.AnyAsync(s => s.DeliveryZoneId == id, ct)
+            || await db.Customers.AnyAsync(c => c.DeliveryZoneId == id, ct))
+        {
+            return false;
+        }
+
+        db.DeliveryZones.Remove(zone);
+        await db.SaveChangesAsync(ct);
+        return true;
+    }
+
     public async Task<IReadOnlyList<TableSectionDto>> GetSectionsAsync(bool activeOnly = false, CancellationToken ct = default)
     {
         var query = db.TableSections.AsNoTracking();

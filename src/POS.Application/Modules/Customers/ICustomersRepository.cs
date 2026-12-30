@@ -21,4 +21,8 @@ public interface ICustomersRepository
     void AddCustomer(Customer customer);
 
     void AddLedgerEntry(CustomerLedgerEntry entry);
+
+    Task<bool> IsCustomerInUseAsync(int customerId, CancellationToken cancellationToken);
+
+    void RemoveCustomer(Customer customer);
 }

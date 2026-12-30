@@ -67,4 +67,32 @@ public partial class DeliveryZonesPage
             _saving = false;
         }
     }
+
+    private DeliveryZoneDto? _deleteTarget;
+
+    private void AskDelete(DeliveryZoneDto zone) => _deleteTarget = zone;
+
+    private void CancelDelete() => _deleteTarget = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var target = _deleteTarget;
+        _deleteTarget = null;
+        if (target is null)
+        {
+            return;
+        }
+
+        if (await ExtendedPos.DeleteZoneAsync(target.Id))
+        {
+            _errors = [];
+            Toasts.Success(L["Common.Deleted"]);
+            _zones = await ExtendedPos.GetZonesAsync();
+        }
+        else
+        {
+            _errors = ["Delivery.ZoneInUse"];
+            Toasts.Error(L["Delivery.ZoneInUse"]);
+        }
+    }
 }

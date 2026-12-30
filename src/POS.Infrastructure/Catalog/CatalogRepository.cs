@@ -124,6 +124,15 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
 
     public void AddProduct(Product product) => db.Products.Add(product);
 
+    public async Task<bool> IsProductInUseAsync(int productId, CancellationToken cancellationToken) =>
+        await db.SaleItems.AnyAsync(x => x.ProductId == productId, cancellationToken)
+        || await db.StockMovements.AnyAsync(x => x.ProductId == productId, cancellationToken)
+        || await db.PurchaseOrderItems.AnyAsync(x => x.ProductId == productId, cancellationToken)
+        || await db.ProductRecipeItems.AnyAsync(x => x.ProductId == productId || x.IngredientProductId == productId, cancellationToken)
+        || await db.TableOrderItems.AnyAsync(x => x.ProductId == productId, cancellationToken);
+
+    public void RemoveProduct(Product product) => db.Products.Remove(product);
+
     private static IQueryable<Product> ApplySort(IQueryable<Product> products, SearchProductsQuery query)
     {
         var ordered = query.SortBy switch

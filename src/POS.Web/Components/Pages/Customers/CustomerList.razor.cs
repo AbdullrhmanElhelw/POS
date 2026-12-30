@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using POS.Application.Common.Paging;
 using POS.Application.Modules.Customers;
+using POS.Application.Modules.Customers.Customers.Commands.DeleteCustomer;
 using POS.Application.Modules.Customers.Customers.Commands.SetCustomerActive;
 using POS.Application.Modules.Customers.Customers.Queries.SearchCustomers;
 
@@ -63,6 +64,34 @@ public partial class CustomerList
         var result = await Sender.Send(new SetCustomerActiveCommand(customer.Id, !customer.IsActive));
         _errors = result.Errors;
         await LoadAsync();
+    }
+
+    private CustomerDto? _deleteTarget;
+
+    private void AskDelete(CustomerDto item) => _deleteTarget = item;
+
+    private void CancelDelete() => _deleteTarget = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var target = _deleteTarget;
+        _deleteTarget = null;
+        if (target is null)
+        {
+            return;
+        }
+
+        var result = await Sender.Send(new DeleteCustomerCommand(target.Id));
+        _errors = result.Errors;
+        if (result.IsSuccess)
+        {
+            Toasts.Success(L["Common.Deleted"]);
+            await LoadAsync();
+        }
+        else if (_errors.Count > 0)
+        {
+            Toasts.Error(string.Join(" ", _errors.Select(e => L[e].Value)));
+        }
     }
 
     private async Task LoadAsync()

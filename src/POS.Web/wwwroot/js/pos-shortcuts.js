@@ -74,3 +74,9 @@ window.posPlayChime = () => {
     });
   } catch { /* audio blocked before user gesture */ }
 };
+
+window.posScrollIntoView = (el) => {
+  try {
+    el?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  } catch { /* ignore */ }
+};

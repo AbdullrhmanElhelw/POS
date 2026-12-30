@@ -32,4 +32,8 @@ public interface IPurchasingRepository
     void AddPayment(SupplierPayment payment);
 
     void AddReturn(PurchaseReturn purchaseReturn);
+
+    Task<bool> IsSupplierInUseAsync(int supplierId, CancellationToken cancellationToken);
+
+    void RemoveSupplier(Supplier supplier);
 }

@@ -17,31 +17,88 @@ public sealed class CustomersRepository(PosDbContext db) : ICustomersRepository
 
     public async Task<PagedResult<CustomerDto>> SearchCustomersAsync(SearchCustomersQuery query, CancellationToken cancellationToken)
     {
-        var rows = CustomerRows();
-
-        if (!query.IncludeInactive)
-        {
-            rows = rows.Where(c => c.IsActive);
-        }
-
         if (query.OwingOnly)
         {
-            rows = rows.Where(c => c.Balance > 0);
+            var owingRows = CustomerRows();
+            if (!query.IncludeInactive)
+            {
+                owingRows = owingRows.Where(c => c.IsActive);
+            }
+
+            owingRows = owingRows.Where(c => c.Balance > 0);
+            if (query.Term is not null)
+            {
+                owingRows = owingRows.Where(c => c.Name.Contains(query.Term)
+                    || (c.Phone != null && c.Phone.Contains(query.Term))
+                    || (c.Group != null && c.Group.Contains(query.Term)));
+            }
+
+            var owingCount = await owingRows.CountAsync(cancellationToken);
+            var owingItems = await ToDto(owingRows
+                .OrderBy(c => c.Name).ThenBy(c => c.Id)
+                .Skip((query.Page - 1) * query.PageSize)
+                .Take(query.PageSize))
+                .ToListAsync(cancellationToken);
+
+            return new PagedResult<CustomerDto>(owingItems, owingCount, query.Page, query.PageSize);
+        }
+
+        var baseQuery = db.Customers.AsNoTracking();
+        if (!query.IncludeInactive)
+        {
+            baseQuery = baseQuery.Where(c => c.IsActive);
         }
 
         if (query.Term is not null)
         {
-            rows = rows.Where(c => c.Name.Contains(query.Term)
+            baseQuery = baseQuery.Where(c => c.Name.Contains(query.Term)
                 || (c.Phone != null && c.Phone.Contains(query.Term))
                 || (c.Group != null && c.Group.Contains(query.Term)));
         }
 
-        var totalCount = await rows.CountAsync(cancellationToken);
-        var items = await ToDto(rows
+        var totalCount = await baseQuery.CountAsync(cancellationToken);
+        var pageCustomers = await baseQuery
             .OrderBy(c => c.Name).ThenBy(c => c.Id)
             .Skip((query.Page - 1) * query.PageSize)
-            .Take(query.PageSize))
+            .Take(query.PageSize)
+            .Select(c => new
+            {
+                c.Id,
+                c.Name,
+                c.Phone,
+                c.Email,
+                c.Address,
+                c.Group,
+                c.Notes,
+                c.CreditLimit,
+                c.IsActive,
+                c.DeliveryZoneId
+            })
             .ToListAsync(cancellationToken);
+
+        var ids = pageCustomers.Select(c => c.Id).ToArray();
+        var balances = ids.Length == 0
+            ? new Dictionary<int, decimal>()
+            : await db.CustomerLedgerEntries.AsNoTracking()
+                .Where(e => ids.Contains(e.CustomerId))
+                .GroupBy(e => e.CustomerId)
+                .Select(g => new { CustomerId = g.Key, Balance = g.Sum(e => e.Amount) })
+                .ToDictionaryAsync(x => x.CustomerId, x => x.Balance, cancellationToken);
+
+        var items = pageCustomers
+            .Select(c => new CustomerDto(
+                c.Id,
+                c.Name,
+                c.Phone,
+                c.Email,
+                c.Address,
+                c.Group,
+                c.Notes,
+                c.CreditLimit,
+                c.IsActive,
+                balances.GetValueOrDefault(c.Id, 0m),
+                c.DeliveryZoneId))
+            .ToList();
 
         return new PagedResult<CustomerDto>(items, totalCount, query.Page, query.PageSize);
     }
@@ -66,6 +123,13 @@ public sealed class CustomersRepository(PosDbContext db) : ICustomersRepository
     public void AddCustomer(Customer customer) => db.Customers.Add(customer);
 
     public void AddLedgerEntry(CustomerLedgerEntry entry) => db.CustomerLedgerEntries.Add(entry);
+
+    public async Task<bool> IsCustomerInUseAsync(int customerId, CancellationToken cancellationToken) =>
+        await db.Sales.AnyAsync(s => s.CustomerId == customerId, cancellationToken)
+        || await db.CustomerLedgerEntries.AnyAsync(e => e.CustomerId == customerId, cancellationToken)
+        || await db.TableOrders.AnyAsync(t => t.CustomerId == customerId, cancellationToken);
+
+    public void RemoveCustomer(Customer customer) => db.Customers.Remove(customer);
 
     private static IQueryable<CustomerDto> ToDto(IQueryable<CustomerRow> rows) =>
         rows.Select(c => new CustomerDto(

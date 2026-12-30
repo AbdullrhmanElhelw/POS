@@ -24,6 +24,7 @@ public static class CatalogErrors
     public const string BrandNotFound = "Product.Brand.NotFound";
     public const string UnitNotFound = "Product.Unit.NotFound";
     public const string ProductNotFound = "Product.NotFound";
+    public const string ProductInUse = "Product.InUse";
     public const string ImageInvalid = "Product.Image.Invalid";
     public const string ImageTooLarge = "Product.Image.TooLarge";
     public const string LookupNotFound = "Lookup.NotFound";

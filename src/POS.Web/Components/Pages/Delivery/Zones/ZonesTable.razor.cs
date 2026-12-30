@@ -11,4 +11,5 @@ public partial class ZonesTable
     [Parameter, EditorRequired] public IReadOnlyList<DeliveryZoneDto> Zones { get; set; } = [];
     [Parameter] public bool CanManage { get; set; }
     [Parameter] public EventCallback<DeliveryZoneDto> OnEdit { get; set; }
+    [Parameter] public EventCallback<DeliveryZoneDto> OnDelete { get; set; }
 }

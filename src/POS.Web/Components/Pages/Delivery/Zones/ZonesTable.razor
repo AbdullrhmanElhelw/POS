@@ -20,7 +20,10 @@
                     <td>
                         @if (CanManage)
                         {
-                            <button type="button" class="link-action" @onclick="() => OnEdit.InvokeAsync(zone)">@L["Common.Edit"]</button>
+                            <div class="flex items-center gap-3">
+                                <button type="button" class="link-action" @onclick="() => OnEdit.InvokeAsync(zone)">@L["Common.Edit"]</button>
+                                <button type="button" class="link-action !text-red-600" @onclick="() => OnDelete.InvokeAsync(zone)">@L["Common.Delete"]</button>
+                            </div>
                         }
                     </td>
                 </tr>

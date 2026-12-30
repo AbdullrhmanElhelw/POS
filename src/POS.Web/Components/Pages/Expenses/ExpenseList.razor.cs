@@ -60,6 +60,11 @@ public partial class ExpenseList
         await LoadAsync();
     }
 
+    private void OnCategoryChanged(ChangeEventArgs e)
+    {
+        _categoryId = int.TryParse(e.Value?.ToString(), out var id) ? id : 0;
+    }
+
     private async Task SaveAsync()
     {
         if (_saving)

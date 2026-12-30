@@ -8,6 +8,7 @@ public static class CustomerErrors
     public const string TextTooLong = "Customer.Text.TooLong";
     public const string CreditLimitInvalid = "Customer.CreditLimit.Invalid";
     public const string NotFound = "Customer.NotFound";
+    public const string CustomerInUse = "Customer.InUse";
     public const string Inactive = "Customer.Inactive";
     public const string CreditLimitExceeded = "Customer.CreditLimit.Exceeded";
     public const string PaymentAmountInvalid = "Customer.Payment.AmountInvalid";

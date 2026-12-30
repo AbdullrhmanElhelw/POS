@@ -67,4 +67,32 @@ public partial class DeliveryDriversPage
             _saving = false;
         }
     }
+
+    private DeliveryDriverDto? _deleteTarget;
+
+    private void AskDelete(DeliveryDriverDto driver) => _deleteTarget = driver;
+
+    private void CancelDelete() => _deleteTarget = null;
+
+    private async Task ConfirmDeleteAsync()
+    {
+        var target = _deleteTarget;
+        _deleteTarget = null;
+        if (target is null)
+        {
+            return;
+        }
+
+        if (await ExtendedPos.DeleteDriverAsync(target.Id))
+        {
+            _errors = [];
+            Toasts.Success(L["Common.Deleted"]);
+            _drivers = await ExtendedPos.GetDriversAsync();
+        }
+        else
+        {
+            _errors = ["Delivery.DriverInUse"];
+            Toasts.Error(L["Delivery.DriverInUse"]);
+        }
+    }
 }

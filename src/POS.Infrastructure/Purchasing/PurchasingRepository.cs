@@ -114,6 +114,13 @@ public sealed class PurchasingRepository(PosDbContext db) : IPurchasingRepositor
 
     public void AddReturn(PurchaseReturn purchaseReturn) => db.PurchaseReturns.Add(purchaseReturn);
 
+    public async Task<bool> IsSupplierInUseAsync(int supplierId, CancellationToken cancellationToken) =>
+        await db.PurchaseOrders.AnyAsync(o => o.SupplierId == supplierId, cancellationToken)
+        || await db.SupplierPayments.AnyAsync(p => p.SupplierId == supplierId, cancellationToken)
+        || await db.PurchaseReturns.AnyAsync(r => r.SupplierId == supplierId, cancellationToken);
+
+    public void RemoveSupplier(Supplier supplier) => db.Suppliers.Remove(supplier);
+
     private static IQueryable<SupplierDto> ToSupplierDto(IQueryable<SupplierRow> rows) =>
         rows.Select(s => new SupplierDto(s.Id, s.Name, s.Phone, s.Email, s.Address, s.TaxNumber, s.IsActive, s.Payable));
 

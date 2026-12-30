@@ -1495,5 +1495,13 @@
   "DemoRequest.BusinessNameRequired": "اسم النشاط مطلوب.",
   "DemoRequest.BusinessNameTooLong": "اسم النشاط طويل جداً.",
   "DemoRequest.BranchCountInvalid": "عدد الفروع يجب أن يكون بين 1 و 500.",
-  "DemoRequest.NotesTooLong": "الملاحظات طويلة جداً."
+  "DemoRequest.NotesTooLong": "الملاحظات طويلة جداً.",
+  "Common.Deleted": "تم الحذف بنجاح",
+  "Confirm.DeleteNamedMessage": "هل أنت متأكد من حذف \"{0}\"؟ لا يمكن التراجع عن هذه العملية.",
+  "Export.Started": "جارٍ تحميل ملف {0}...",
+  "Product.InUse": "لا يمكن حذف هذا المنتج لوجود فواتير أو حركات مخزون مرتبطة به؛ يمكنك تعطيله بدلاً من ذلك.",
+  "Customer.InUse": "لا يمكن حذف هذا العميل لوجود فواتير أو حركات حساب مرتبطة به؛ يمكنك تعطيله بدلاً من ذلك.",
+  "Supplier.InUse": "لا يمكن حذف هذا المورد لوجود أوامر شراء أو مدفوعات مرتبطة به؛ يمكنك تعطيله بدلاً من ذلك.",
+  "Delivery.DriverInUse": "لا يمكن حذف هذا الطيار لوجود طلبات توصيل مسجلة باسمه.",
+  "Delivery.ZoneInUse": "لا يمكن حذف هذه المنطقة لوجود طلبات أو عملاء مرتبطين بها."
 }

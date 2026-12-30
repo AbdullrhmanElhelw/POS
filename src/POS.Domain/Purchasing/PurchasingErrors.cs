@@ -7,6 +7,7 @@ public static class PurchasingErrors
     public const string SupplierNameTooLong = "Supplier.Name.TooLong";
     public const string SupplierContactTooLong = "Supplier.Contact.TooLong";
     public const string SupplierNotFound = "Supplier.NotFound";
+    public const string SupplierInUse = "Supplier.InUse";
     public const string SupplierInactive = "Supplier.Inactive";
     public const string ReturnLinesRequired = "Purchase.Return.LinesRequired";
     public const string ReturnDuplicateProduct = "Purchase.Return.DuplicateProduct";

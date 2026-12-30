@@ -66,6 +66,9 @@ else
                                 <button type="button" class="link-action !text-slate-600" @onclick="() => AskToggle(customer)">
                                     @(customer.IsActive ? L["Products.Deactivate"] : L["Products.Activate"])
                                 </button>
+                                <button type="button" class="link-action !text-red-600" @onclick="() => AskDelete(customer)">
+                                    @L["Common.Delete"]
+                                </button>
                             </AuthorizeView>
                         </td>
                     </tr>
@@ -80,5 +83,10 @@ else
 
 <ConfirmDialog Open="@(_toggleTarget is not null)" Danger="@(_toggleTarget?.IsActive == true)"
                Title="@(_toggleTarget?.IsActive == true ? L["Confirm.Deactivate"] : L["Confirm.Activate"])"
-               Message="@L["Confirm.ToggleMessage"]"
+               Message="@string.Format(L["Confirm.ToggleNamedMessage"].Value, _toggleTarget?.Name ?? string.Empty)"
                OnConfirm="ConfirmToggleAsync" OnCancel="CancelToggle" />
+
+<ConfirmDialog Open="@(_deleteTarget is not null)" Danger="true"
+               Title="@L["Common.Delete"]"
+               Message="@string.Format(L["Confirm.DeleteNamedMessage"].Value, _deleteTarget?.Name ?? string.Empty)"
+               OnConfirm="ConfirmDeleteAsync" OnCancel="CancelDelete" />
