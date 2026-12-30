@@ -31,6 +31,11 @@ public partial class NavMenu
 
     protected override async Task OnParametersSetAsync()
     {
+        var s = await Settings.GetAsync(CancellationToken.None);
+        _logo = s.LogoFileName;
+        _name = s.BusinessName;
+        _isDailyMode = s.WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
+
         if (AuthState is null)
         {
             _granted = new(StringComparer.Ordinal);

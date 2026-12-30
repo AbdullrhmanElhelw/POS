@@ -28,7 +28,7 @@
             </div>
         </div>
         <div class="flex flex-wrap items-center gap-2">
-            <a href="@($"cash/shifts/{ShiftId}/report")" class="btn btn-secondary btn-sm">@L["Shifts.PrintReport"]</a>
+            <a href="@($"cash/shifts/{ShiftId}/report")" class="btn btn-secondary btn-sm">@L[IsDailyMode ? "BusinessDays.PrintReport" : "Shifts.PrintReport"]</a>
             <ShiftStatusBadge Status="Shift.Status" />
         </div>
     </div>
@@ -55,6 +55,6 @@
     </ol>
     @if (Shift.ClosedAtUtc is { } closedAt)
     {
-        <p class="relative mt-4 text-sm text-slate-500">@L["Shifts.ClosedAt"] <bdi dir="ltr" class="font-medium text-slate-700">@closedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p>
+        <p class="relative mt-4 text-sm text-slate-500">@L[IsDailyMode ? "BusinessDays.ClosedAt" : "Shifts.ClosedAt"] <bdi dir="ltr" class="font-medium text-slate-700">@closedAt.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p>
     }
 </section>

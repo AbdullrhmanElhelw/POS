@@ -10,4 +10,5 @@ public partial class ReportShiftsTab
 
     [Parameter, EditorRequired] public IReadOnlyList<ShiftReportRowDto> Shifts { get; set; } = [];
     [Parameter, EditorRequired] public Func<decimal, string> FormatMoney { get; set; } = default!;
+    [Parameter] public bool IsDailyMode { get; set; }
 }

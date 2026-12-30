@@ -77,7 +77,7 @@
         break;
 
     case ReportTab.Shifts when _shiftsReport is not null:
-        <ReportShiftsTab Shifts="_shiftsReport" FormatMoney="@(v => Money(v))" />
+        <ReportShiftsTab Shifts="_shiftsReport" IsDailyMode="_isDailyMode" FormatMoney="@(v => Money(v))" />
         break;
 
     case ReportTab.DeliveryZones when _zonesReport is not null:

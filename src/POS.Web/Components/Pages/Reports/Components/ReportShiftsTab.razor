@@ -23,7 +23,7 @@
                     <td class="tabular-nums"><Money Value="row.ExpectedCash" /></td>
                     <td class="tabular-nums">@(row.CountedCash is { } c ? FormatMoney(c) : "-")</td>
                     <td class="tabular-nums">@(row.Variance is { } v ? FormatMoney(v) : "-")</td>
-                    <td><a href="@($"cash/shifts/{row.Id}/report")" class="link-action">@L["Shifts.PrintReport"]</a></td>
+                    <td><a href="@($"cash/shifts/{row.Id}/report")" class="link-action">@L[IsDailyMode ? "BusinessDays.PrintReport" : "Shifts.PrintReport"]</a></td>
                 </tr>
             }
         </tbody>

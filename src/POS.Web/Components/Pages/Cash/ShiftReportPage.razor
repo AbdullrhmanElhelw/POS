@@ -2,10 +2,10 @@
 @attribute [Authorize(Policy = Permissions.CashView)]
 @inherits ScopedComponentBase
 
-<PageTitle>@L["Shifts.ReportTitle"]</PageTitle>
+<PageTitle>@L[_isDailyMode ? "BusinessDays.ReportTitle" : "Shifts.ReportTitle"]</PageTitle>
 
 <div class="print:hidden">
-    <PageHeader Title="@L["Shifts.ReportTitle"]">
+    <PageHeader Title="@L[_isDailyMode ? "BusinessDays.ReportTitle" : "Shifts.ReportTitle"]">
         <button type="button" class="btn btn-primary" @onclick="PrintAsync">@L["Sales.Print"]</button>
         <a href="@($"cash/shifts/{Id}")" class="btn btn-secondary">@L["Common.Back"]</a>
     </PageHeader>
@@ -13,14 +13,14 @@
 
 @if (_report is null && _loaded)
 {
-    <EmptyState Title="@L["Shifts.NotFound"]" Icon="clipboard" />
+    <EmptyState Title="@L[_isDailyMode ? "BusinessDays.NotFound" : "Shifts.NotFound"]" Icon="clipboard" />
 }
 else if (_report is not null)
 {
     <style>@@page { size: 80mm auto; margin: 3mm; }</style>
     <article class="card receipt-thermal shift-roll mx-auto print:max-w-none print:border-0 print:shadow-none">
         <header class="mb-3 border-b border-dashed border-slate-300 pb-2 text-center">
-            <h2 class="text-lg font-bold text-slate-900">@L["Shifts.ReportTitle"] #@_report.ShiftId</h2>
+            <h2 class="text-lg font-bold text-slate-900">@L[_isDailyMode ? "BusinessDays.ReportTitle" : "Shifts.ReportTitle"] #@_report.ShiftId</h2>
             <p class="mt-1 text-xs text-slate-600">@_report.RegisterName · @_report.CashierName</p>
             <p class="mt-1 text-xs text-slate-500">
                 @_report.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")
