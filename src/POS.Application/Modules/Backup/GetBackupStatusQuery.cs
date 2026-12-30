@@ -5,5 +5,6 @@ namespace POS.Application.Modules.Backup;
 
 public sealed record GetBackupStatusQuery : IQuery<BackupStatusDto>, IRequirePermission
 {
-    public string Permission => Permissions.SettingsManage;
+    public string Permission => Permissions.SystemBackup;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.SettingsManage];
 }

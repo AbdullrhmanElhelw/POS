@@ -37,5 +37,6 @@ public sealed record BulkSaveLookupsCommand(
     IReadOnlyList<BulkLookupEntry> Items,
     bool Commit = true) : ICommand<BulkLookupResult>, IRequirePermission
 {
-    public string Permission => Permissions.ProductsUpdate;
+    public string Permission => Permissions.CatalogLookupsManage;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.ProductsUpdate];
 }

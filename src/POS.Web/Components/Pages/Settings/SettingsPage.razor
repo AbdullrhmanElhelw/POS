@@ -5,7 +5,14 @@
 
 <PageTitle>@L["Settings.Title"]</PageTitle>
 
-<PageHeader Title="@L["Settings.Title"]" Subtitle="@L["Settings.Subtitle"]" />
+<PageHeader Title="@L["Settings.Title"]" Subtitle="@L["Settings.Subtitle"]">
+    <AuthorizeView Policy="@Permissions.PrintersManage">
+        <a href="printers" class="btn btn-secondary">
+            <Icon Name="printer" Class="h-4 w-4" />
+            <span>@L["PrinterRouting.ManageBtn"]</span>
+        </a>
+    </AuthorizeView>
+</PageHeader>
 
 <ErrorList Errors="_errors" />
 
@@ -16,6 +23,9 @@
                           @bind-Address="_address"
                           @bind-Prefix="_prefix"
                           @bind-Tax="_tax"
+                          @bind-TaxEnabled="_taxEnabled"
+                          @bind-ServiceChargeEnabled="_serviceChargeEnabled"
+                          @bind-ServiceChargePercent="_serviceChargePercent"
                           @bind-Footer="_footer"
                           Logo="_logo"
                           LogoPreview="_logoPreview"

@@ -17,7 +17,7 @@
 
         <div class="space-y-4">
             <FormField Label="@L["PrinterRouting.PrinterName"]" For="kp-name" Required="true">
-                <input id="kp-name" class="input" placeholder="المطبخ / البار" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+                <input id="kp-name" class="input" placeholder="المطبخ / البار" value="@Name" @oninput="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
             </FormField>
 
             <div class="grid gap-4 sm:grid-cols-2">
@@ -59,7 +59,7 @@
                 }
                 else
                 {
-                    <input id="kp-target" dir="ltr" class="input" placeholder="192.168.1.50:9100 / POS-80" value="@Target" @onchange="e => TargetChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+                    <input id="kp-target" dir="ltr" class="input" placeholder="192.168.1.50:9100 / POS-80" value="@Target" @oninput="e => TargetChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
                 }
             </FormField>
 

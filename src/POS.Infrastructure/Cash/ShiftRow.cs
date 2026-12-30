@@ -16,4 +16,5 @@ internal sealed class ShiftRow
     public decimal ExpectedAmount { get; init; }
     public decimal? CountedAmount { get; init; }
     public DateTime? ReviewedAtUtc { get; init; }
+    public DateOnly? BusinessDate { get; init; }
 }

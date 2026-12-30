@@ -299,6 +299,9 @@ namespace POS.Infrastructure.Persistence.Migrations
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
 
+                    b.Property<DateOnly?>("BusinessDate")
+                        .HasColumnType("date");
+
                     b.Property<string>("CashierName")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -549,6 +552,40 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.HasIndex("UnitId");
 
                     b.ToTable("Products", (string)null);
+                });
+
+            modelBuilder.Entity("POS.Domain.Catalog.ProductRecipeItem", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTime>("CreatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int>("IngredientProductId")
+                        .HasColumnType("int");
+
+                    b.Property<int>("ProductId")
+                        .HasColumnType("int");
+
+                    b.Property<decimal>("Quantity")
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)");
+
+                    b.Property<DateTime?>("UpdatedAtUtc")
+                        .HasColumnType("datetime2");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("IngredientProductId");
+
+                    b.HasIndex("ProductId", "IngredientProductId")
+                        .IsUnique();
+
+                    b.ToTable("ProductRecipeItems", (string)null);
                 });
 
             modelBuilder.Entity("POS.Domain.Catalog.Unit", b =>
@@ -1517,6 +1554,18 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<int>("ReceiptSequence")
                         .HasColumnType("int");
 
+                    b.Property<decimal>("ServiceChargeAmount")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(18, 4)
+                        .HasColumnType("decimal(18,4)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<decimal>("ServiceChargeRate")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)")
+                        .HasDefaultValue(0m);
+
                     b.Property<int>("ShiftId")
                         .HasColumnType("int");
 
@@ -2081,6 +2130,9 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasColumnType("bit")
                         .HasDefaultValue(false);
 
+                    b.Property<DateOnly?>("CurrentBusinessDate")
+                        .HasColumnType("date");
+
                     b.Property<bool>("ExpensesNeedApproval")
                         .HasColumnType("bit");
 
@@ -2155,6 +2207,22 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<string>("ReceiptFooter")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("ServiceChargeEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<decimal>("ServiceChargePercent")
+                        .ValueGeneratedOnAdd()
+                        .HasPrecision(9, 4)
+                        .HasColumnType("decimal(9,4)")
+                        .HasDefaultValue(0m);
+
+                    b.Property<bool>("TaxEnabled")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<string>("TaxNumber")
                         .HasMaxLength(200)
@@ -2479,6 +2547,23 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Navigation("Unit");
                 });
 
+            modelBuilder.Entity("POS.Domain.Catalog.ProductRecipeItem", b =>
+                {
+                    b.HasOne("POS.Domain.Catalog.Product", "IngredientProduct")
+                        .WithMany()
+                        .HasForeignKey("IngredientProductId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("POS.Domain.Catalog.Product", null)
+                        .WithMany("RecipeItems")
+                        .HasForeignKey("ProductId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("IngredientProduct");
+                });
+
             modelBuilder.Entity("POS.Domain.Customers.CustomerLedgerEntry", b =>
                 {
                     b.HasOne("POS.Domain.Customers.Customer", null)
@@ -2750,6 +2835,11 @@ namespace POS.Infrastructure.Persistence.Migrations
             modelBuilder.Entity("POS.Domain.Cash.CashShift", b =>
                 {
                     b.Navigation("Movements");
+                });
+
+            modelBuilder.Entity("POS.Domain.Catalog.Product", b =>
+                {
+                    b.Navigation("RecipeItems");
                 });
 
             modelBuilder.Entity("POS.Domain.Inventory.StockCount", b =>

@@ -13,8 +13,31 @@ public sealed class Product : Entity
     public const int BarcodeMaxLength = 50;
     public const int DescriptionMaxLength = 1000;
 
+    private readonly List<ProductRecipeItem> _recipeItems = [];
+
     private Product()
     {
+    }
+
+    public IReadOnlyList<ProductRecipeItem> RecipeItems => _recipeItems;
+
+    public bool HasRecipe => _recipeItems.Count > 0;
+
+    public void SetRecipe(IEnumerable<(int IngredientProductId, decimal Quantity)> items)
+    {
+        var list = items.ToList();
+        if (list.Select(i => i.IngredientProductId).Distinct().Count() != list.Count)
+        {
+            throw new DomainException(CatalogErrors.RecipeDuplicateIngredient);
+        }
+
+        _recipeItems.Clear();
+        foreach (var item in list)
+        {
+            _recipeItems.Add(ProductRecipeItem.Create(Id, item.IngredientProductId, item.Quantity));
+        }
+
+        MarkUpdated();
     }
 
     public string Name { get; private set; } = string.Empty;

@@ -33,14 +33,15 @@ public sealed class RecordExpenseCommandHandler(
         var category = await expenses.GetCategoryAsync(request.CategoryId, cancellationToken)
             ?? throw new DomainException(ExpenseErrors.CategoryNotFound);
 
-        var needsApproval = (await settings.GetAsync(cancellationToken)).ExpensesNeedApproval
+        var business = await settings.GetAsync(cancellationToken);
+        var needsApproval = business.ExpensesNeedApproval
             && !currentUser.HasPermission(Permissions.ExpensesApprove);
 
         CashShift? shift = null;
         if (request.Method == ExpenseMethod.Cash && !needsApproval)
         {
             var userId = currentUser.UserId ?? throw new DomainException(CashErrors.UserRequired);
-            var shiftId = await cash.GetOpenShiftIdForUserAsync(userId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
+            var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
             shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
         }
 

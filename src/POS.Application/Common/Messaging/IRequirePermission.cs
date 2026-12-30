@@ -4,4 +4,6 @@ namespace POS.Application.Common.Messaging;
 public interface IRequirePermission
 {
     string Permission { get; }
+
+    IReadOnlyList<string>? AlternativePermissions => null;
 }

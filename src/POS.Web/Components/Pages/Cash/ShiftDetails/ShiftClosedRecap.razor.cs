@@ -10,5 +10,6 @@ public partial class ShiftClosedRecap
 
     [Parameter, EditorRequired] public CashShiftDto Shift { get; set; } = default!;
     [Parameter] public bool Busy { get; set; }
+    [Parameter] public bool IsDailyMode { get; set; }
     [Parameter] public EventCallback OnReview { get; set; }
 }

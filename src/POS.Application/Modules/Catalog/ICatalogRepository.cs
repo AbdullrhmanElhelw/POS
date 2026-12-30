@@ -2,6 +2,7 @@ using POS.Application.Common.Paging;
 using POS.Application.Modules.Catalog.Lookups;
 using POS.Application.Modules.Catalog.Products;
 using POS.Application.Modules.Catalog.Products.Queries.SearchProducts;
+using POS.Application.Modules.Catalog.Products.Recipes;
 using POS.Domain.Catalog;
 
 namespace POS.Application.Modules.Catalog;
@@ -10,6 +11,12 @@ namespace POS.Application.Modules.Catalog;
 public interface ICatalogRepository
 {
     Task<Product?> GetProductAsync(int id, CancellationToken cancellationToken);
+
+    Task<Product?> GetProductWithRecipeAsync(int id, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken);
+
+    Task<ProductRecipeDto?> GetProductRecipeAsync(int id, CancellationToken cancellationToken);
 
     Task<ProductDto?> GetProductDtoAsync(int id, CancellationToken cancellationToken);
 

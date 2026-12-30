@@ -21,6 +21,7 @@ public sealed class ReturnSaleCommandHandler(
     ICashRepository cash,
     ICustomersRepository customers,
     StockLedger ledger,
+    ISalesSettings settings,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser) : IRequestHandler<ReturnSaleCommand, Result<int>>
 {
@@ -37,15 +38,29 @@ public sealed class ReturnSaleCommandHandler(
     {
         var sale = await sales.GetSaleAsync(request.SaleId, cancellationToken) ?? throw new DomainException(SalesErrors.NotFound);
         var userId = currentUser.UserId ?? throw new DomainException(CashErrors.UserRequired);
-        var shiftId = await cash.GetOpenShiftIdForUserAsync(userId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
+        var business = await settings.GetAsync(cancellationToken);
+        var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
         var shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
 
         var lines = request.Lines.Select(l => new ReturnLineInput(l.ProductId, l.Quantity, l.Restock)).ToList();
         var saleReturn = sale.Return(lines, request.Method, request.Reason, shift.Id, userId, currentUser.UserName);
 
+        var products = (await sales.GetProductsAsync(saleReturn.Items.Where(i => i.Restock).Select(i => i.ProductId).Distinct().ToList(), cancellationToken))
+            .ToDictionary(p => p.Id);
+
         foreach (var item in saleReturn.Items.Where(i => i.Restock))
         {
-            await ledger.ApplyAsync(item.ProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity, saleReturn.Number, null, cancellationToken);
+            if (products.TryGetValue(item.ProductId, out var product) && product.RecipeItems.Count > 0)
+            {
+                foreach (var ingredient in product.RecipeItems)
+                {
+                    await ledger.ApplyAsync(ingredient.IngredientProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity * ingredient.Quantity, saleReturn.Number, null, cancellationToken);
+                }
+            }
+            else
+            {
+                await ledger.ApplyAsync(item.ProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity, saleReturn.Number, null, cancellationToken);
+            }
         }
 
         if (saleReturn.CashRefunded > 0)

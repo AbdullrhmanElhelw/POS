@@ -1,12 +1,12 @@
 @page "/delivery/zones"
-@attribute [Authorize(Policy = Permissions.SalesView)]
+@attribute [Authorize(Policy = Permissions.DeliveryZonesView)]
 @using POS.Web.Components.Pages.Delivery.Zones
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Delivery.ZonesTitle"]</PageTitle>
 
 <PageHeader Title="@L["Delivery.ZonesTitle"]" Subtitle="@L["Delivery.ZonesSubtitle"]">
-    <AuthorizeView Policy="@Permissions.SettingsManage">
+    <AuthorizeView Policy="@Permissions.DeliveryZonesManage">
         <button type="button" class="btn btn-primary" @onclick="OpenAdd">+ @L["Delivery.AddZone"]</button>
     </AuthorizeView>
 </PageHeader>
@@ -34,7 +34,7 @@ else if (_zones.Count == 0)
 }
 else
 {
-    <AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
+    <AuthorizeView Policy="@Permissions.DeliveryZonesManage" Context="auth">
         <Authorized>
             <ZonesTable Zones="_zones" CanManage="true" OnEdit="Edit" />
         </Authorized>

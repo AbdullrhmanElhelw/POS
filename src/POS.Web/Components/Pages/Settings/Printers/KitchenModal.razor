@@ -18,7 +18,7 @@
 
         <div class="min-h-0 flex-1 space-y-4 overflow-y-auto pe-1">
             <FormField Label="@L["PrinterRouting.KitchenName"]" For="kitchen-name" Required="true">
-                <input id="kitchen-name" class="input" placeholder="مطبخ المشويات / مطبخ البار" value="@Name" @onchange="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
+                <input id="kitchen-name" class="input" placeholder="مطبخ المشويات / مطبخ البار" value="@Name" @oninput="e => NameChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)" />
             </FormField>
 
             <FormField Label="@L["PrinterRouting.Printer"]" For="kitchen-printer">

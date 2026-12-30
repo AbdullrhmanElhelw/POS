@@ -46,9 +46,13 @@ public partial class ReportsPage
     private DateTime _to = DateTime.Today;
     private DateTime _day = DateTime.Today;
     private string _selectedUserId = string.Empty;
+    private bool _isDailyMode;
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    [Inject]
+    private POS.Application.Modules.Sales.ISalesSettings SalesSettings { get; set; } = default!;
 
     [Inject]
     private IExtendedPosService ExtendedPos { get; set; } = default!;
@@ -60,6 +64,7 @@ public partial class ReportsPage
 
     protected override async Task InitializeAsync()
     {
+        _isDailyMode = (await SalesSettings.GetAsync(CancellationToken.None)).WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
         _users = await ExtendedPos.GetCashierUsersAsync();
         await LoadAsync();
     }

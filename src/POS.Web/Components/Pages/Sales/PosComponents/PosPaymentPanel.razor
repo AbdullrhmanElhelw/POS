@@ -13,6 +13,10 @@
         {
             <div class="pos-totals-row"><span>@L["Sales.Tax"]</span><span class="tabular-nums">@FormatMoney(Totals.Tax)</span></div>
         }
+        @if (Totals.ServiceCharge > 0)
+        {
+            <div class="pos-totals-row"><span>@L["Sales.ServiceCharge"]</span><span class="tabular-nums">@FormatMoney(Totals.ServiceCharge)</span></div>
+        }
         @if (DeliveryFee > 0)
         {
             <div class="pos-totals-row"><span>@L["Delivery.Fee"]</span><span class="tabular-nums">@FormatMoney(DeliveryFee)</span></div>

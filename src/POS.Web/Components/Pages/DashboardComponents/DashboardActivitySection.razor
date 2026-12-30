@@ -87,13 +87,13 @@
     </AuthorizeView>
 
     <AuthorizeView Policy="@Permissions.CashView" Context="cashAuth">
-        <Panel Title="@L["Dash.OpenShifts"]" LinkHref="cash/shifts" LinkText="@L["Dash.ViewAll"]" Flush="true">
+        <Panel Title="@L[IsDailyMode ? "Dash.OpenDays" : "Dash.OpenShifts"]" LinkHref="cash/shifts" LinkText="@L["Dash.ViewAll"]" Flush="true">
             @if (Summary.OpenShifts.Count == 0)
             {
                 <div class="p-5">
-                    <EmptyState Icon="clipboard" Title="@L["Dash.NoOpenShift"]" Hint="@L["Dash.NoOpenShiftHint"]">
+                    <EmptyState Icon="clipboard" Title="@L[IsDailyMode ? "Dash.NoOpenDay" : "Dash.NoOpenShift"]" Hint="@L[IsDailyMode ? "Dash.NoOpenDayHint" : "Dash.NoOpenShiftHint"]">
                         <AuthorizeView Policy="@Permissions.CashShiftOpen" Context="openAuth">
-                            <a href="cash/shifts/open" class="btn btn-primary btn-sm">@L["Dash.OpenShiftBtn"]</a>
+                            <a href="cash/shifts/open" class="btn btn-primary btn-sm">@L[IsDailyMode ? "BusinessDay.Start" : "Dash.OpenShiftBtn"]</a>
                         </AuthorizeView>
                     </EmptyState>
                 </div>

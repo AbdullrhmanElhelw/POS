@@ -12,6 +12,7 @@ public partial class ShiftOpen
     private IReadOnlyList<CashRegisterDto>? _registers;
     private IReadOnlyList<string> _errors = [];
     private bool _saving;
+    private bool _isDailyMode;
 
     [SupplyParameterFromQuery]
     public int? RegisterId { get; set; }
@@ -22,8 +23,12 @@ public partial class ShiftOpen
     [Inject]
     private NavigationManager Navigation { get; set; } = default!;
 
+    [Inject]
+    private POS.Application.Modules.Sales.ISalesSettings SalesSettings { get; set; } = default!;
+
     protected override async Task ParametersChangedAsync()
     {
+        _isDailyMode = (await SalesSettings.GetAsync(CancellationToken.None)).WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
         var result = await Sender.Send(new ListRegistersQuery(ActiveOnly: true));
         _registers = (result.Value ?? []).Where(r => r.OpenShiftId is null).ToList();
         _errors = result.Errors;

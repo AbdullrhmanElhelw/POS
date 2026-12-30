@@ -10,11 +10,19 @@ public partial class RegisterList
 {
     private IReadOnlyList<CashRegisterDto>? _registers;
     private IReadOnlyList<string> _errors = [];
+    private bool _isDailyMode;
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
-    protected override Task InitializeAsync() => LoadAsync();
+    [Inject]
+    private POS.Application.Modules.Sales.ISalesSettings SalesSettings { get; set; } = default!;
+
+    protected override async Task InitializeAsync()
+    {
+        _isDailyMode = (await SalesSettings.GetAsync(CancellationToken.None)).WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
+        await LoadAsync();
+    }
 
     private CashRegisterDto? _toggleTarget;
 

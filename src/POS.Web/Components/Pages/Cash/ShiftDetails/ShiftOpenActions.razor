@@ -30,7 +30,7 @@
             <div class="pointer-events-none absolute -end-12 -top-12 h-40 w-40 rounded-full bg-[#FFF4EF]" aria-hidden="true"></div>
             <div class="relative flex items-start gap-3">
                 <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#FFF4EF] text-[#A23D30]"><Icon Name="clipboard" Class="h-5 w-5" /></span>
-                <div><h2 class="text-base font-extrabold text-brand-900">@L["Shifts.Close.Title"]</h2><p class="mt-1 text-sm leading-6 text-slate-500">@L["Shifts.Close.Hint"]</p></div>
+                <div><h2 class="text-base font-extrabold text-brand-900">@L[IsDailyMode ? "BusinessDay.EndTitle" : "Shifts.Close.Title"]</h2><p class="mt-1 text-sm leading-6 text-slate-500">@L[IsDailyMode ? "BusinessDays.CloseHint" : "Shifts.Close.Hint"]</p></div>
             </div>
             <div class="relative flex flex-wrap items-center justify-between gap-2 rounded-2xl bg-[#FAF6F0] px-4 py-3">
                 <span class="text-sm font-semibold text-slate-600">@L["Shifts.Field.Expected"]</span>
@@ -44,7 +44,7 @@
                 <strong class="text-lg font-extrabold @ShiftKpiRow.DifferenceTone(CloseModel.CountedAmount - Shift.ExpectedAmount)"><Money Value="@(CloseModel.CountedAmount - Shift.ExpectedAmount)" /></strong>
             </div>
             <div class="border-t border-slate-100 pt-3">
-                <button type="submit" id="close-shift" class="btn btn-primary w-full" disabled="@Busy"><Icon Name="check-circle" Class="h-5 w-5" />@L["Shifts.Close"]</button>
+                <button type="submit" id="close-shift" class="btn btn-primary w-full" disabled="@Busy"><Icon Name="check-circle" Class="h-5 w-5" />@L[IsDailyMode ? "BusinessDay.End" : "Shifts.Close"]</button>
             </div>
         </EditForm>
     </AuthorizeView>

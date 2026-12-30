@@ -4,21 +4,21 @@
 @using POS.Web.Components.Pages.Cash.ShiftDetails
 @inherits ScopedComponentBase
 
-<PageTitle>@L["Shifts.Detail"]</PageTitle>
+<PageTitle>@L[_isDailyMode ? "BusinessDays.Detail" : "Shifts.Detail"]</PageTitle>
 
 @if (_notFound)
 {
-    <PageHeader Title="@L["Shifts.Detail"]" />
+    <PageHeader Title="@L[_isDailyMode ? "BusinessDays.Detail" : "Shifts.Detail"]" />
     <p class="rounded-2xl border border-slate-200 bg-white p-5 text-slate-600 shadow-card">@L["Cash.Shift.NotFound"]</p>
 }
 else if (_shift is null)
 {
-    <PageHeader Title="@L["Shifts.Detail"]" />
+    <PageHeader Title="@L[_isDailyMode ? "BusinessDays.Detail" : "Shifts.Detail"]" />
     <LoadingSkeleton />
 }
 else
 {
-    <ShiftHeaderCard Shift="_shift" ShiftId="Id" />
+    <ShiftHeaderCard Shift="_shift" ShiftId="Id" IsDailyMode="_isDailyMode" />
 
     <ErrorList Errors="_errors" />
 
@@ -30,12 +30,13 @@ else
                           Movement="_movement"
                           CloseModel="_close"
                           Busy="_busy"
+                          IsDailyMode="_isDailyMode"
                           OnRecordMovement="RecordMovementAsync"
                           OnCloseShift="CloseAsync" />
     }
     else
     {
-        <ShiftClosedRecap Shift="_shift" Busy="_busy" OnReview="ReviewAsync" />
+        <ShiftClosedRecap Shift="_shift" Busy="_busy" IsDailyMode="_isDailyMode" OnReview="ReviewAsync" />
     }
 
     <ShiftMovementsTable Movements="_shift.Movements" />

@@ -1,5 +1,5 @@
 @page "/inventory/counts/{Id:int}"
-@attribute [Authorize(Policy = Permissions.InventoryView)]
+@attribute [Authorize(Policy = Permissions.InventoryCountsView)]
 @inherits ScopedComponentBase
 @using POS.Domain.Inventory
 @using POS.Web.Components.Pages.Inventory.Components
@@ -38,7 +38,7 @@ else
 
     @if (!posted)
     {
-        <AuthorizeView Policy="@Permissions.InventoryAdjust" Context="auth">
+        <AuthorizeView Policy="@Permissions.InventoryCountsManage" Context="auth">
             <div class="form-actions mt-4">
                 <button type="button" id="save-count" class="btn btn-secondary" disabled="@_busy" @onclick="SaveAsync">@L["Counts.SaveDraft"]</button>
                 <button type="button" id="post-count" class="btn btn-primary" disabled="@_busy" @onclick="() => _confirmPost = true">@L["Counts.Post"]</button>

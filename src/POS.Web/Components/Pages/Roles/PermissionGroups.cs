@@ -13,10 +13,12 @@ public static class PermissionGroups
 
     private static string Module(string permission) => permission.Split('.')[0] switch
     {
+        "Catalog" => "Products",
         "CashShift" => "Cash",
         "Suppliers" => "Purchases",
+        "Tables" or "Delivery" => "Restaurant",
+        "Advisor" => "Reports",
+        "Printers" or "Branches" or "System" => "Settings",
         var other => other,
     };
 }
-
-public sealed record PermissionGroup(string Module, IReadOnlyList<string> Permissions);

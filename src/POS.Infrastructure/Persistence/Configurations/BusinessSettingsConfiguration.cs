@@ -11,6 +11,12 @@ public sealed class BusinessSettingsConfiguration : IEntityTypeConfiguration<Bus
         builder.ToTable("BusinessSettings");
         builder.Property(s => s.BusinessName).HasMaxLength(BusinessSettings.NameMaxLength).IsRequired();
         builder.Property(s => s.TaxRatePercent).HasPrecision(9, 4);
+        builder.Property(s => s.TaxEnabled).HasDefaultValue(true);
+        builder.Property(s => s.ServiceChargeEnabled).HasDefaultValue(false);
+        builder.Property(s => s.ServiceChargePercent).HasPrecision(9, 4).HasDefaultValue(0m);
+        builder.Property(s => s.CurrentBusinessDate);
+        builder.Ignore(s => s.EffectiveTaxRatePercent);
+        builder.Ignore(s => s.EffectiveServiceChargePercent);
         builder.Property(s => s.ReceiptFooter).HasMaxLength(BusinessSettings.FooterMaxLength);
         builder.Property(s => s.CurrencySymbol).HasMaxLength(BusinessSettings.CurrencyMaxLength).IsRequired().HasDefaultValue(BusinessSettings.DefaultCurrencySymbol);
         builder.Property(s => s.CurrencyCode).HasMaxLength(BusinessSettings.CurrencyCodeLength).IsRequired().HasDefaultValue(BusinessSettings.DefaultCurrencyCode);

@@ -11,7 +11,12 @@ namespace POS.Infrastructure.Sales;
 public sealed class SalesRepository(PosDbContext db) : ISalesRepository
 {
     public async Task<IReadOnlyList<Product>> GetProductsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
-        await db.Products.AsNoTracking().Include(p => p.Unit).Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+        await db.Products.AsNoTracking()
+            .Include(p => p.Unit)
+            .Include(p => p.RecipeItems)
+                .ThenInclude(r => r.IngredientProduct)
+            .Where(p => ids.Contains(p.Id))
+            .ToListAsync(cancellationToken);
 
     public async Task<SaleDto?> GetSaleDtoAsync(int id, CancellationToken cancellationToken)
     {
@@ -36,7 +41,12 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
         var voidItems = sale.VoidItems.OrderBy(v => v.Id)
             .Select(v => new SaleVoidItemDto(v.Id, v.ProductId, v.ProductName, v.Quantity, v.Amount, v.Reason, v.VoidedBy, v.VoidedAtUtc))
             .ToList();
-        var totals = SaleTotals.Calculate(sale.Items.Select(i => new PricedLine(i.Quantity, i.UnitPrice, i.Discount, i.TaxRatePercent)), sale.InvoiceDiscount, sale.TaxRate);
+        var totals = SaleTotals.Calculate(
+            sale.Items.Select(i => new PricedLine(i.Quantity, i.UnitPrice, i.Discount, i.TaxRatePercent)),
+            sale.InvoiceDiscount,
+            sale.TaxRate,
+            sale.ServiceChargeRate,
+            taxEnabled: sale.TaxAmount > 0 || sale.TaxRate > 0);
 
         return new SaleDto(
             sale.Id, sale.Number, sale.CreatedAtUtc, sale.ShiftId, sale.CashierName, sale.CustomerId, header.CustomerName, header.WarehouseName,
@@ -46,7 +56,7 @@ public sealed class SalesRepository(PosDbContext db) : ISalesRepository
                 r.Id, r.Number, r.CreatedAtUtc, r.UserName, r.Reason, r.Method, r.Total, r.CashRefunded, r.AccountCredited,
                 r.Items.Select(i => new SalesReturnItemDto(i.ProductName, i.Quantity, i.Amount, i.Restock)).ToList())).ToList(),
             sale.ReceiptSequence, sale.OrderType, sale.TableName, sale.DeliveryZoneName, sale.DeliveryFee, sale.DeliveryAddress, sale.DriverName, sale.DispatchedAtUtc,
-            sale.VoidedItemsTotal, voidItems);
+            sale.VoidedItemsTotal, voidItems, sale.ServiceChargeRate, sale.ServiceChargeAmount);
     }
 
     public async Task<PagedResult<SaleListItemDto>> SearchSalesAsync(SearchSalesQuery query, CancellationToken cancellationToken)

@@ -1,0 +1,64 @@
+@if (Report is not null)
+{
+    <style>@@page { size: 80mm auto; margin: 2mm; }</style>
+    <article class="receipt-thermal mx-auto w-[76mm] bg-white p-3 text-xs text-slate-900">
+        <header class="border-b border-dashed border-slate-300 pb-2 text-center">
+            <h2 class="text-sm font-extrabold">@BusinessName</h2>
+            <p class="mt-0.5 font-bold">@L["BusinessDay.SummaryTitle"]</p>
+            <p class="mt-0.5 text-[11px] text-slate-600">@L["BusinessDay.DateLabel"]: <span dir="ltr">@ClosedDate.ToString("yyyy-MM-dd")</span></p>
+        </header>
+
+        <dl class="mt-2 space-y-1 border-b border-dashed border-slate-300 pb-2">
+            <div class="flex justify-between"><dt>@L["Reports.Invoices"]</dt><dd class="font-bold tabular-nums">@Report.InvoiceCount</dd></div>
+            <div class="flex justify-between"><dt>@L["Reports.GrossSales"]</dt><dd class="tabular-nums"><Money Value="Report.GrossSales" /></dd></div>
+            @if (Report.DiscountsTotal > 0)
+            {
+                <div class="flex justify-between"><dt>@L["Sales.Discounts"]</dt><dd class="tabular-nums">-<Money Value="Report.DiscountsTotal" /></dd></div>
+            }
+            @if (Report.ReturnsTotal > 0)
+            {
+                <div class="flex justify-between"><dt>@L["Reports.Returns"]</dt><dd class="tabular-nums">-<Money Value="Report.ReturnsTotal" /></dd></div>
+            }
+            @if (Report.VoidedCount > 0)
+            {
+                <div class="flex justify-between"><dt>@L["Reports.Voids"] (@Report.VoidedCount)</dt><dd class="tabular-nums"><Money Value="Report.VoidedTotal" /></dd></div>
+            }
+            <div class="flex justify-between font-bold"><dt>@L["Reports.NetSales"]</dt><dd class="tabular-nums"><Money Value="Report.NetSales" /></dd></div>
+        </dl>
+
+        <dl class="mt-2 space-y-1 border-b border-dashed border-slate-300 pb-2">
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Cash"]</dt><dd class="tabular-nums"><Money Value="Report.CashSales" /></dd></div>
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Card"]</dt><dd class="tabular-nums"><Money Value="Report.CardSales" /></dd></div>
+            <div class="flex justify-between"><dt>@L["PaymentMethod.Credit"]</dt><dd class="tabular-nums"><Money Value="Report.CreditSales" /></dd></div>
+            @if (Report.ExpensesTotal > 0)
+            {
+                <div class="flex justify-between"><dt>@L["Nav.Expenses"]</dt><dd class="tabular-nums">-<Money Value="Report.ExpensesTotal" /></dd></div>
+            }
+            @if (Report.CashInTotal > 0)
+            {
+                <div class="flex justify-between"><dt>@L["CashMovement.CashIn"]</dt><dd class="tabular-nums">+<Money Value="Report.CashInTotal" /></dd></div>
+            }
+            @if (Report.CashOutTotal > 0)
+            {
+                <div class="flex justify-between"><dt>@L["CashMovement.CashOut"]</dt><dd class="tabular-nums">-<Money Value="Report.CashOutTotal" /></dd></div>
+            }
+        </dl>
+
+        <dl class="mt-2 space-y-1 border-b border-dashed border-slate-300 pb-2">
+            <div class="flex justify-between"><dt>@L["Shifts.Field.Opening"]</dt><dd class="tabular-nums"><Money Value="Report.OpeningAmount" /></dd></div>
+            <div class="flex justify-between font-bold"><dt>@L["Shifts.Field.Expected"]</dt><dd class="tabular-nums"><Money Value="Report.ExpectedCash" /></dd></div>
+            @if (Report.CountedCash is { } counted)
+            {
+                <div class="flex justify-between"><dt>@L["Shifts.Field.Counted"]</dt><dd class="tabular-nums"><Money Value="counted" /></dd></div>
+            }
+            @if (Report.Variance is { } variance && variance != 0)
+            {
+                <div class="flex justify-between font-bold"><dt>@L["Shifts.Field.Difference"]</dt><dd class="tabular-nums"><Money Value="variance" /></dd></div>
+            }
+        </dl>
+
+        <p class="mt-2 text-center text-[11px] font-semibold text-slate-700">
+            @L["BusinessDay.NextDateLabel"]: <span dir="ltr">@NextDate.ToString("yyyy-MM-dd")</span>
+        </p>
+    </article>
+}

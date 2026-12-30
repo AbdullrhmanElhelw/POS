@@ -26,6 +26,15 @@ public interface ICashRepository
     /// <summary>The id of the open shift of this cashier, if any.</summary>
     Task<int?> GetOpenShiftIdForUserAsync(Guid userId, CancellationToken cancellationToken);
 
+    /// <summary>The id of the active shared business-day shift (any open shift), if any.</summary>
+    Task<int?> GetAnyOpenShiftIdAsync(CancellationToken cancellationToken);
+
+    /// <summary>Resolves the active open shift according to the selected <paramref name="workMode"/>.</summary>
+    Task<int?> ResolveActiveShiftIdAsync(Guid userId, POS.Domain.Settings.WorkMode workMode, CancellationToken cancellationToken) =>
+        workMode == POS.Domain.Settings.WorkMode.DailyClose
+            ? GetAnyOpenShiftIdAsync(cancellationToken)
+            : GetOpenShiftIdForUserAsync(userId, cancellationToken);
+
     void AddRegister(CashRegister register);
 
     void AddShift(CashShift shift);

@@ -79,7 +79,7 @@
     </table>
 
     <dl class="roll-totals">
-        @if (Sale.LineDiscounts + Sale.InvoiceDiscount > 0 || Sale.TaxAmount > 0 || Sale.DeliveryFee > 0)
+        @if (Sale.LineDiscounts + Sale.InvoiceDiscount > 0 || Sale.TaxAmount > 0 || Sale.ServiceChargeAmount > 0 || Sale.DeliveryFee > 0)
         {
             <div><dt>@L["Sales.Subtotal"]</dt><dd class="tabular-nums"><Money Value="Sale.Subtotal" /></dd></div>
         }
@@ -90,6 +90,10 @@
         @if (Sale.TaxAmount > 0)
         {
             <div><dt>@L["Sales.Tax"] (@Sale.TaxRate.ToString("0.##")%)</dt><dd class="tabular-nums"><Money Value="Sale.TaxAmount" /></dd></div>
+        }
+        @if (Sale.ServiceChargeAmount > 0)
+        {
+            <div><dt>@L["Sales.ServiceCharge"] (@Sale.ServiceChargeRate.ToString("0.##")%)</dt><dd class="tabular-nums"><Money Value="Sale.ServiceChargeAmount" /></dd></div>
         }
         @if (Sale.DeliveryFee > 0)
         {

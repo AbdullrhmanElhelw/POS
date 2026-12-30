@@ -54,9 +54,25 @@
     </label>
 
     <div class="pos-user">
-        <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 lg:inline-flex">
-            <span class="h-2 w-2 rounded-full bg-emerald-500"></span>@L["Pos.ShiftOpen"]
-        </span>
+        @if (WorkMode == POS.Domain.Settings.WorkMode.DailyClose)
+        {
+            <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 lg:inline-flex">
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>
+                <span>@L["BusinessDay.Badge"]:</span>
+                <span dir="ltr">@BusinessDate.ToString("yyyy-MM-dd")</span>
+            </span>
+            <AuthorizeView Policy="@Permissions.CashShiftClose">
+                <button type="button" id="end-business-day" class="btn btn-secondary btn-sm shrink-0 text-amber-800" @onclick="OnEndBusinessDay">
+                    @L["BusinessDay.End"]
+                </button>
+            </AuthorizeView>
+        }
+        else
+        {
+            <span class="hidden items-center gap-1.5 rounded-full bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-700 lg:inline-flex">
+                <span class="h-2 w-2 rounded-full bg-emerald-500"></span>@L["Pos.ShiftOpen"]
+            </span>
+        }
         <LanguageSwitcher />
         <span class="pos-user-chip" title="@RegisterName">
             <span class="pos-avatar">@CashierInitial</span>

@@ -4,6 +4,7 @@ using POS.Application.Modules.Catalog;
 using POS.Application.Modules.Catalog.Lookups;
 using POS.Application.Modules.Catalog.Products;
 using POS.Application.Modules.Catalog.Products.Queries.SearchProducts;
+using POS.Application.Modules.Catalog.Products.Recipes;
 using POS.Domain.Catalog;
 using POS.Infrastructure.Persistence;
 
@@ -13,6 +14,38 @@ public sealed class CatalogRepository(PosDbContext db) : ICatalogRepository
 {
     public Task<Product?> GetProductAsync(int id, CancellationToken cancellationToken) =>
         db.Products.FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public Task<Product?> GetProductWithRecipeAsync(int id, CancellationToken cancellationToken) =>
+        db.Products.Include(p => p.RecipeItems).FirstOrDefaultAsync(p => p.Id == id, cancellationToken);
+
+    public async Task<IReadOnlyList<Product>> GetProductsByIdsAsync(IReadOnlyCollection<int> ids, CancellationToken cancellationToken) =>
+        await db.Products.AsNoTracking().Where(p => ids.Contains(p.Id)).ToListAsync(cancellationToken);
+
+    public async Task<ProductRecipeDto?> GetProductRecipeAsync(int id, CancellationToken cancellationToken)
+    {
+        var product = await db.Products.AsNoTracking()
+            .Where(p => p.Id == id)
+            .Select(p => new { p.Id, p.Name, SellingPrice = p.SellingPrice.Amount, PurchaseCost = p.PurchaseCost.Amount })
+            .FirstOrDefaultAsync(cancellationToken);
+        if (product is null)
+        {
+            return null;
+        }
+
+        var items = await db.ProductRecipeItems.AsNoTracking()
+            .Where(r => r.ProductId == id)
+            .OrderBy(r => r.Id)
+            .Select(r => new RecipeItemDto(
+                r.IngredientProductId,
+                r.IngredientProduct!.Name,
+                r.IngredientProduct.Unit != null ? r.IngredientProduct.Unit.Symbol : string.Empty,
+                r.IngredientProduct.PurchaseCost.Amount,
+                r.Quantity))
+            .ToListAsync(cancellationToken);
+
+        var calculatedCost = decimal.Round(items.Sum(i => i.IngredientUnitCost * i.Quantity), 4, MidpointRounding.AwayFromZero);
+        return new ProductRecipeDto(product.Id, product.Name, product.SellingPrice, product.PurchaseCost, calculatedCost, items);
+    }
 
     public Task<ProductDto?> GetProductDtoAsync(int id, CancellationToken cancellationToken) =>
         ProjectToDto(db.Products.AsNoTracking().Where(p => p.Id == id)).FirstOrDefaultAsync(cancellationToken);

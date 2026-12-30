@@ -10,6 +10,17 @@
 <div class="print:hidden">
     <PageHeader Title="@L["Sales.Invoice"]" Subtitle="@_sale?.Number">
         <button type="button" id="print-invoice" class="btn btn-primary" @onclick="PrintAsync">@L["Sales.Print"]</button>
+        @if (_sale is not null)
+        {
+            <button type="button" id="print-sale-prep" class="btn btn-secondary" disabled="@_printingKitchen" @onclick="PrintKitchenAsync">
+                <Icon Name="printer" Class="h-4 w-4" />
+                <span>@L["Sales.PrintKitchen"]</span>
+            </button>
+            <button type="button" id="preview-sale-prep" class="btn btn-secondary" @onclick="OpenPrepPreviewAsync">
+                <Icon Name="clipboard" Class="h-4 w-4" />
+                <span>@L["PrinterRouting.PreviewTickets"]</span>
+            </button>
+        }
         @if (_settings is { PrinterMode: not PrinterMode.Browser })
         {
             <button type="button" id="print-thermal" class="btn btn-secondary" disabled="@_printing" @onclick="PrintThermalAsync">@L["Sales.PrintThermal"]</button>
@@ -60,4 +71,12 @@ else
 
     <ConfirmDialog Open="_confirmVoid" Danger="true" Title="@L["Sales.Void.Title"]" Message="@L["Sales.Void.Confirm"]" ConfirmText="@L["Sales.Void.Submit"]"
                    OnConfirm="VoidAsync" OnCancel="() => _confirmVoid = false" />
+
+    @if (_prepPreviewOpen)
+    {
+        <PrepTicketsPreviewModal Title="@L["PrinterRouting.PreviewTitle"]"
+                                 Subtitle="@_sale.Number"
+                                 Tickets="_prepPreviewTickets"
+                                 OnClose="() => _prepPreviewOpen = false" />
+    }
 }

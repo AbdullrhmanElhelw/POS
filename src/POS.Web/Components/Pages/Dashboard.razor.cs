@@ -15,6 +15,7 @@ public partial class Dashboard
     private IReadOnlyList<DonutSlice> _payments = [];
     private IReadOnlyList<string> _errors = [];
     private bool _needsSetup;
+    private bool _isDailyMode;
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
@@ -23,6 +24,7 @@ public partial class Dashboard
     {
         var settings = (await Sender.Send(new POS.Application.Modules.Settings.Queries.GetBusinessSettings.GetBusinessSettingsQuery(), LifetimeToken)).Value;
         _needsSetup = settings is not null && settings.BusinessName == "نقطة البيع";
+        _isDailyMode = settings?.WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
         var result = await Sender.Send(new GetDashboardSummaryQuery(), LifetimeToken);
         _errors = result.IsSuccess ? [] : result.Errors;
         _summary = result.Value;

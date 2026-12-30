@@ -1,5 +1,5 @@
 @page "/inventory/counts"
-@attribute [Authorize(Policy = Permissions.InventoryView)]
+@attribute [Authorize(Policy = Permissions.InventoryCountsView)]
 @inherits ScopedComponentBase
 @using POS.Domain.Inventory
 
@@ -9,7 +9,7 @@
 
 <ErrorList Errors="_errors" />
 
-<AuthorizeView Policy="@Permissions.InventoryAdjust" Context="auth">
+<AuthorizeView Policy="@Permissions.InventoryCountsManage" Context="auth">
     <section class="card mb-6">
         <h2 class="mb-1 text-base font-bold text-slate-900">@L["Counts.Start"]</h2>
         <p class="mb-4 text-sm text-slate-500">@L["Counts.StartHint"]</p>

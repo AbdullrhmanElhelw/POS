@@ -1,0 +1,96 @@
+@using POS.Application.Modules.Printing
+
+<div class="prep-preview-backdrop print:static print:bg-transparent print:p-0" role="dialog" aria-modal="true" @onclick="OnClose">
+    <div class="prep-preview-dialog print:max-h-none print:max-w-none print:border-0 print:shadow-none" @onclick:stopPropagation="true">
+        <div class="prep-preview-head print:hidden">
+            <div>
+                <h2 class="text-lg font-extrabold text-slate-900">@Title</h2>
+                @if (!string.IsNullOrWhiteSpace(Subtitle))
+                {
+                    <p class="text-xs text-slate-500">@Subtitle</p>
+                }
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-secondary btn-sm" @onclick="PrintPreviewAsync">
+                    <Icon Name="printer" Class="h-4 w-4" />
+                    <span>@L["Sales.Print"]</span>
+                </button>
+                <button type="button" class="icon-btn" aria-label="@L["Common.Cancel"]" @onclick="OnClose">&times;</button>
+            </div>
+        </div>
+
+        <div class="prep-preview-body">
+            @if (Tickets.Count == 0)
+            {
+                <EmptyState Title="@L["Sales.NotFound"]" Icon="printer" />
+            }
+            else
+            {
+                <div class="prep-rolls-grid">
+                    @foreach (var ticket in Tickets)
+                    {
+                        <div class="prep-roll-wrapper">
+                            <div class="prep-roll-badge-bar print:hidden">
+                                <span class="@(ticket.IsBackupReceipt ? "prep-badge prep-badge-backup" : "prep-badge prep-badge-kitchen")">
+                                    @(ticket.IsBackupReceipt ? L["PrinterRouting.BackupBadge"] : ticket.StationTitle)
+                                </span>
+                                <span class="prep-printer-pill">
+                                    <Icon Name="printer" Class="h-3.5 w-3.5" />
+                                    <span>@(string.IsNullOrWhiteSpace(ticket.PrinterName) ? L["PrinterRouting.NoPrinterAssigned"] : ticket.PrinterName)</span>
+                                </span>
+                            </div>
+
+                            <article class="prep-thermal-roll @(ticket.IsBackupReceipt ? "prep-thermal-roll-backup" : "")"
+                                     dir="@(ticket.Document.RightToLeft ? "rtl" : "ltr")">
+                                <div class="prep-roll-top-zig" aria-hidden="true"></div>
+
+                                <header class="prep-roll-header">
+                                    @for (var i = 0; i < ticket.Document.Header.Count; i++)
+                                    {
+                                        if (i == 0)
+                                        {
+                                            <h3 class="prep-roll-station-title">@ticket.Document.Header[i]</h3>
+                                        }
+                                        else
+                                        {
+                                            <p class="prep-roll-sub">@ticket.Document.Header[i]</p>
+                                        }
+                                    }
+                                </header>
+
+                                <div class="prep-roll-meta">
+                                    @foreach (var line in ticket.Document.Info)
+                                    {
+                                        <p>@line</p>
+                                    }
+                                </div>
+
+                                <table class="prep-roll-table">
+                                    <thead>
+                                        <tr>
+                                            <th>@(ticket.Document.ItemHeaders.Count > 0 ? ticket.Document.ItemHeaders[0] : L["Products.Field.Name"])</th>
+                                            <th class="text-end">@(ticket.Document.ItemHeaders.Count > 1 ? ticket.Document.ItemHeaders[1] : L["Stock.Field.Quantity"])</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach (var item in ticket.Document.Items)
+                                        {
+                                            <tr>
+                                                <td class="prep-roll-item-name">@item.Name</td>
+                                                <td class="prep-roll-item-qty tabular-nums">@item.Quantity</td>
+                                            </tr>
+                                        }
+                                    </tbody>
+                                </table>
+
+                                <footer class="prep-roll-footer">
+                                    <span>80mm Thermal Roll</span>
+                                </footer>
+                            </article>
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+</div>

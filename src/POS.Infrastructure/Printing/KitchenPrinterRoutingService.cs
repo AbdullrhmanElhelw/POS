@@ -1,7 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using POS.Application.Modules.Printing;
+using POS.Application.Modules.Sales;
 using POS.Application.Modules.Settings;
 using POS.Domain.Common;
+using POS.Domain.Sales;
 using POS.Domain.Settings;
 using POS.Infrastructure.Persistence;
 
@@ -250,4 +252,255 @@ public sealed class KitchenPrinterRoutingService(PosDbContext db, BusinessSettin
 
         return result;
     }
+
+    public async Task<IReadOnlyList<KitchenTicketPreviewDto>> PreviewSaleTicketsAsync(
+        SaleDto sale,
+        bool arabic,
+        CancellationToken ct = default)
+    {
+        var settings = await settingsProvider.GetAsync(ct);
+        return await BuildPreviewForSaleAsync(sale, settings.KitchenRoutingLevel, settings.PrintBackupReceipt, settings.PrinterTarget, arabic, ct);
+    }
+
+    public async Task<IReadOnlyList<KitchenTicketPreviewDto>> PreviewSampleTicketsAsync(
+        KitchenRoutingLevel level,
+        bool printBackupReceipt,
+        bool arabic,
+        CancellationToken ct = default)
+    {
+        var settings = await settingsProvider.GetAsync(ct);
+        var activePrinters = await db.KitchenPrinters.AsNoTracking().Where(p => p.IsActive).ToDictionaryAsync(p => p.Id, ct);
+        var activeKitchens = await db.Kitchens.AsNoTracking().Where(k => k.IsActive).OrderBy(k => k.Id).ToListAsync(ct);
+        var categories = await db.Categories.AsNoTracking().ToListAsync(ct);
+        var categoryRoutes = await db.CategoryPrinterRoutes.AsNoTracking().ToDictionaryAsync(r => r.CategoryId, r => r.KitchenPrinterId, ct);
+        var dbProducts = await db.Products.AsNoTracking()
+            .Where(p => p.IsActive)
+            .Include(p => p.Unit)
+            .OrderBy(p => p.Id)
+            .Take(30)
+            .ToListAsync(ct);
+
+        var sampleItems = new List<SaleItemDto>();
+        if (level == KitchenRoutingLevel.Kitchen && activeKitchens.Count > 0)
+        {
+            foreach (var k in activeKitchens)
+            {
+                var catIds = categories.Where(c => c.KitchenId == k.Id).Select(c => c.Id).ToHashSet();
+                var prod = dbProducts.FirstOrDefault(p => catIds.Contains(p.CategoryId));
+                if (prod is not null)
+                {
+                    sampleItems.Add(new SaleItemDto(
+                        prod.Id,
+                        prod.Name,
+                        prod.Sku,
+                        prod.Unit?.Symbol ?? "قطعة",
+                        sampleItems.Count == 0 ? 2m : 1m,
+                        prod.SellingPrice.Amount,
+                        0m,
+                        prod.SellingPrice.Amount,
+                        0m,
+                        sampleItems.Count == 0 ? (arabic ? "بدون كاتشب" : "No ketchup") : null));
+                }
+            }
+        }
+        else if (level == KitchenRoutingLevel.Category && categoryRoutes.Count > 0)
+        {
+            foreach (var catId in categoryRoutes.Keys)
+            {
+                var prod = dbProducts.FirstOrDefault(p => p.CategoryId == catId);
+                if (prod is not null)
+                {
+                    sampleItems.Add(new SaleItemDto(
+                        prod.Id,
+                        prod.Name,
+                        prod.Sku,
+                        prod.Unit?.Symbol ?? "قطعة",
+                        1m,
+                        prod.SellingPrice.Amount,
+                        0m,
+                        prod.SellingPrice.Amount,
+                        0m,
+                        sampleItems.Count == 0 ? (arabic ? "سبايسي" : "Spicy") : null));
+                }
+            }
+        }
+        else if (level == KitchenRoutingLevel.Product)
+        {
+            foreach (var prod in dbProducts.Where(p => p.KitchenPrinterId != null).Take(4))
+            {
+                sampleItems.Add(new SaleItemDto(
+                    prod.Id,
+                    prod.Name,
+                    prod.Sku,
+                    prod.Unit?.Symbol ?? "قطعة",
+                    1m,
+                    prod.SellingPrice.Amount,
+                    0m,
+                    prod.SellingPrice.Amount,
+                    0m));
+            }
+        }
+
+        if (sampleItems.Count > 0)
+        {
+            var realSampleSale = BuildDummySale(sampleItems, arabic);
+            return await BuildPreviewForSaleAsync(realSampleSale, level, printBackupReceipt, settings.PrinterTarget, arabic, ct);
+        }
+
+        // Demo multi-station preview when no routes/products are linked yet so the user immediately sees the exact roll design.
+        var demoItems = new List<(string Station, string? Printer, SaleItemDto Item)>
+        {
+            (
+                arabic ? "مطبخ المشويات" : "Grill Kitchen",
+                activePrinters.Values.FirstOrDefault()?.Name,
+                new SaleItemDto(1, arabic ? "فرخة مشوية على الفحم" : "Charcoal Grilled Chicken", "CHK", "قطعة", 1m, 180m, 0m, 180m, 0m, arabic ? "بدون توم + عيش زيادة" : "No garlic")
+            ),
+            (
+                arabic ? "مطبخ البيتزا والكريب" : "Pizza & Crepe Kitchen",
+                activePrinters.Values.Skip(1).FirstOrDefault()?.Name,
+                new SaleItemDto(2, arabic ? "بيتزا مارجريتا وسط" : "Margherita Pizza", "PZ", "قطعة", 2m, 140m, 0m, 280m, 0m, arabic ? "جبنة زيادة" : "Extra cheese")
+            ),
+            (
+                arabic ? "مطبخ البار" : "Bar Station",
+                activePrinters.Values.Skip(2).FirstOrDefault()?.Name,
+                new SaleItemDto(3, arabic ? "كنز بيبسي" : "Pepsi Can", "PEP", "قطعة", 2m, 25m, 0m, 50m, 0m, arabic ? "بارد" : "Cold")
+            ),
+        };
+
+        var demoSale = BuildDummySale(demoItems.Select(x => x.Item).ToList(), arabic);
+        var tickets = new List<KitchenTicketPreviewDto>();
+        foreach (var g in demoItems.GroupBy(x => (x.Station, x.Printer)))
+        {
+            var doc = ReceiptDocumentFactory.KitchenFromSaleItems(
+                demoSale,
+                g.Select(x => x.Item).ToList(),
+                arabic,
+                stationName: g.Key.Station);
+            tickets.Add(new KitchenTicketPreviewDto(g.Key.Station, g.Key.Printer, null, false, doc));
+        }
+
+        if (printBackupReceipt)
+        {
+            var backupDoc = ReceiptDocumentFactory.BackupFromSale(demoSale, arabic);
+            tickets.Add(new KitchenTicketPreviewDto(
+                arabic ? "باكاب تجميع (للمُجمّع)" : "Backup Receipt (Expeditor)",
+                arabic ? "طابعة الكاشير" : "Cashier Printer",
+                settings.PrinterTarget,
+                true,
+                backupDoc));
+        }
+
+        return tickets;
+    }
+
+    private async Task<IReadOnlyList<KitchenTicketPreviewDto>> BuildPreviewForSaleAsync(
+        SaleDto sale,
+        KitchenRoutingLevel level,
+        bool printBackupReceipt,
+        string? cashierPrinterTarget,
+        bool arabic,
+        CancellationToken ct)
+    {
+        if (sale.Items.Count == 0)
+        {
+            return [];
+        }
+
+        var printers = await db.KitchenPrinters.AsNoTracking().Where(p => p.IsActive).ToDictionaryAsync(p => p.Id, ct);
+        var kitchens = await db.Kitchens.AsNoTracking().Where(k => k.IsActive).ToDictionaryAsync(k => k.Id, ct);
+        var categories = await db.Categories.AsNoTracking().ToDictionaryAsync(c => c.Id, ct);
+        var categoryRoutes = await db.CategoryPrinterRoutes.AsNoTracking().ToDictionaryAsync(r => r.CategoryId, r => r.KitchenPrinterId, ct);
+
+        var productIds = sale.Items.Select(i => i.ProductId).Distinct().ToList();
+        var products = await db.Products.AsNoTracking()
+            .Where(p => productIds.Contains(p.Id))
+            .Select(p => new { p.Id, p.CategoryId, p.KitchenPrinterId })
+            .ToDictionaryAsync(p => p.Id, ct);
+
+        var defaultStation = arabic ? "تذكرة تحضير" : "Kitchen";
+        var itemStations = new List<(string Station, string? PrinterName, string? PrinterTarget, SaleItemDto Item)>();
+
+        foreach (var item in sale.Items)
+        {
+            var station = defaultStation;
+            string? printerName = null;
+            string? printerTarget = null;
+
+            if (products.TryGetValue(item.ProductId, out var p))
+            {
+                if (level == KitchenRoutingLevel.Product && p.KitchenPrinterId is { } prodPid && printers.TryGetValue(prodPid, out var pp))
+                {
+                    station = pp.Name;
+                    printerName = pp.Name;
+                    printerTarget = pp.Target;
+                }
+                else if (level == KitchenRoutingLevel.Kitchen && categories.TryGetValue(p.CategoryId, out var cat) && cat.KitchenId is { } kid && kitchens.TryGetValue(kid, out var kitchen))
+                {
+                    station = kitchen.Name;
+                    if (kitchen.KitchenPrinterId is { } kPid && printers.TryGetValue(kPid, out var kp))
+                    {
+                        printerName = kp.Name;
+                        printerTarget = kp.Target;
+                    }
+                }
+                else if (level == KitchenRoutingLevel.Category && categoryRoutes.TryGetValue(p.CategoryId, out var catPid) && printers.TryGetValue(catPid, out var cp))
+                {
+                    station = cp.Name;
+                    printerName = cp.Name;
+                    printerTarget = cp.Target;
+                }
+            }
+
+            itemStations.Add((station, printerName, printerTarget, item));
+        }
+
+        var output = new List<KitchenTicketPreviewDto>();
+        foreach (var group in itemStations.GroupBy(x => (x.Station, x.PrinterName, x.PrinterTarget)))
+        {
+            var doc = ReceiptDocumentFactory.KitchenFromSaleItems(
+                sale,
+                group.Select(x => x.Item).ToList(),
+                arabic,
+                stationName: group.Key.Station);
+            output.Add(new KitchenTicketPreviewDto(group.Key.Station, group.Key.PrinterName, group.Key.PrinterTarget, false, doc));
+        }
+
+        if (printBackupReceipt)
+        {
+            var backupDoc = ReceiptDocumentFactory.BackupFromSale(sale, arabic);
+            output.Add(new KitchenTicketPreviewDto(
+                arabic ? "باكاب تجميع (للمُجمّع)" : "Backup Receipt (Expeditor)",
+                arabic ? "طابعة الكاشير" : "Cashier Printer",
+                cashierPrinterTarget,
+                true,
+                backupDoc));
+        }
+
+        return output;
+    }
+
+    private static SaleDto BuildDummySale(IReadOnlyList<SaleItemDto> items, bool arabic) => new(
+        Id: 105,
+        Number: "INV-0105",
+        CreatedAtUtc: DateTime.UtcNow,
+        ShiftId: 1,
+        CashierName: arabic ? "كاشير الصالة" : "Cashier",
+        CustomerId: null,
+        CustomerName: null,
+        WarehouseName: arabic ? "الرئيسي" : "Main",
+        Subtotal: items.Sum(i => i.LineTotal),
+        LineDiscounts: 0m,
+        InvoiceDiscount: 0m,
+        TaxRate: 0m,
+        TaxAmount: 0m,
+        Total: items.Sum(i => i.LineTotal),
+        ChangeGiven: 0m,
+        Status: SaleStatus.Completed,
+        ReturnedTotal: 0m,
+        Items: items,
+        Payments: [new SalePaymentDto(PaymentMethod.Cash, items.Sum(i => i.LineTotal))],
+        Returns: [],
+        ReceiptSequence: 105,
+        OrderType: OrderType.DineIn,
+        TableName: arabic ? "الدور الأول - طاولة 4" : "Floor 1 - Table 4");
 }

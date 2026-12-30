@@ -19,7 +19,10 @@ public sealed record UpdateBusinessSettingsCommand(
     bool CurrencySymbolBefore = false,
     int CurrencyDecimals = 2,
     POS.Domain.Settings.WorkMode WorkMode = POS.Domain.Settings.WorkMode.Shifts,
-    POS.Domain.Catalog.PriceTier ActivePriceTier = POS.Domain.Catalog.PriceTier.Tier1) : ICommand, IRequirePermission
+    POS.Domain.Catalog.PriceTier ActivePriceTier = POS.Domain.Catalog.PriceTier.Tier1,
+    bool TaxEnabled = true,
+    bool ServiceChargeEnabled = false,
+    decimal ServiceChargePercent = 0m) : ICommand, IRequirePermission
 {
     public string Permission => Permissions.SettingsManage;
 }

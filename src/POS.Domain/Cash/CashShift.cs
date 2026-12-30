@@ -24,6 +24,9 @@ public sealed class CashShift : Entity
 
     public decimal OpeningAmount { get; private set; }
 
+    /// <summary>Business date when opened under DailyClose work mode.</summary>
+    public DateOnly? BusinessDate { get; private set; }
+
     public CashShiftStatus Status { get; private set; } = CashShiftStatus.Open;
 
     public DateTime? ClosedAtUtc { get; private set; }
@@ -45,7 +48,7 @@ public sealed class CashShift : Entity
     /// <summary>Counted minus expected: negative is a shortage, positive an overage. Null until the shift is closed.</summary>
     public decimal? Difference => CountedAmount - ExpectedAmount;
 
-    public static CashShift Open(int registerId, Guid? cashierUserId, string? cashierName, decimal openingAmount)
+    public static CashShift Open(int registerId, Guid? cashierUserId, string? cashierName, decimal openingAmount, DateOnly? businessDate = null)
     {
         if (cashierUserId is null)
         {
@@ -63,6 +66,7 @@ public sealed class CashShift : Entity
             CashierUserId = cashierUserId.Value,
             CashierName = Text.Optional(cashierName, NameMaxLength, CashErrors.MovementTextTooLong) ?? string.Empty,
             OpeningAmount = openingAmount,
+            BusinessDate = businessDate,
         };
     }
 

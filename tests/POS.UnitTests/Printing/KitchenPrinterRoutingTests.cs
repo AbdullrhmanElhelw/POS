@@ -92,4 +92,14 @@ public class KitchenPrinterRoutingTests : IAsyncLifetime
         Assert.Contains(backup.Header, h => h.Contains("تجميع") && h.Contains("10"));
         Assert.Contains(backup.Items, i => i.Name.Contains("فرخة مشوية"));
     }
+
+    [Fact]
+    public async Task PreviewSampleTickets_splits_stations_and_includes_backup_receipt_when_enabled()
+    {
+        var previews = await _routing.PreviewSampleTicketsAsync(KitchenRoutingLevel.Kitchen, printBackupReceipt: true, arabic: true);
+
+        Assert.True(previews.Count >= 2);
+        Assert.Contains(previews, p => p.IsBackupReceipt && p.Document.Header[0].Contains("تجميع"));
+        Assert.Contains(previews, p => !p.IsBackupReceipt);
+    }
 }

@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using Microsoft.JSInterop;
+using POS.Application.Modules.Printing;
 using POS.Application.Modules.Printing.Commands;
 using POS.Application.Modules.Sales;
 using POS.Application.Modules.Sales.Sales.Commands.ReturnSale;
@@ -20,6 +21,7 @@ public partial class SaleDetail
     private BusinessSettingsDto? _settings;
     private bool _notFound;
     private bool _printing;
+    private bool _printingKitchen;
     private bool _returning;
     private List<ReturnLineModel> _returnLines = [];
     private IReadOnlyList<string> _returnErrors = [];
@@ -33,6 +35,11 @@ public partial class SaleDetail
     private string? _partialVoidReason;
     private bool _partialVoiding;
     private IReadOnlyList<string> _partialVoidErrors = [];
+    private bool _prepPreviewOpen;
+    private IReadOnlyList<KitchenTicketPreviewDto> _prepPreviewTickets = [];
+
+    [Inject]
+    private IKitchenPrinterRoutingService KitchenRouting { get; set; } = default!;
 
     [Parameter]
     public int Id { get; set; }
@@ -167,6 +174,49 @@ public partial class SaleDetail
     }
 
     private async Task PrintAsync() => await Js.InvokeVoidAsync("print");
+
+    private async Task OpenPrepPreviewAsync()
+    {
+        if (_sale is null)
+        {
+            return;
+        }
+
+        var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+        _prepPreviewTickets = await KitchenRouting.PreviewSaleTicketsAsync(_sale, arabic);
+        _prepPreviewOpen = true;
+    }
+
+    private async Task PrintKitchenAsync()
+    {
+        if (_sale is null || _printingKitchen)
+        {
+            return;
+        }
+
+        _printingKitchen = true;
+        try
+        {
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var result = await Sender.Send(new PrintSaleReceiptCommand(Id, arabic, PrintReceipt: false, PrintKitchen: true));
+            if (result.IsSuccess)
+            {
+                Toasts.Success(L["Pos.KitchenPrinted"]);
+            }
+            else if (result.Errors.Contains(POS.Application.Modules.Printing.PrinterException.NotConfigured))
+            {
+                await OpenPrepPreviewAsync();
+            }
+            else
+            {
+                Toasts.Error(string.Join(" ", result.Errors.Select(e => L[e].Value)));
+            }
+        }
+        finally
+        {
+            _printingKitchen = false;
+        }
+    }
 
     /// <summary>Prints on the thermal printer through the server. If that fails, the browser print dialog is still available.</summary>
     private async Task PrintThermalAsync()

@@ -1,12 +1,12 @@
 @page "/pos/tables"
-@attribute [Authorize(Policy = Permissions.SalesView)]
+@attribute [Authorize(Policy = Permissions.TablesView)]
 @using POS.Web.Components.Pages.Sales.Tables
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Tables.Title"]</PageTitle>
 
 <PageHeader Title="@L["Tables.Title"]" Subtitle="@L["Tables.Subtitle"]">
-    <AuthorizeView Policy="@Permissions.SettingsManage">
+    <AuthorizeView Policy="@Permissions.TablesManage">
         <div class="flex flex-wrap items-center gap-2">
             <button type="button" class="btn btn-secondary" @onclick="OpenAddSection">
                 + @L["Tables.AddSection"]
@@ -32,7 +32,7 @@
 }
 else
 {
-    <AuthorizeView Policy="@Permissions.SettingsManage" Context="manageAuth">
+    <AuthorizeView Policy="@Permissions.TablesManage" Context="manageAuth">
         <Authorized>
             <TableStatsBar TotalCount="_tables.Count"
                            AvailableCount="AvailableCount"

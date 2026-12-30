@@ -10,6 +10,7 @@ public sealed class UpdateBusinessSettingsCommandValidator : AbstractValidator<U
         RuleFor(x => x.BusinessName).NotEmpty().WithMessage(SettingsErrors.BusinessNameRequired)
             .MaximumLength(BusinessSettings.NameMaxLength).WithMessage(SettingsErrors.BusinessNameTooLong);
         RuleFor(x => x.TaxRatePercent).InclusiveBetween(0, BusinessSettings.MaxTaxRate).WithMessage(SettingsErrors.TaxRateInvalid);
+        RuleFor(x => x.ServiceChargePercent).InclusiveBetween(0, BusinessSettings.MaxTaxRate).WithMessage(SettingsErrors.ServiceChargeInvalid);
         RuleFor(x => x.MaxDiscountPercent).InclusiveBetween(0, 100).WithMessage(SettingsErrors.DiscountLimitInvalid);
         RuleFor(x => x.CurrencySymbol).MaximumLength(BusinessSettings.CurrencyMaxLength).WithMessage(SettingsErrors.CurrencyTooLong);
         RuleFor(x => x.Phone).MaximumLength(BusinessSettings.ContactMaxLength).WithMessage(SettingsErrors.ContactTooLong);

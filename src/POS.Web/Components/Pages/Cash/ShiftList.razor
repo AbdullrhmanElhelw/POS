@@ -3,11 +3,11 @@
 @attribute [Authorize(Policy = Permissions.CashView)]
 @inherits ScopedComponentBase
 
-<PageTitle>@L["Shifts.Title"]</PageTitle>
+<PageTitle>@L[_isDailyMode ? "BusinessDays.Title" : "Shifts.Title"]</PageTitle>
 
-<PageHeader Title="@L["Shifts.Title"]">
+<PageHeader Title="@L[_isDailyMode ? "BusinessDays.Title" : "Shifts.Title"]">
     <AuthorizeView Policy="@Permissions.CashShiftOpen">
-        <a href="cash/shifts/open" class="btn btn-primary">@L["Shifts.Open"]</a>
+        <a href="cash/shifts/open" class="btn btn-primary">@L[_isDailyMode ? "BusinessDay.Start" : "Shifts.Open"]</a>
     </AuthorizeView>
 </PageHeader>
 
@@ -39,7 +39,7 @@
 }
 else if (_page.Items.Count == 0)
 {
-    <EmptyState Title="@L["Shifts.Empty"]" />
+    <EmptyState Title="@L[_isDailyMode ? "BusinessDays.Empty" : "Shifts.Empty"]" />
 }
 else
 {

@@ -36,4 +36,15 @@ public sealed record BusinessSettingsDto(
     string? BranchCode = null,
     string? BranchSyncKey = null,
     string? BranchDisplayName = null,
-    DateTime? LastHqSyncAtUtc = null);
+    DateTime? LastHqSyncAtUtc = null,
+    bool TaxEnabled = true,
+    bool ServiceChargeEnabled = false,
+    decimal ServiceChargePercent = 0m,
+    DateOnly? CurrentBusinessDate = null)
+{
+    public decimal EffectiveTaxRatePercent => TaxEnabled ? TaxRatePercent : 0m;
+
+    public decimal EffectiveServiceChargePercent => ServiceChargeEnabled ? ServiceChargePercent : 0m;
+
+    public DateOnly EffectiveBusinessDate => CurrentBusinessDate ?? DateOnly.FromDateTime(DateTime.Now);
+}

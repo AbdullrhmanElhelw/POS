@@ -28,6 +28,30 @@ public sealed class BusinessSettings : Entity
     /// <summary>Tax added to every sale, as a percent of the amount after discounts. Zero means no tax.</summary>
     public decimal TaxRatePercent { get; private set; }
 
+    /// <summary>Master switch for sales tax; when false, no tax is applied even if a tax rate is configured.</summary>
+    public bool TaxEnabled { get; private set; } = true;
+
+    /// <summary>Master switch for Dine-In service charge.</summary>
+    public bool ServiceChargeEnabled { get; private set; }
+
+    /// <summary>Dine-In service charge percent applied to the net subtotal after discounts.</summary>
+    public decimal ServiceChargePercent { get; private set; }
+
+    public decimal EffectiveTaxRatePercent => TaxEnabled ? TaxRatePercent : 0m;
+
+    public decimal EffectiveServiceChargePercent => ServiceChargeEnabled ? ServiceChargePercent : 0m;
+
+    /// <summary>Active business day in DailyClose mode; advances to the next day upon closing the business day.</summary>
+    public DateOnly? CurrentBusinessDate { get; private set; }
+
+    public DateOnly GetEffectiveBusinessDate(DateOnly today) => CurrentBusinessDate ?? today;
+
+    public void SetBusinessDate(DateOnly date)
+    {
+        CurrentBusinessDate = date;
+        MarkUpdated();
+    }
+
     public string? ReceiptFooter { get; private set; }
 
     /// <summary>Shown next to amounts on the receipt and the sales screen.</summary>
@@ -231,6 +255,11 @@ public sealed class BusinessSettings : Entity
             throw new DomainException(SettingsErrors.TaxRateInvalid);
         }
 
+        if (values.ServiceChargePercent is < 0 or > MaxTaxRate)
+        {
+            throw new DomainException(SettingsErrors.ServiceChargeInvalid);
+        }
+
         if (values.MaxDiscountPercent is < 0 or > 100)
         {
             throw new DomainException(SettingsErrors.DiscountLimitInvalid);
@@ -260,6 +289,9 @@ public sealed class BusinessSettings : Entity
 
         BusinessName = Text.Required(values.BusinessName, NameMaxLength, SettingsErrors.BusinessNameRequired, SettingsErrors.BusinessNameTooLong);
         TaxRatePercent = values.TaxRatePercent;
+        TaxEnabled = values.TaxEnabled;
+        ServiceChargeEnabled = values.ServiceChargeEnabled;
+        ServiceChargePercent = values.ServiceChargePercent;
         ReceiptFooter = Text.Optional(values.ReceiptFooter, FooterMaxLength, SettingsErrors.FooterTooLong);
         CurrencySymbol = Text.Optional(values.CurrencySymbol, CurrencyMaxLength, SettingsErrors.CurrencyTooLong) ?? DefaultCurrencySymbol;
         CurrencyCode = code;
@@ -281,21 +313,3 @@ public sealed class BusinessSettings : Entity
         MarkUpdated();
     }
 }
-
-public sealed record BusinessSettingsValues(
-    string? BusinessName,
-    decimal TaxRatePercent,
-    string? ReceiptFooter,
-    string? CurrencySymbol,
-    string? InvoicePrefix,
-    decimal MaxDiscountPercent,
-    bool AllowNegativeStock,
-    string? Phone,
-    string? Address,
-    string? TaxNumber,
-    bool ThermalReceipt,
-    string? CurrencyCode = null,
-    bool CurrencySymbolBefore = false,
-    int CurrencyDecimals = 2,
-    WorkMode WorkMode = WorkMode.Shifts,
-    PriceTier ActivePriceTier = PriceTier.Tier1);

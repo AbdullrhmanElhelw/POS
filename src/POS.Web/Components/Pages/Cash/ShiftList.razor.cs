@@ -13,6 +13,7 @@ public partial class ShiftList
     private PagedResult<CashShiftDto>? _page;
     private IReadOnlyList<CashRegisterDto> _registers = [];
     private IReadOnlyList<string> _errors = [];
+    private bool _isDailyMode;
 
     private int _registerId;
     private string? _status;
@@ -22,8 +23,12 @@ public partial class ShiftList
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
 
+    [Inject]
+    private POS.Application.Modules.Sales.ISalesSettings SalesSettings { get; set; } = default!;
+
     protected override async Task InitializeAsync()
     {
+        _isDailyMode = (await SalesSettings.GetAsync(CancellationToken.None)).WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
         _registers = (await Sender.Send(new ListRegistersQuery())).Value ?? [];
         await LoadAsync();
     }

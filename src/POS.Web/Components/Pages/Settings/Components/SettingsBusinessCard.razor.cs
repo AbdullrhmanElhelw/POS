@@ -20,6 +20,12 @@ public partial class SettingsBusinessCard
     [Parameter] public EventCallback<string?> PrefixChanged { get; set; }
     [Parameter] public decimal Tax { get; set; }
     [Parameter] public EventCallback<decimal> TaxChanged { get; set; }
+    [Parameter] public bool TaxEnabled { get; set; } = true;
+    [Parameter] public EventCallback<bool> TaxEnabledChanged { get; set; }
+    [Parameter] public bool ServiceChargeEnabled { get; set; }
+    [Parameter] public EventCallback<bool> ServiceChargeEnabledChanged { get; set; }
+    [Parameter] public decimal ServiceChargePercent { get; set; }
+    [Parameter] public EventCallback<decimal> ServiceChargePercentChanged { get; set; }
     [Parameter] public string? Footer { get; set; }
     [Parameter] public EventCallback<string?> FooterChanged { get; set; }
     [Parameter] public string? Logo { get; set; }
@@ -29,4 +35,7 @@ public partial class SettingsBusinessCard
 
     private Task OnTaxChanged(ChangeEventArgs e) =>
         decimal.TryParse(e.Value?.ToString(), out var value) ? TaxChanged.InvokeAsync(value) : Task.CompletedTask;
+
+    private Task OnServiceChargeChanged(ChangeEventArgs e) =>
+        decimal.TryParse(e.Value?.ToString(), out var value) ? ServiceChargePercentChanged.InvokeAsync(value) : Task.CompletedTask;
 }

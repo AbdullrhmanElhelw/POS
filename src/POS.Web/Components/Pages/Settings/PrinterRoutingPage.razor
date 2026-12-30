@@ -1,12 +1,18 @@
 @page "/printers"
-@attribute [Authorize(Policy = Permissions.SettingsManage)]
+@page "/settings/printers"
+@attribute [Authorize(Policy = Permissions.PrintersManage)]
 @using POS.Domain.Settings
 @using POS.Web.Components.Pages.Settings.Printers
 @inherits ScopedComponentBase
 
 <PageTitle>@L["PrinterRouting.Title"]</PageTitle>
 
-<PageHeader Title="@L["PrinterRouting.Title"]" Subtitle="@L["PrinterRouting.Subtitle"]" />
+<PageHeader Title="@L["PrinterRouting.Title"]" Subtitle="@L["PrinterRouting.Subtitle"]">
+    <button type="button" id="preview-prep-tickets" class="btn btn-secondary" @onclick="OpenPreviewAsync">
+        <Icon Name="printer" Class="h-4 w-4" />
+        <span>@L["PrinterRouting.PreviewTickets"]</span>
+    </button>
+</PageHeader>
 
 <ErrorList Errors="_errors" />
 
@@ -90,3 +96,11 @@ else if (_routingLevel == KitchenRoutingLevel.Product)
                ConfirmText="@L["Common.Delete"]"
                OnConfirm="ConfirmDeleteKitchenAsync"
                OnCancel="() => _deleteKitchenTarget = null" />
+
+@if (_previewOpen)
+{
+    <PrepTicketsPreviewModal Title="@L["PrinterRouting.PreviewTitle"]"
+                             Subtitle="@L["PrinterRouting.PreviewSubtitle"]"
+                             Tickets="_previewTickets"
+                             OnClose="() => _previewOpen = false" />
+}

@@ -4,7 +4,7 @@
     <section class="rounded-3xl border border-slate-200 bg-white p-5 shadow-card sm:p-6" aria-labelledby="shift-recap-title">
         <div class="mb-4 flex items-center gap-3">
             <span class="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[#DFEEF4] text-[#33657B]"><Icon Name="clipboard" Class="h-5 w-5" /></span>
-            <div><h2 id="shift-recap-title" class="font-extrabold text-brand-900">@L["Shifts.Close.Title"]</h2><p class="mt-1 text-sm text-slate-500">@L["Shifts.Field.OpenedAt"] <bdi dir="ltr">@Shift.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p></div>
+            <div><h2 id="shift-recap-title" class="font-extrabold text-brand-900">@L[IsDailyMode ? "BusinessDay.EndTitle" : "Shifts.Close.Title"]</h2><p class="mt-1 text-sm text-slate-500">@L["Shifts.Field.OpenedAt"] <bdi dir="ltr">@Shift.OpenedAtUtc.ToLocalTime().ToString("yyyy-MM-dd HH:mm")</bdi></p></div>
         </div>
         <dl class="divide-y divide-slate-100 rounded-2xl border border-slate-100 px-4">
             <div class="flex items-center justify-between gap-3 py-3"><dt class="text-sm text-slate-500">@L["Shifts.Field.Opening"]</dt><dd class="font-bold text-slate-900"><Money Value="Shift.OpeningAmount" /></dd></div>

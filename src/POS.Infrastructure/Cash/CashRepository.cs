@@ -82,6 +82,14 @@ public sealed class CashRepository(PosDbContext db) : ICashRepository
             .Select(s => (int?)s.Id)
             .FirstOrDefaultAsync(cancellationToken);
 
+    public Task<int?> GetAnyOpenShiftIdAsync(CancellationToken cancellationToken) =>
+        db.CashShifts.AsNoTracking()
+            .Where(s => s.Status == CashShiftStatus.Open)
+            .OrderByDescending(s => s.CreatedAtUtc)
+            .ThenByDescending(s => s.Id)
+            .Select(s => (int?)s.Id)
+            .FirstOrDefaultAsync(cancellationToken);
+
     public void AddRegister(CashRegister register) => db.CashRegisters.Add(register);
 
     public void AddShift(CashShift shift) => db.CashShifts.Add(shift);
@@ -89,7 +97,7 @@ public sealed class CashRepository(PosDbContext db) : ICashRepository
     private static IQueryable<CashShiftDto> ToDto(IQueryable<ShiftRow> rows) =>
         rows.Select(s => new CashShiftDto(
             s.Id, s.RegisterId, s.RegisterName, s.CashierName, s.OpenedAtUtc, s.OpeningAmount, s.Status, s.ClosedAtUtc,
-            s.ExpectedAmount, s.CountedAmount, s.ReviewedAtUtc, Array.Empty<CashMovementDto>()));
+            s.ExpectedAmount, s.CountedAmount, s.ReviewedAtUtc, Array.Empty<CashMovementDto>(), s.BusinessDate));
 
     private IQueryable<CashRegisterDto> ToDto(IQueryable<CashRegister> registers) =>
         registers.Select(r => new CashRegisterDto(
@@ -114,5 +122,6 @@ public sealed class CashRepository(PosDbContext db) : ICashRepository
             ExpectedAmount = s.OpeningAmount + (s.Movements.Sum(m => (decimal?)m.Amount) ?? 0m),
             CountedAmount = s.CountedAmount,
             ReviewedAtUtc = s.ReviewedAtUtc,
+            BusinessDate = s.BusinessDate,
         };
 }

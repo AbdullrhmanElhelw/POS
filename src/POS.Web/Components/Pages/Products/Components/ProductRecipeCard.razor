@@ -1,0 +1,106 @@
+@using POS.Domain.Catalog
+
+<section class="recipe-card card mt-6" aria-labelledby="recipe-heading">
+    <div class="recipe-head">
+        <div>
+            <h2 id="recipe-heading" class="text-base font-extrabold text-slate-900">@L["Recipe.Title"]</h2>
+            <p class="mt-0.5 text-sm text-slate-500">@L["Recipe.Subtitle"]</p>
+        </div>
+        <div class="recipe-kpis">
+            <div class="recipe-kpi">
+                <span class="recipe-kpi-label">@L["Recipe.CalculatedCost"]</span>
+                <strong class="recipe-kpi-value tabular-nums"><Money Value="CalculatedCost" /></strong>
+            </div>
+            <div class="recipe-kpi">
+                <span class="recipe-kpi-label">@L["Recipe.Margin"]</span>
+                <strong class="recipe-kpi-value tabular-nums @(ProfitMargin >= 0 ? "text-emerald-700" : "text-red-700")">
+                    <Money Value="ProfitMargin" /> <span class="text-xs font-semibold">(@ProfitMarginPercent.ToString("0.#")%)</span>
+                </strong>
+            </div>
+        </div>
+    </div>
+
+    <ErrorList Errors="Errors" />
+
+    <div class="recipe-add-bar">
+        <div class="min-w-0 flex-1">
+            <label class="mb-1 block text-xs font-semibold text-slate-600" for="recipe-ingredient">@L["Recipe.Ingredient"]</label>
+            <select id="recipe-ingredient" class="input" @bind="_selectedIngredientId">
+                <option value="0">@L["Common.Choose"]</option>
+                @foreach (var item in AvailableIngredients)
+                {
+                    <option value="@item.Id">
+                        @item.Name (@L[$"ProductType.{item.Type}"] · @item.PurchaseCost.ToString("0.##") / @item.UnitSymbol)
+                    </option>
+                }
+            </select>
+        </div>
+        <div class="w-32">
+            <label class="mb-1 block text-xs font-semibold text-slate-600" for="recipe-qty">@L["Pos.Qty"]</label>
+            <input id="recipe-qty" type="number" step="any" min="0.0001" dir="ltr" class="input tabular-nums" @bind="_newQty" />
+        </div>
+        <button type="button" id="add-recipe-item" class="btn btn-secondary self-end" disabled="@(_selectedIngredientId <= 0 || _newQty <= 0)" @onclick="AddIngredient">
+            + @L["Common.Add"]
+        </button>
+    </div>
+
+    @if (Lines.Count == 0)
+    {
+        <div class="mt-4 rounded-2xl border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-500">
+            @L["Recipe.Empty"]
+        </div>
+    }
+    else
+    {
+        <div class="table-wrap mt-4">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th scope="col">@L["Recipe.Ingredient"]</th>
+                        <th scope="col">@L["Recipe.UnitCost"]</th>
+                        <th scope="col" class="w-32">@L["Pos.Qty"]</th>
+                        <th scope="col">@L["Recipe.LineCost"]</th>
+                        <th scope="col" class="w-16"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var line in Lines)
+                    {
+                        <tr @key="line.IngredientProductId">
+                            <td class="font-semibold text-slate-900">
+                                @line.IngredientName
+                                @if (!string.IsNullOrWhiteSpace(line.UnitSymbol))
+                                {
+                                    <span class="ms-1 text-xs font-normal text-slate-500">(@line.UnitSymbol)</span>
+                                }
+                            </td>
+                            <td class="tabular-nums"><Money Value="line.IngredientUnitCost" /></td>
+                            <td>
+                                <input type="number" step="any" min="0.0001" dir="ltr" class="input input-sm tabular-nums"
+                                       value="@line.Quantity"
+                                       @onchange="e => UpdateQuantity(line, e)" />
+                            </td>
+                            <td class="font-bold tabular-nums"><Money Value="line.LineCost" /></td>
+                            <td class="text-end">
+                                <button type="button" class="link-action !text-red-600" @onclick="() => RemoveIngredient(line.IngredientProductId)">
+                                    @L["Common.Delete"]
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+
+    <div class="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-slate-100 pt-4">
+        <label class="toggle">
+            <input id="recipe-update-cost" type="checkbox" class="sr-only peer" @bind="_updateCost" />
+            <span class="toggle-track"></span>
+            @L["Recipe.UpdateCostOnSave"]
+        </label>
+        <button type="button" id="save-recipe" class="btn btn-primary" disabled="@Saving" @onclick="SaveAsync">
+            @L["Recipe.Save"]
+        </button>
+    </div>
+</section>

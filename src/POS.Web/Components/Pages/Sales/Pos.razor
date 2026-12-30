@@ -9,20 +9,54 @@
 
 @if (_loaded && _shift is null)
 {
-    <div class="pos-center">
+    <div class="pos-center print:hidden">
         <div class="pos-card-msg">
-            <p class="mb-4 text-lg font-bold text-slate-900">@L["Cash.Shift.NoOpenShift"]</p>
-            <div class="flex justify-center gap-3">
-                <AuthorizeView Policy="@Permissions.CashShiftOpen">
-                    <a href="cash/shifts/open" class="btn btn-primary btn-lg">@L["Shifts.Open"]</a>
-                </AuthorizeView>
-                <a href="dashboard" class="btn btn-secondary btn-lg">@L["Pos.Exit"]</a>
-            </div>
+            @if (_workMode == POS.Domain.Settings.WorkMode.DailyClose)
+            {
+                <h2 class="mb-1 text-xl font-extrabold text-slate-900">@L["BusinessDay.NotStarted"]</h2>
+                <p class="mb-4 text-sm text-slate-600">
+                    @L["BusinessDay.DateLabel"]: <strong dir="ltr" class="text-brand-700">@_businessDate.ToString("yyyy-MM-dd")</strong>
+                </p>
+                <ErrorList Errors="_errors" />
+                <div class="mb-4 flex flex-col gap-3 text-start">
+                    @if (_registers.Count > 1)
+                    {
+                        <FormField Label="@L["Registers.Field.Name"]" For="day-register">
+                            <select id="day-register" class="input" @bind="_selectedRegisterId">
+                                @foreach (var reg in _registers)
+                                {
+                                    <option value="@reg.Id">@reg.Name</option>
+                                }
+                            </select>
+                        </FormField>
+                    }
+                    <FormField Label="@L["Shifts.Field.Opening"]" For="day-opening">
+                        <input id="day-opening" type="number" step="any" min="0" dir="ltr" class="input tabular-nums" @bind="_dayOpeningAmount" />
+                    </FormField>
+                </div>
+                <div class="flex justify-center gap-3">
+                    <button type="button" id="start-business-day" class="btn btn-primary btn-lg" disabled="@_saving" @onclick="StartBusinessDayAsync">
+                        @L["BusinessDay.Start"]
+                    </button>
+                    <a href="dashboard" class="btn btn-secondary btn-lg">@L["Pos.Exit"]</a>
+                </div>
+            }
+            else
+            {
+                <p class="mb-4 text-lg font-bold text-slate-900">@L["Cash.Shift.NoOpenShift"]</p>
+                <div class="flex justify-center gap-3">
+                    <AuthorizeView Policy="@Permissions.CashShiftOpen">
+                        <a href="cash/shifts/open" class="btn btn-primary btn-lg">@L["Shifts.Open"]</a>
+                    </AuthorizeView>
+                    <a href="dashboard" class="btn btn-secondary btn-lg">@L["Pos.Exit"]</a>
+                </div>
+            }
         </div>
     </div>
 }
 else if (_loaded)
 {
+    <div class="contents print:hidden">
     <PosTopBar Logo="@_logo"
                BusinessName="@_businessName"
                Term="@_term"
@@ -35,8 +69,11 @@ else if (_loaded)
                CustomerId="_customerId"
                OnCustomerChanged="OnCustomerChanged"
                RegisterName="@_shift!.RegisterName"
-               CashierName="@_shift.CashierName"
-               CashierInitial="@Initial(_shift.CashierName)" />
+               CashierName="@ActiveCashierName"
+               CashierInitial="@Initial(ActiveCashierName)"
+               WorkMode="_workMode"
+               BusinessDate="_businessDate"
+               OnEndBusinessDay="OpenCloseDayModal" />
 
     <div class="pos-body">
         <PosProductGrid Errors="_errors"
@@ -150,4 +187,24 @@ else if (_loaded)
                               FormatMoney="Money"
                               OnConfirm="OnDeliveryCustomerConfirmed"
                               OnCancel="() => _deliveryModalOpen = false" />
+
+    <PosBusinessDayCloseModal Open="_closeDayModalOpen"
+                              BusinessDate="_businessDate"
+                              ExpectedAmount="@(_shift?.ExpectedAmount ?? 0m)"
+                              @bind-CountedAmount="_dayCloseCounted"
+                              Busy="_saving"
+                              FormatMoney="Money"
+                              OnConfirm="CloseBusinessDayAsync"
+                              OnCancel="() => _closeDayModalOpen = false" />
+    </div>
+}
+
+@if (_closedDayReport is not null)
+{
+    <div class="hidden print:block">
+        <PosBusinessDaySummaryReceipt Report="_closedDayReport"
+                                      BusinessName="@_businessName"
+                                      ClosedDate="_closedDayDate"
+                                      NextDate="_businessDate" />
+    </div>
 }

@@ -68,6 +68,17 @@ public static class ReceiptDocumentFactory
             totals.Add(new ReceiptTotalLine($"{l.Tax} {Trim(sale.TaxRate)}%", Money(sale.TaxAmount)));
         }
 
+        if (sale.ServiceChargeAmount > 0)
+        {
+            var scLabel = arabic ? $"خدمة الصالة {Trim(sale.ServiceChargeRate)}%" : $"Service {Trim(sale.ServiceChargeRate)}%";
+            totals.Add(new ReceiptTotalLine(scLabel, Money(sale.ServiceChargeAmount)));
+        }
+
+        if (sale.DeliveryFee > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "رسوم التوصيل" : "Delivery fee", Money(sale.DeliveryFee)));
+        }
+
         totals.Add(new ReceiptTotalLine($"{l.Total} ({settings.CurrencySymbol})", Money(sale.Total), true));
         totals.Add(new ReceiptTotalLine(l.Paid, Money(sale.Payments.Sum(p => p.Amount))));
         if (sale.ChangeGiven > 0)
@@ -155,6 +166,98 @@ public static class ReceiptDocumentFactory
         var deltaItems = order.Items.Where(i => i.LastDeltaQuantity > 0).ToList();
         var source = deltaItems.Count > 0 ? deltaItems : order.Items;
         return KitchenFromTableOrderItems(order, source, arabic, zone, arabic ? "باكاب تجميع" : "Backup Receipt");
+    }
+
+    public static ReceiptDocument FromBusinessDaySummary(
+        POS.Application.Modules.Restaurant.ShiftReportDto report,
+        DateOnly businessDate,
+        DateOnly nextBusinessDate,
+        BusinessSettingsDto settings,
+        bool arabic,
+        TimeZoneInfo? zone = null)
+    {
+        var culture = CultureInfo.InvariantCulture;
+        var currency = CurrencyFormat.From(settings);
+        string Money(decimal value) => currency.Number(value, culture);
+        var openedLocal = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(report.OpenedAtUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local);
+        var closedLocal = report.ClosedAtUtc is { } closedUtc
+            ? TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(closedUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local)
+            : DateTime.Now;
+
+        var title = arabic ? "ملخص إنهاء يوم العمل" : "End of Business Day";
+        var header = new List<string>
+        {
+            settings.BusinessName,
+            title,
+            arabic ? $"تاريخ يوم العمل: {businessDate:yyyy-MM-dd}" : $"Business Date: {businessDate:yyyy-MM-dd}",
+        };
+
+        var info = new List<string>
+        {
+            arabic ? $"الصندوق: {report.RegisterName}" : $"Register: {report.RegisterName}",
+            arabic ? $"فتح اليوم: {openedLocal:yyyy-MM-dd HH:mm}" : $"Opened: {openedLocal:yyyy-MM-dd HH:mm}",
+            arabic ? $"إغلاق اليوم: {closedLocal:yyyy-MM-dd HH:mm}" : $"Closed: {closedLocal:yyyy-MM-dd HH:mm}",
+            arabic ? $"عدد الفواتير: {report.InvoiceCount}" : $"Invoices: {report.InvoiceCount}",
+        };
+
+        var totals = new List<ReceiptTotalLine>
+        {
+            new(arabic ? "إجمالي المبيعات" : "Gross sales", Money(report.GrossSales)),
+        };
+
+        if (report.DiscountsTotal > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "الخصومات" : "Discounts", "-" + Money(report.DiscountsTotal)));
+        }
+
+        if (report.ReturnsTotal > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "المرتجعات" : "Returns", "-" + Money(report.ReturnsTotal)));
+        }
+
+        if (report.VoidedCount > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? $"الفويد ({report.VoidedCount})" : $"Voids ({report.VoidedCount})", Money(report.VoidedTotal)));
+        }
+
+        totals.Add(new ReceiptTotalLine(arabic ? "صافي المبيعات" : "Net sales", Money(report.NetSales), true));
+        totals.Add(new ReceiptTotalLine(arabic ? "مبيعات نقداً" : "Cash sales", Money(report.CashSales)));
+        totals.Add(new ReceiptTotalLine(arabic ? "مبيعات بطاقة" : "Card sales", Money(report.CardSales)));
+        totals.Add(new ReceiptTotalLine(arabic ? "مبيعات آجل" : "Credit sales", Money(report.CreditSales)));
+
+        if (report.ExpensesTotal > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "المصروفات" : "Expenses", "-" + Money(report.ExpensesTotal)));
+        }
+
+        if (report.CashInTotal > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "إيداعات نقدية" : "Cash in", "+" + Money(report.CashInTotal)));
+        }
+
+        if (report.CashOutTotal > 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "مسحوبات نقدية" : "Cash out", "-" + Money(report.CashOutTotal)));
+        }
+
+        totals.Add(new ReceiptTotalLine(arabic ? "عهدة البداية" : "Opening cash", Money(report.OpeningAmount)));
+        totals.Add(new ReceiptTotalLine(arabic ? $"النقدية المتوقعة ({settings.CurrencySymbol})" : $"Expected cash ({settings.CurrencySymbol})", Money(report.ExpectedCash), true));
+        if (report.CountedCash is { } counted)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "النقدية الفعلية" : "Counted cash", Money(counted)));
+        }
+
+        if (report.Variance is { } variance && variance != 0)
+        {
+            totals.Add(new ReceiptTotalLine(arabic ? "الفرق (عجز/زيادة)" : "Variance", Money(variance)));
+        }
+
+        var footer = new List<string>
+        {
+            arabic ? $"تاريخ يوم العمل القادم: {nextBusinessDate:yyyy-MM-dd}" : $"Next Business Date: {nextBusinessDate:yyyy-MM-dd}",
+        };
+
+        return new ReceiptDocument(title, header, info, [], totals, footer, arabic, []);
     }
 
     public static ReceiptDocument Test(BusinessSettingsDto settings, bool arabic, DateTime nowLocal)

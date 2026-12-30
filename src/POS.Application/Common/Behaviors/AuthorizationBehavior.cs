@@ -10,7 +10,11 @@ public sealed class AuthorizationBehavior<TRequest, TResponse>(ICurrentUser curr
     where TResponse : Result, IFailureFactory<TResponse>
 {
     public Task<TResponse> Handle(TRequest request, RequestHandlerDelegate<TResponse> next, CancellationToken cancellationToken) =>
-        request is IRequirePermission required && !currentUser.HasPermission(required.Permission)
+        request is IRequirePermission required && !IsAuthorized(required)
             ? Task.FromResult(TResponse.FromErrors([CommonErrors.Forbidden]))
             : next();
+
+    private bool IsAuthorized(IRequirePermission required) =>
+        currentUser.HasPermission(required.Permission)
+        || (required.AlternativePermissions?.Any(currentUser.HasPermission) ?? false);
 }

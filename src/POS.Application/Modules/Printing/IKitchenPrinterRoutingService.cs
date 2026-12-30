@@ -1,3 +1,4 @@
+using POS.Application.Modules.Sales;
 using POS.Domain.Settings;
 
 namespace POS.Application.Modules.Printing;
@@ -31,5 +32,16 @@ public interface IKitchenPrinterRoutingService
         IEnumerable<int> productIds,
         KitchenRoutingLevel level,
         PrinterConfig? fallbackConfig,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<KitchenTicketPreviewDto>> PreviewSaleTicketsAsync(
+        SaleDto sale,
+        bool arabic,
+        CancellationToken ct = default);
+
+    Task<IReadOnlyList<KitchenTicketPreviewDto>> PreviewSampleTicketsAsync(
+        KitchenRoutingLevel level,
+        bool printBackupReceipt,
+        bool arabic,
         CancellationToken ct = default);
 }

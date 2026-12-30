@@ -16,7 +16,7 @@
                 <Icon Name="wallet" Class="h-8 w-8 text-brand-900" />
             </div>
             <div class="min-w-0">
-                <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#A23D30]">@L["Shifts.Detail"]</p>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-[#A23D30]">@L[IsDailyMode ? "BusinessDays.Detail" : "Shifts.Detail"]</p>
                 <h1 id="shift-title" class="mt-1 truncate text-xl font-extrabold tracking-tight text-brand-900 sm:text-2xl">@Shift.RegisterName <span class="font-medium text-slate-400">·</span> @Shift.CashierName</h1>
                 <p class="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-slate-500">
                     <span>@L["Shifts.Field.OpenedAt"]</span>
@@ -44,7 +44,7 @@
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full @(currentStep == 2 ? "bg-[#F07863] text-brand-900" : currentStep > 2 ? "bg-emerald-600 text-white" : "bg-white text-slate-500")">
                 @if (currentStep > 2) { <Icon Name="check-circle" Class="h-5 w-5" /> } else { <span class="text-sm font-extrabold">2</span> }
             </span>
-            <span class="min-w-0 text-center text-xs font-bold sm:text-start sm:text-sm">@L["Shifts.Close.Title"]</span>
+            <span class="min-w-0 text-center text-xs font-bold sm:text-start sm:text-sm">@L[IsDailyMode ? "BusinessDay.EndTitle" : "Shifts.Close.Title"]</span>
         </li>
         <li class="flex min-w-0 flex-col items-center gap-2 rounded-2xl border p-3 sm:flex-row @(currentStep == 3 ? "border-[#F07863] bg-[#FFF4EF] text-brand-900 shadow-sm" : "border-slate-200 bg-slate-50 text-slate-500")" aria-current="@(currentStep == 3 ? "step" : null)">
             <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full @(currentStep == 3 ? "bg-[#F07863] text-brand-900" : "bg-white text-slate-500")">

@@ -14,7 +14,8 @@ public sealed class UpdateBusinessSettingsCommandHandler(IBusinessSettingsReposi
         settings.Update(new BusinessSettingsValues(
             request.BusinessName, request.TaxRatePercent, request.ReceiptFooter, request.CurrencySymbol, request.InvoicePrefix,
             request.MaxDiscountPercent, request.AllowNegativeStock, request.Phone, request.Address, request.TaxNumber, request.ThermalReceipt,
-            request.CurrencyCode, request.CurrencySymbolBefore, request.CurrencyDecimals, request.WorkMode, request.ActivePriceTier));
+            request.CurrencyCode, request.CurrencySymbolBefore, request.CurrencyDecimals, request.WorkMode, request.ActivePriceTier,
+            request.TaxEnabled, request.ServiceChargeEnabled, request.ServiceChargePercent));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         provider.Invalidate();
         return Result.Success();

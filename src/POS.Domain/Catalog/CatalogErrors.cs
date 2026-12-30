@@ -29,4 +29,8 @@ public static class CatalogErrors
     public const string LookupNotFound = "Lookup.NotFound";
     public const string LookupDuplicate = "Lookup.Duplicate";
     public const string LookupInUse = "Lookup.InUse";
+    public const string RecipeSelfReference = "Product.Recipe.SelfReference";
+    public const string RecipeDuplicateIngredient = "Product.Recipe.DuplicateIngredient";
+    public const string RecipeQuantityInvalid = "Product.Recipe.QuantityInvalid";
+    public const string RecipeIngredientNotFound = "Product.Recipe.IngredientNotFound";
 }

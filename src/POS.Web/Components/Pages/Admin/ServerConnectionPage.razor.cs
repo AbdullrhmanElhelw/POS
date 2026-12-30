@@ -26,7 +26,7 @@ public partial class ServerConnectionPage
         if (!StartupState.DatabaseStartupFailed)
         {
             var auth = await AuthStateProvider.GetAuthenticationStateAsync();
-            var check = await AuthorizationService.AuthorizeAsync(auth.User, Permissions.SettingsManage);
+            var check = await AuthorizationService.AuthorizeAsync(auth.User, Permissions.SystemServerConnection);
             _allowed = check.Succeeded;
         }
 

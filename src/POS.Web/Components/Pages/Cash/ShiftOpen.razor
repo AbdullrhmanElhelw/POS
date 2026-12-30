@@ -2,9 +2,9 @@
 @attribute [Authorize(Policy = Permissions.CashShiftOpen)]
 @inherits ScopedComponentBase
 
-<PageTitle>@L["Shifts.Open"]</PageTitle>
+<PageTitle>@L[_isDailyMode ? "BusinessDay.Start" : "Shifts.Open"]</PageTitle>
 
-<PageHeader Title="@L["Shifts.Open"]" Subtitle="@L["Shifts.OpenHint"]" />
+<PageHeader Title="@L[_isDailyMode ? "BusinessDay.Start" : "Shifts.Open"]" Subtitle="@L[_isDailyMode ? "BusinessDays.OpenHint" : "Shifts.OpenHint"]" />
 
 @if (_registers is null)
 {
@@ -15,7 +15,7 @@ else
     <ErrorList Errors="_errors" />
 
     <EditForm Model="_model" OnValidSubmit="SaveAsync" FormName="open-shift" class="form-shell form-compact">
-    <FormSection Title="@L["Form.Shift.Details"]" Description="@L["Form.Shift.DetailsHint"]">
+    <FormSection Title="@L[_isDailyMode ? "BusinessDays.Details" : "Form.Shift.Details"]" Description="@L["Form.Shift.DetailsHint"]">
         <FormField Label="@L["Registers.Field.Name"]" For="register">
             <InputSelect id="register" class="input" @bind-Value="_model.RegisterId">
                 <option value="0">@L["Common.Choose"]</option>
@@ -31,6 +31,6 @@ else
         </FormField>
     </FormSection>
 
-    <FormActions Saving="_saving" CancelHref="cash/shifts" SaveText="@L["Shifts.Open"]" />
+    <FormActions Saving="_saving" CancelHref="cash/shifts" SaveText="@L[_isDailyMode ? "BusinessDay.Start" : "Shifts.Open"]" />
 </EditForm>
 }

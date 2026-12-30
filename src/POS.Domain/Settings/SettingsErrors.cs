@@ -6,6 +6,7 @@ public static class SettingsErrors
     public const string BusinessNameRequired = "Settings.BusinessName.Required";
     public const string BusinessNameTooLong = "Settings.BusinessName.TooLong";
     public const string TaxRateInvalid = "Settings.TaxRate.Invalid";
+    public const string ServiceChargeInvalid = "Settings.ServiceCharge.Invalid";
     public const string FooterTooLong = "Settings.Footer.TooLong";
     public const string CurrencyTooLong = "Settings.Currency.TooLong";
     public const string CurrencyCodeInvalid = "Settings.CurrencyCode.Invalid";

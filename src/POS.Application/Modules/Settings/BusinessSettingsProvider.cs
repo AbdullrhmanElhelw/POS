@@ -24,12 +24,13 @@ public sealed class BusinessSettingsProvider(IBusinessSettingsRepository reposit
             s.PrinterMode, s.PrinterTarget, s.PrinterPaperMm, s.PrintAfterSale, s.KickDrawer, s.PrinterRaster,
             s.CurrencyCode, s.CurrencySymbolBefore, s.CurrencyDecimals,
             s.KitchenPrinterMode, s.KitchenPrinterTarget, s.WorkMode, s.KitchenRoutingLevel, s.PrintBackupReceipt,
-            s.ActivePriceTier, s.NodeRole, s.HqUrl, s.BranchCode, s.BranchSyncKey, s.BranchDisplayName, s.LastHqSyncAtUtc);
+            s.ActivePriceTier, s.NodeRole, s.HqUrl, s.BranchCode, s.BranchSyncKey, s.BranchDisplayName, s.LastHqSyncAtUtc,
+            s.TaxEnabled, s.ServiceChargeEnabled, s.ServiceChargePercent, s.CurrentBusinessDate);
         cache.Set(CacheKey, dto, TimeSpan.FromMinutes(10));
         return dto;
     }
 
-    public async Task<decimal> GetTaxRatePercentAsync(CancellationToken cancellationToken) => (await GetAsync(cancellationToken)).TaxRatePercent;
+    public async Task<decimal> GetTaxRatePercentAsync(CancellationToken cancellationToken) => (await GetAsync(cancellationToken)).EffectiveTaxRatePercent;
 
     public async Task<bool> AllowNegativeStockAsync(CancellationToken cancellationToken) => (await GetAsync(cancellationToken)).AllowNegativeStock;
 

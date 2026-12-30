@@ -47,8 +47,9 @@ public sealed class CreateSaleCommandHandler(
     {
         EnsureAllowed(request);
 
+        var business = await settings.GetAsync(cancellationToken);
         var userId = currentUser.UserId ?? throw new DomainException(CashErrors.UserRequired);
-        var shiftId = await cash.GetOpenShiftIdForUserAsync(userId, cancellationToken)
+        var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken)
             ?? throw new DomainException(CashErrors.NoOpenShift);
         var shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
 
@@ -63,11 +64,12 @@ public sealed class CreateSaleCommandHandler(
             ? await customers.GetCustomerAsync(customerId, cancellationToken) ?? throw new DomainException(CustomerErrors.NotFound)
             : null;
 
-        var business = await settings.GetAsync(cancellationToken);
-        var lines = await BuildLinesAsync(request, business.ActivePriceTier, cancellationToken);
+        var (lines, stockDeductions) = await BuildLinesAndDeductionsAsync(request, business.ActivePriceTier, cancellationToken);
+        var serviceChargePercent = request.OrderType == OrderType.DineIn ? business.EffectiveServiceChargePercent : 0m;
         var sale = Sale.Create(
             shift.Id, userId, currentUser.UserName, customer?.Id, warehouse.Id, lines, request.InvoiceDiscount, business.TaxRatePercent,
-            new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent, request.DeliveryFee);
+            new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent, request.DeliveryFee,
+            serviceChargePercent, business.TaxEnabled);
 
         sale.SetReceiptSequence(await sales.GetNextReceiptSequenceAsync(cancellationToken));
         sale.SetOrderContext(request.OrderType, request.TableId, request.TableName, request.DeliveryZoneId, request.DeliveryZoneName, request.DeliveryAddress);
@@ -79,14 +81,14 @@ public sealed class CreateSaleCommandHandler(
 
         if (!business.AllowNegativeStock)
         {
-            await EnsureStockAsync(sale, warehouse, cancellationToken);
+            await EnsureStockAsync(stockDeductions, warehouse, cancellationToken);
         }
 
         sales.AddSale(sale);
 
-        foreach (var item in sale.Items)
+        foreach (var (stockProductId, (_, quantity)) in stockDeductions)
         {
-            await ledger.ApplyAsync(item.ProductId, warehouse.Id, StockMovementType.SalesIssue, item.Quantity, sale.Number, null, cancellationToken);
+            await ledger.ApplyAsync(stockProductId, warehouse.Id, StockMovementType.SalesIssue, quantity, sale.Number, null, cancellationToken);
         }
 
         if (sale.CashAmount > 0)
@@ -105,11 +107,13 @@ public sealed class CreateSaleCommandHandler(
     }
 
     /// <summary>Checks the stock of the chosen warehouse first so the error can say what is missing and where the stock actually is.</summary>
-    private async Task EnsureStockAsync(Sale sale, Warehouse warehouse, CancellationToken cancellationToken)
+    private async Task EnsureStockAsync(
+        IReadOnlyDictionary<int, (string Name, decimal Quantity)> required,
+        Warehouse warehouse,
+        CancellationToken cancellationToken)
     {
-        var required = sale.Items.GroupBy(i => i.ProductId).ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
         var onHand = await inventory.GetQuantitiesAsync(warehouse.Id, required.Keys.ToList(), cancellationToken);
-        foreach (var (productId, quantity) in required)
+        foreach (var (productId, (name, quantity)) in required)
         {
             var available = onHand.GetValueOrDefault(productId);
             if (available >= quantity)
@@ -117,7 +121,6 @@ public sealed class CreateSaleCommandHandler(
                 continue;
             }
 
-            var name = sale.Items.First(i => i.ProductId == productId).ProductName;
             var elsewhere = await inventory.GetStockInOtherWarehousesAsync(productId, warehouse.Id, cancellationToken);
             throw new DomainException(elsewhere.Count > 0
                 ? InventoryErrors.InsufficientStockDetail(name, warehouse.Name, available, quantity, elsewhere[0].Warehouse, elsewhere[0].Quantity)
@@ -139,7 +142,7 @@ public sealed class CreateSaleCommandHandler(
         }
     }
 
-    private async Task<IReadOnlyList<SaleLineInput>> BuildLinesAsync(
+    private async Task<(IReadOnlyList<SaleLineInput> Lines, Dictionary<int, (string Name, decimal Quantity)> Deductions)> BuildLinesAndDeductionsAsync(
         CreateSaleCommand request,
         POS.Domain.Catalog.PriceTier priceTier,
         CancellationToken cancellationToken)
@@ -148,6 +151,20 @@ public sealed class CreateSaleCommandHandler(
             .ToDictionary(p => p.Id);
 
         var lines = new List<SaleLineInput>();
+        var deductions = new Dictionary<int, (string Name, decimal Quantity)>();
+
+        void AddDeduction(int productId, string name, decimal qty)
+        {
+            if (deductions.TryGetValue(productId, out var existing))
+            {
+                deductions[productId] = (existing.Name, existing.Quantity + qty);
+            }
+            else
+            {
+                deductions[productId] = (name, qty);
+            }
+        }
+
         foreach (var line in request.Lines)
         {
             if (!products.TryGetValue(line.ProductId, out var product))
@@ -165,11 +182,33 @@ public sealed class CreateSaleCommandHandler(
                 throw new DomainException(SalesErrors.ProductDiscountNotAllowed);
             }
 
+            decimal purchaseCost;
+            if (product.RecipeItems.Count > 0)
+            {
+                purchaseCost = decimal.Round(
+                    product.RecipeItems.Sum(r => r.Quantity * (r.IngredientProduct?.PurchaseCost.Amount ?? 0m)),
+                    4,
+                    MidpointRounding.AwayFromZero);
+
+                foreach (var ingredient in product.RecipeItems)
+                {
+                    AddDeduction(
+                        ingredient.IngredientProductId,
+                        ingredient.IngredientProduct?.Name ?? product.Name,
+                        line.Quantity * ingredient.Quantity);
+                }
+            }
+            else
+            {
+                purchaseCost = product.PurchaseCost.Amount;
+                AddDeduction(product.Id, product.Name, line.Quantity);
+            }
+
             lines.Add(new SaleLineInput(
                 product.Id, product.Name, product.Sku, product.Unit?.Symbol ?? string.Empty,
-                line.Quantity, product.GetSellingPrice(priceTier), product.PurchaseCost.Amount, line.Discount, product.TaxRatePercent, line.Note));
+                line.Quantity, product.GetSellingPrice(priceTier), purchaseCost, line.Discount, product.TaxRatePercent, line.Note));
         }
 
-        return lines;
+        return (lines, deductions);
     }
 }

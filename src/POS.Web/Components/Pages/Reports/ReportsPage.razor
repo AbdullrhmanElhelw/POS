@@ -14,7 +14,7 @@
         @foreach (var tab in Tabs)
         {
             <button type="button" role="tab" id="@($"tab-{tab}")" aria-selected="@(_tab == tab)" class="shrink-0 whitespace-nowrap px-3 sm:px-4 @(_tab == tab ? "btn btn-primary" : "btn btn-secondary")" @onclick="() => SelectAsync(tab)">
-                @L[$"Reports.Tab.{tab}"]
+                @L[tab == ReportTab.Shifts && _isDailyMode ? "Reports.Tab.BusinessDays" : $"Reports.Tab.{tab}"]
             </button>
         }
     </div>

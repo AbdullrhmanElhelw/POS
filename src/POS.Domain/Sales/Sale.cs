@@ -63,6 +63,10 @@ public sealed class Sale : Entity
 
     public decimal TaxAmount { get; private set; }
 
+    public decimal ServiceChargeRate { get; private set; }
+
+    public decimal ServiceChargeAmount { get; private set; }
+
     public decimal Total { get; private set; }
 
     /// <summary>Cash handed back to the customer.</summary>
@@ -152,7 +156,9 @@ public sealed class Sale : Entity
         SaleTender tender,
         string invoicePrefix = "INV",
         decimal maxDiscountPercent = 100m,
-        decimal deliveryFee = 0m)
+        decimal deliveryFee = 0m,
+        decimal serviceChargePercent = 0m,
+        bool taxEnabled = true)
     {
         if (lines.Count == 0)
         {
@@ -164,6 +170,11 @@ public sealed class Sale : Entity
             throw new DomainException(SalesErrors.DuplicateProduct);
         }
 
+        if (serviceChargePercent < 0 || serviceChargePercent > 100m)
+        {
+            throw new DomainException("Settings.ServiceCharge.Invalid");
+        }
+
         var sale = new Sale
         {
             Number = $"{invoicePrefix}-{DateTime.UtcNow:yyMMdd}-{Guid.NewGuid().ToString("N")[..6].ToUpperInvariant()}",
@@ -172,12 +183,18 @@ public sealed class Sale : Entity
             CashierName = Text.Optional(cashierName, NameMaxLength, SalesErrors.PaymentInvalid) ?? string.Empty,
             CustomerId = customerId,
             WarehouseId = warehouseId,
-            TaxRate = taxRatePercent,
+            TaxRate = taxEnabled ? taxRatePercent : 0m,
+            ServiceChargeRate = serviceChargePercent,
         };
 
         sale._items.AddRange(lines.Select(SaleItem.Create));
 
-        var totals = SaleTotals.Calculate(lines.Select(l => new PricedLine(l.Quantity, l.UnitPrice, l.Discount, l.TaxRatePercent)), invoiceDiscount, taxRatePercent);
+        var totals = SaleTotals.Calculate(
+            lines.Select(l => new PricedLine(l.Quantity, l.UnitPrice, l.Discount, l.TaxRatePercent)),
+            invoiceDiscount,
+            taxRatePercent,
+            serviceChargePercent,
+            taxEnabled);
         if (invoiceDiscount < 0 || invoiceDiscount > totals.Subtotal - totals.LineDiscounts)
         {
             throw new DomainException(SalesErrors.InvoiceDiscountInvalid);
@@ -200,6 +217,7 @@ public sealed class Sale : Entity
 
         sale.InvoiceDiscount = invoiceDiscount;
         sale.TaxAmount = totals.Tax;
+        sale.ServiceChargeAmount = totals.ServiceCharge;
         sale.DeliveryFee = deliveryFee;
         sale.Total = totals.Total + deliveryFee;
         sale.ApplyTender(tender);

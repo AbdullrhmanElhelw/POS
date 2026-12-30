@@ -11,5 +11,5 @@ public sealed record SaveBranchCommand(
     PriceTier PriceTier,
     bool IsActive = true) : ICommand<int>, IRequirePermission
 {
-    string IRequirePermission.Permission => Permissions.SettingsManage;
+    string IRequirePermission.Permission => Permissions.BranchesManage;
 }

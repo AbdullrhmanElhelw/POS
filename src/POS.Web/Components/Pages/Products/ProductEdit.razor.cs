@@ -2,10 +2,13 @@ using Microsoft.AspNetCore.Components;
 using Microsoft.Extensions.Localization;
 using POS.Application.Modules.Catalog.Lookups;
 using Microsoft.AspNetCore.Components.Forms;
+using POS.Application.Modules.Catalog.Products;
 using POS.Application.Modules.Catalog.Products.Commands.CreateProduct;
 using POS.Application.Modules.Catalog.Products.Commands.SetProductImage;
 using POS.Application.Modules.Catalog.Products.Commands.UpdateProduct;
 using POS.Application.Modules.Catalog.Products.Queries.GetProduct;
+using POS.Application.Modules.Catalog.Products.Queries.SearchProducts;
+using POS.Application.Modules.Catalog.Products.Recipes;
 using POS.Application.Modules.Printing;
 using POS.Web.Models;
 
@@ -21,6 +24,10 @@ public partial class ProductEdit
     private string? _imageFileName;
     private IReadOnlyList<KitchenPrinterDto> _printers = [];
     private int? _kitchenPrinterId;
+    private List<RecipeItemDto> _recipeLines = [];
+    private IReadOnlyList<ProductDto> _ingredientCandidates = [];
+    private IReadOnlyList<string> _recipeErrors = [];
+    private bool _savingRecipe;
 
     [Parameter]
     public int? Id { get; set; }
@@ -61,6 +68,48 @@ public partial class ProductEdit
 
         var routes = await PrinterRouting.GetProductRoutesAsync();
         _kitchenPrinterId = routes.FirstOrDefault(r => r.ProductId == Id.Value)?.KitchenPrinterId;
+
+        if (_model is not null)
+        {
+            var recipe = await Sender.Send(new GetProductRecipeQuery(Id.Value));
+            _recipeLines = recipe.Value?.Items.ToList() ?? [];
+            var allProducts = (await Sender.Send(new SearchProductsQuery { PageSize = SearchProductsQuery.MaxPageSize })).Value?.Items ?? [];
+            _ingredientCandidates = allProducts
+                .Where(p => p.Id != Id.Value)
+                .OrderByDescending(p => p.Type == POS.Domain.Catalog.ProductType.StockOnly)
+                .ThenBy(p => p.Name)
+                .ToList();
+        }
+    }
+
+    private async Task SaveRecipeAsync((IReadOnlyList<RecipeLineInput> Items, bool UpdateProductCost) args)
+    {
+        if (Id is not { } productId || _savingRecipe)
+        {
+            return;
+        }
+
+        _savingRecipe = true;
+        _recipeErrors = [];
+        try
+        {
+            var result = await Sender.Send(new SaveProductRecipeCommand(productId, args.Items, args.UpdateProductCost));
+            _recipeErrors = result.Errors;
+            if (result.IsSuccess && result.Value is not null)
+            {
+                _recipeLines = result.Value.Items.ToList();
+                if (_model is not null && args.UpdateProductCost && args.Items.Count > 0)
+                {
+                    _model.PurchaseCost = result.Value.CalculatedCost;
+                }
+
+                Toasts.Success(L["Common.Saved"]);
+            }
+        }
+        finally
+        {
+            _savingRecipe = false;
+        }
     }
 
     private async Task SaveAsync()

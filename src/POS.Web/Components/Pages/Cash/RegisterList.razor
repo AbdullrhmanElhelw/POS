@@ -27,7 +27,7 @@ else
             <thead>
                 <tr>
                     <th scope="col">@L["Registers.Field.Name"]</th>
-                    <th scope="col">@L["Registers.Field.Shift"]</th>
+                    <th scope="col">@L[_isDailyMode ? "BusinessDay.Badge" : "Registers.Field.Shift"]</th>
                     <th scope="col">@L["Products.Field.Status"]</th>
                     <th scope="col">@L["Products.Field.Actions"]</th>
                 </tr>
@@ -40,7 +40,7 @@ else
                         <td>
                             @if (register.OpenShiftId is { } shiftId)
                             {
-                                <a href="@($"cash/shifts/{shiftId}")" class="link-action">@L["Registers.OpenShiftLink"]</a>
+                                <a href="@($"cash/shifts/{shiftId}")" class="link-action">@L[_isDailyMode ? "Registers.OpenDayLink" : "Registers.OpenShiftLink"]</a>
                             }
                             else
                             {
@@ -52,7 +52,7 @@ else
                             <AuthorizeView Policy="@Permissions.CashShiftOpen">
                                 @if (register.IsActive && register.OpenShiftId is null)
                                 {
-                                    <a href="@($"cash/shifts/open?registerId={register.Id}")" class="link-action">@L["Shifts.Open"]</a>
+                                    <a href="@($"cash/shifts/open?registerId={register.Id}")" class="link-action">@L[_isDailyMode ? "BusinessDay.Start" : "Shifts.Open"]</a>
                                 }
                             </AuthorizeView>
                             <AuthorizeView Policy="@Permissions.CashManage">

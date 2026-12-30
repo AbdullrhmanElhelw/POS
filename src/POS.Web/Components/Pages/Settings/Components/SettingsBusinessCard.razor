@@ -25,8 +25,25 @@
             <input id="prefix" dir="ltr" class="input" maxlength="10" value="@Prefix" @onchange="e => PrefixChanged.InvokeAsync(e.Value?.ToString())" />
         </FormField>
         <FormField Label="@L["Settings.TaxRate"]" For="tax-rate" Hint="@L["Form.Settings.TaxHint"]">
-            <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" value="@Tax" @onchange="OnTaxChanged" />
+            <input id="tax-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" disabled="@(!TaxEnabled)" value="@Tax" @onchange="OnTaxChanged" />
         </FormField>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="tax-enabled" type="checkbox" class="sr-only peer" checked="@TaxEnabled" @onchange="e => TaxEnabledChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Settings.TaxEnabled"]
+            </label>
+        </div>
+        <FormField Label="@L["Settings.ServiceChargePercent"]" For="service-charge-rate" Hint="@L["Settings.ServiceChargeHint"]">
+            <input id="service-charge-rate" type="number" step="any" min="0" max="100" dir="ltr" class="input" disabled="@(!ServiceChargeEnabled)" value="@ServiceChargePercent" @onchange="OnServiceChargeChanged" />
+        </FormField>
+        <div class="flex items-end pb-2">
+            <label class="toggle">
+                <input id="service-charge-enabled" type="checkbox" class="sr-only peer" checked="@ServiceChargeEnabled" @onchange="e => ServiceChargeEnabledChanged.InvokeAsync(e.Value is bool b && b)" />
+                <span class="toggle-track"></span>
+                @L["Settings.ServiceChargeEnabled"]
+            </label>
+        </div>
         <FormField Label="@L["Settings.ReceiptFormat"]" For="receipt-format">
             <select id="receipt-format" class="input" disabled>
                 <option value="thermal" selected>@L["Settings.Receipt.Thermal"]</option>

@@ -15,6 +15,9 @@ public partial class SettingsPage
     private IReadOnlyList<string> _errors = [];
     private string _name = string.Empty;
     private decimal _tax;
+    private bool _taxEnabled = true;
+    private bool _serviceChargeEnabled;
+    private decimal _serviceChargePercent;
     private string? _footer;
     private string? _currency;
     private string _currencyCode = "EGP";
@@ -63,6 +66,9 @@ public partial class SettingsPage
         {
             _name = settings.BusinessName;
             _tax = settings.TaxRatePercent;
+            _taxEnabled = settings.TaxEnabled;
+            _serviceChargeEnabled = settings.ServiceChargeEnabled;
+            _serviceChargePercent = settings.ServiceChargePercent;
             _footer = settings.ReceiptFooter;
             _currency = settings.CurrencySymbol;
             _currencyCode = settings.CurrencyCode;
@@ -135,7 +141,10 @@ public partial class SettingsPage
         _saving = true;
         try
         {
-            var result = await Sender.Send(new UpdateBusinessSettingsCommand(_name, _tax, _footer, _currency, _prefix, _maxDiscount, _allowNegative, _phone, _address, _taxNumber, _thermal, _currencyCode, _symbolBefore, _decimals, _workMode, _activePriceTier));
+            var result = await Sender.Send(new UpdateBusinessSettingsCommand(
+                _name, _tax, _footer, _currency, _prefix, _maxDiscount, _allowNegative, _phone, _address, _taxNumber, _thermal,
+                _currencyCode, _symbolBefore, _decimals, _workMode, _activePriceTier,
+                _taxEnabled, _serviceChargeEnabled, _serviceChargePercent));
             if (result.IsSuccess)
             {
                 result = await Sender.Send(new POS.Application.Modules.Settings.Commands.UpdateExpenseApproval.UpdateExpenseApprovalCommand(_expenseApproval));

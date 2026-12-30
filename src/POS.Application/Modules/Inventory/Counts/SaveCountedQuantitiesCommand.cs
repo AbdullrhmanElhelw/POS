@@ -7,5 +7,6 @@ namespace POS.Application.Modules.Inventory.Counts;
 public sealed record SaveCountedQuantitiesCommand(int CountId, IReadOnlyDictionary<int, decimal?> Counted)
     : ICommand, IRequirePermission
 {
-    public string Permission => Permissions.InventoryAdjust;
+    public string Permission => Permissions.InventoryCountsManage;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.InventoryAdjust];
 }

@@ -10,4 +10,5 @@ public partial class ShiftHeaderCard
 
     [Parameter, EditorRequired] public CashShiftDto Shift { get; set; } = default!;
     [Parameter] public int ShiftId { get; set; }
+    [Parameter] public bool IsDailyMode { get; set; }
 }

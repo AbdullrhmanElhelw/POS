@@ -4,9 +4,20 @@ namespace POS.Domain.Sales;
 /// The one place where sale totals are calculated. Both the sale itself and the POS screen preview use it,
 /// so the cashier always sees the same numbers the server will compute.
 /// </summary>
-public sealed record SaleTotals(decimal Subtotal, decimal LineDiscounts, decimal InvoiceDiscount, decimal Tax, decimal Total)
+public sealed record SaleTotals(
+    decimal Subtotal,
+    decimal LineDiscounts,
+    decimal InvoiceDiscount,
+    decimal Tax,
+    decimal Total,
+    decimal ServiceCharge = 0m)
 {
-    public static SaleTotals Calculate(IEnumerable<PricedLine> lines, decimal invoiceDiscount, decimal taxRatePercent)
+    public static SaleTotals Calculate(
+        IEnumerable<PricedLine> lines,
+        decimal invoiceDiscount,
+        decimal taxRatePercent,
+        decimal serviceChargePercent = 0m,
+        bool taxEnabled = true)
     {
         var list = lines.ToList();
         var subtotal = Round(list.Sum(l => l.Quantity * l.UnitPrice));
@@ -15,14 +26,21 @@ public sealed record SaleTotals(decimal Subtotal, decimal LineDiscounts, decimal
         var lineNets = list.Select(l => l.Quantity * l.UnitPrice - l.Discount).ToList();
         var netSum = lineNets.Sum();
         var taxRaw = 0m;
-        for (var i = 0; i < list.Count; i++)
+        if (taxEnabled)
         {
-            var share = netSum > 0 ? invoiceDiscount * lineNets[i] / netSum : 0m;
-            taxRaw += (lineNets[i] - share) * (list[i].TaxRatePercent ?? taxRatePercent) / 100m;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var share = netSum > 0 ? invoiceDiscount * lineNets[i] / netSum : 0m;
+                taxRaw += (lineNets[i] - share) * (list[i].TaxRatePercent ?? taxRatePercent) / 100m;
+            }
         }
 
         var tax = Round(taxRaw);
-        return new SaleTotals(subtotal, lineDiscounts, invoiceDiscount, tax, net + tax);
+        var serviceCharge = serviceChargePercent > 0m && net > 0m
+            ? Round(net * serviceChargePercent / 100m)
+            : 0m;
+
+        return new SaleTotals(subtotal, lineDiscounts, invoiceDiscount, tax, net + tax + serviceCharge, serviceCharge);
     }
 
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);

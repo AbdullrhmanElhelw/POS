@@ -47,4 +47,6 @@ public sealed record SaleDto(
     string? DriverName = null,
     DateTime? DispatchedAtUtc = null,
     decimal VoidedItemsTotal = 0m,
-    IReadOnlyList<SaleVoidItemDto>? VoidItems = null);
+    IReadOnlyList<SaleVoidItemDto>? VoidItems = null,
+    decimal ServiceChargeRate = 0m,
+    decimal ServiceChargeAmount = 0m);

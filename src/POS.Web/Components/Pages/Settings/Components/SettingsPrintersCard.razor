@@ -79,7 +79,9 @@
                 {
                     <span class="text-[11px] font-medium text-slate-500">@L["Printer.DetectedCount", _installedPrinters.Count]</span>
                 }
-                <a href="settings/printers" class="btn btn-secondary btn-sm">@L["PrinterRouting.ManageBtn"]</a>
+                <AuthorizeView Policy="@Permissions.PrintersManage">
+                    <a href="printers" class="btn btn-secondary btn-sm">@L["PrinterRouting.ManageBtn"]</a>
+                </AuthorizeView>
             </div>
         </div>
         <div class="grid gap-4 md:grid-cols-2">

@@ -12,6 +12,7 @@ public sealed class CashShiftConfiguration : IEntityTypeConfiguration<CashShift>
         builder.Property(s => s.CashierName).HasMaxLength(CashShift.NameMaxLength).IsRequired();
         builder.Property(s => s.OpeningAmount).HasPrecision(18, 4);
         builder.Property(s => s.CountedAmount).HasPrecision(18, 4);
+        builder.Property(s => s.BusinessDate);
         builder.Property(s => s.Version).IsConcurrencyToken();
         builder.Ignore(s => s.ExpectedAmount);
         builder.Ignore(s => s.Difference);

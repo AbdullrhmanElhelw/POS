@@ -17,12 +17,16 @@ public partial class ShiftDetail
     private IReadOnlyList<string> _errors = [];
     private bool _notFound;
     private bool _busy;
+    private bool _isDailyMode;
 
     [Parameter]
     public int Id { get; set; }
 
     [Inject]
     private IStringLocalizer<SharedResource> L { get; set; } = default!;
+
+    [Inject]
+    private POS.Application.Modules.Sales.ISalesSettings SalesSettings { get; set; } = default!;
 
     private string DifferenceClass => _shift?.Difference switch
     {
@@ -71,6 +75,7 @@ public partial class ShiftDetail
 
     private async Task LoadAsync()
     {
+        _isDailyMode = (await SalesSettings.GetAsync(CancellationToken.None)).WorkMode == POS.Domain.Settings.WorkMode.DailyClose;
         var shift = await Sender.Send(new GetShiftQuery(Id));
         _notFound = !shift.IsSuccess;
         _shift = shift.Value;

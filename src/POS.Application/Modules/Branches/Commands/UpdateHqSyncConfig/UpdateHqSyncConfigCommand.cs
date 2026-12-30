@@ -10,5 +10,5 @@ public sealed record UpdateHqSyncConfigCommand(
     string? BranchCode,
     string? BranchSyncKey) : ICommand, IRequirePermission
 {
-    string IRequirePermission.Permission => Permissions.SettingsManage;
+    string IRequirePermission.Permission => Permissions.BranchesManage;
 }

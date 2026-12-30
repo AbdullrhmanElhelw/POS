@@ -13,6 +13,7 @@ public static class CashErrors
     public const string UserRequired = "Cash.Shift.UserRequired";
     public const string UserHasOpenShift = "Cash.Shift.UserHasOpenShift";
     public const string NoOpenShift = "Cash.Shift.NoOpenShift";
+    public const string DayAlreadyOpen = "Cash.Day.AlreadyOpen";
     public const string ShiftNotOpen = "Cash.Shift.NotOpen";
     public const string ShiftNotClosed = "Cash.Shift.NotClosed";
     public const string AlreadyReviewed = "Cash.Shift.AlreadyReviewed";

@@ -7,4 +7,5 @@ namespace POS.Application.Modules.Cash.Shifts.Queries.GetMyOpenShift;
 public sealed record GetMyOpenShiftQuery : IQuery<CashShiftDto>, IRequirePermission
 {
     public string Permission => Permissions.CashView;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.SalesCreate, Permissions.CashShiftOpen];
 }

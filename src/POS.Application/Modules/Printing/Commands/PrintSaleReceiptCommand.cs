@@ -14,4 +14,5 @@ public sealed record PrintSaleReceiptCommand(
     bool PrintKitchen = true) : ICommand, IRequirePermission
 {
     public string Permission => Permissions.SalesView;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.SalesCreate, Permissions.DeliveryDispatch];
 }

@@ -3,6 +3,8 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.JSInterop;
 using Microsoft.Extensions.Localization;
 using POS.Application.Modules.Cash;
+using POS.Application.Modules.Cash.BusinessDay;
+using POS.Application.Modules.Cash.Registers.Queries.ListRegisters;
 using POS.Application.Modules.Cash.Shifts.Queries.GetMyOpenShift;
 using POS.Application.Modules.Catalog.Lookups.Management;
 using POS.Application.Modules.Catalog.Products;
@@ -43,6 +45,15 @@ public partial class Pos : IAsyncDisposable
     private IReadOnlyList<DeliveryZoneDto> _zones = [];
     private IReadOnlyList<string> _errors = [];
     private CashShiftDto? _shift;
+    private IReadOnlyList<CashRegisterDto> _registers = [];
+    private POS.Domain.Settings.WorkMode _workMode = POS.Domain.Settings.WorkMode.Shifts;
+    private DateOnly _businessDate = DateOnly.FromDateTime(DateTime.Now);
+    private int _selectedRegisterId;
+    private decimal _dayOpeningAmount;
+    private bool _closeDayModalOpen;
+    private decimal _dayCloseCounted;
+    private ShiftReportDto? _closedDayReport;
+    private DateOnly _closedDayDate;
     private POS.Domain.Catalog.PriceTier _activePriceTier = POS.Domain.Catalog.PriceTier.Tier1;
     private IReadOnlyDictionary<int, decimal> _stock = new Dictionary<int, decimal>();
 
@@ -103,6 +114,13 @@ public partial class Pos : IAsyncDisposable
     private POS.Application.Modules.Printing.IKitchenPrinterRoutingService KitchenRouting { get; set; } = default!;
 
     private decimal _taxRatePercent;
+    private bool _taxEnabled = true;
+    private bool _serviceChargeEnabled;
+    private decimal _serviceChargePercent;
+
+    private string ActiveCashierName => CurrentUser.UserName ?? _shift?.CashierName ?? string.Empty;
+
+    private decimal EffectiveServiceChargePercent => _orderType == OrderType.DineIn && _serviceChargeEnabled ? _serviceChargePercent : 0m;
 
     private DeliveryZoneDto? SelectedZone => _orderType == OrderType.Delivery
         ? _zones.FirstOrDefault(z => z.Id == _deliveryZoneId)
@@ -111,7 +129,11 @@ public partial class Pos : IAsyncDisposable
     private decimal DeliveryFee => SelectedZone?.Fee ?? 0m;
 
     private SaleTotals Totals => SaleTotals.Calculate(
-        _cart.Select(l => new PricedLine(l.Quantity, l.UnitPrice, l.Discount, l.TaxRatePercent)), _invoiceDiscount, _taxRatePercent);
+        _cart.Select(l => new PricedLine(l.Quantity, l.UnitPrice, l.Discount, l.TaxRatePercent)),
+        _invoiceDiscount,
+        _taxRatePercent,
+        EffectiveServiceChargePercent,
+        _taxEnabled);
 
     private decimal GrandTotal => Totals.Total + DeliveryFee;
 
@@ -164,7 +186,12 @@ public partial class Pos : IAsyncDisposable
     protected override async Task InitializeAsync()
     {
         var business = await Settings.GetAsync(CancellationToken.None);
-        _taxRatePercent = business.TaxRatePercent;
+        _taxEnabled = business.TaxEnabled;
+        _taxRatePercent = business.EffectiveTaxRatePercent;
+        _serviceChargeEnabled = business.ServiceChargeEnabled;
+        _serviceChargePercent = business.ServiceChargePercent;
+        _workMode = business.WorkMode;
+        _businessDate = business.EffectiveBusinessDate;
         _currency = business.CurrencySymbol;
         _activePriceTier = business.ActivePriceTier;
         _format = POS.Application.Modules.Settings.CurrencyFormat.From(business);
@@ -176,18 +203,132 @@ public partial class Pos : IAsyncDisposable
         _shift = shift.Value;
         if (_shift is not null)
         {
-            _warehouses = (await Sender.Send(new ListWarehousesQuery(IncludeInactive: false))).Value ?? [];
-            _warehouseId = _warehouses.FirstOrDefault()?.Id ?? 0;
-            _customers = (await Sender.Send(new SearchCustomersQuery { PageSize = SearchCustomersQuery.MaxPageSize })).Value?.Items ?? [];
-            _categories = (await Sender.Send(new ListLookupsQuery(LookupKind.Category))).Value ?? [];
-            _sections = await ExtendedPos.GetSectionsAsync(activeOnly: true);
-            _sectionId = _sections.FirstOrDefault()?.Id ?? 0;
-            _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
-            _zones = await ExtendedPos.GetZonesAsync(activeOnly: true);
-            await SearchAsync();
+            await LoadPosCatalogAsync();
+        }
+        else if (_workMode == POS.Domain.Settings.WorkMode.DailyClose)
+        {
+            _registers = (await Sender.Send(new ListRegistersQuery(ActiveOnly: true))).Value ?? [];
+            _selectedRegisterId = _registers.FirstOrDefault()?.Id ?? 0;
         }
 
         _loaded = true;
+    }
+
+    private async Task LoadPosCatalogAsync()
+    {
+        _warehouses = (await Sender.Send(new ListWarehousesQuery(IncludeInactive: false))).Value ?? [];
+        _warehouseId = _warehouses.FirstOrDefault()?.Id ?? 0;
+        _customers = (await Sender.Send(new SearchCustomersQuery { PageSize = SearchCustomersQuery.MaxPageSize })).Value?.Items ?? [];
+        _categories = (await Sender.Send(new ListLookupsQuery(LookupKind.Category))).Value ?? [];
+        _sections = await ExtendedPos.GetSectionsAsync(activeOnly: true);
+        _sectionId = _sections.FirstOrDefault()?.Id ?? 0;
+        _tables = await ExtendedPos.GetTablesAsync(activeOnly: true);
+        _zones = await ExtendedPos.GetZonesAsync(activeOnly: true);
+        await SearchAsync();
+    }
+
+    private async Task StartBusinessDayAsync()
+    {
+        if (_saving)
+        {
+            return;
+        }
+
+        _saving = true;
+        _errors = [];
+        try
+        {
+            var result = await Sender.Send(new StartBusinessDayCommand(
+                _selectedRegisterId > 0 ? _selectedRegisterId : null,
+                _dayOpeningAmount));
+            _errors = result.Errors;
+            if (result.IsSuccess)
+            {
+                _shift = (await Sender.Send(new GetMyOpenShiftQuery())).Value;
+                if (_shift is not null)
+                {
+                    await LoadPosCatalogAsync();
+                    Toasts.Success(L["BusinessDay.Started"]);
+                }
+            }
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+
+    private async Task OpenCloseDayModal()
+    {
+        if (_shift is null)
+        {
+            return;
+        }
+
+        _shift = (await Sender.Send(new GetMyOpenShiftQuery())).Value ?? _shift;
+        _dayCloseCounted = _shift.ExpectedAmount;
+        _closeDayModalOpen = true;
+    }
+
+    private async Task CloseBusinessDayAsync()
+    {
+        if (_saving || _shift is null)
+        {
+            return;
+        }
+
+        _saving = true;
+        _errors = [];
+        try
+        {
+            var result = await Sender.Send(new CloseBusinessDayCommand(_shift.Id, _dayCloseCounted));
+            _errors = result.Errors;
+            if (!result.IsSuccess || result.Value is null)
+            {
+                return;
+            }
+
+            var closed = result.Value;
+            _closeDayModalOpen = false;
+            _closedDayDate = closed.ClosedBusinessDate;
+            _businessDate = closed.NextBusinessDate;
+            _closedDayReport = await ExtendedPos.GetShiftReportAsync(closed.ShiftId);
+
+            var settings = await BusinessSettings.GetAsync(CancellationToken.None);
+            var terminal = TerminalConnection.LoadCurrent();
+            var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
+            var overrideMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : (POS.Domain.Settings.PrinterMode?)null;
+            var overrideTarget = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null;
+            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+
+            if (effectiveMode != POS.Domain.Settings.PrinterMode.Browser)
+            {
+                var printResult = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintBusinessDaySummaryCommand(
+                    closed.ShiftId, closed.ClosedBusinessDate, closed.NextBusinessDate, arabic, overrideMode, overrideTarget));
+                if (!printResult.IsSuccess)
+                {
+                    Toasts.Error(string.Join(" ", printResult.Errors.Select(e => L[e].Value)));
+                }
+            }
+            else if (_closedDayReport is not null)
+            {
+                StateHasChanged();
+                await Task.Delay(120);
+                await Js.InvokeVoidAsync("window.print");
+            }
+
+            _shift = null;
+            _cart.Clear();
+            _held.Clear();
+            _registers = (await Sender.Send(new ListRegistersQuery(ActiveOnly: true))).Value ?? [];
+            _selectedRegisterId = _registers.FirstOrDefault()?.Id ?? 0;
+            _dayOpeningAmount = 0m;
+            Toasts.Success(L["BusinessDay.Closed"]);
+        }
+        finally
+        {
+            _saving = false;
+        }
     }
 
     private async Task OnTermChangedAsync(string term)

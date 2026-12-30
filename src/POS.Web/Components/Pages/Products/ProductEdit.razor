@@ -1,6 +1,7 @@
 @page "/products/new"
 @page "/products/{Id:int}/edit"
 @attribute [Authorize(Policy = Permissions.ProductsView)]
+@using POS.Web.Components.Pages.Products.Components
 @inherits ScopedComponentBase
 
 <PageTitle>@Title</PageTitle>
@@ -143,6 +144,18 @@ else
 
         <FormActions Saving="_saving" CancelHref="products" />
     </EditForm>
+        @if (Id is { } productId && _model.Type == POS.Domain.Catalog.ProductType.Sellable)
+        {
+            <div class="xl:col-start-1">
+                <ProductRecipeCard ProductId="productId"
+                                   SellingPrice="_model.SellingPrice"
+                                   Lines="_recipeLines"
+                                   Candidates="_ingredientCandidates"
+                                   Errors="_recipeErrors"
+                                   Saving="_savingRecipe"
+                                   OnSave="SaveRecipeAsync" />
+            </div>
+        }
         <aside class="flex flex-col gap-5 xl:sticky xl:top-24">
             <section class="card">
                 <h2 class="text-base font-semibold text-slate-900">@L["Form.Product.Image"]</h2>

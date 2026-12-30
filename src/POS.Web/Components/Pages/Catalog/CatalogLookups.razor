@@ -1,5 +1,5 @@
 @page "/catalog/lookups"
-@attribute [Authorize(Policy = Permissions.ProductsView)]
+@attribute [Authorize(Policy = Permissions.CatalogLookupsView)]
 @using POS.Web.Components.Pages.Catalog.Lookups
 @inherits ScopedComponentBase
 
@@ -9,7 +9,7 @@
 
 <ErrorList Errors="_errors" />
 
-<AuthorizeView Policy="@Permissions.ProductsUpdate" Context="auth">
+<AuthorizeView Policy="@Permissions.CatalogLookupsManage" Context="auth">
     <Authorized>
         <LookupTabsBar Kinds="Kinds"
                        ActiveKind="_kind"

@@ -5,5 +5,6 @@ namespace POS.Application.Modules.Inventory.Counts;
 
 public sealed record ListStockCountsQuery : IQuery<IReadOnlyList<StockCountDto>>, IRequirePermission
 {
-    public string Permission => Permissions.InventoryView;
+    public string Permission => Permissions.InventoryCountsView;
+    public IReadOnlyList<string>? AlternativePermissions => [Permissions.InventoryCountsManage, Permissions.InventoryView];
 }

@@ -24,10 +24,8 @@
         <AuthorizeView Policy="@Permissions.InventoryAdjust">
             <a href="inventory/movements/new" class="btn btn-secondary">@L["Movements.New"]</a>
         </AuthorizeView>
-        <AuthorizeView Policy="@Permissions.SalesView">
-            <AuthorizeView Policy="@Permissions.ProductsView" Context="advisorProductsAuth">
-                <a href="advisor" class="btn btn-secondary"><Icon Name="chart" Class="h-4 w-4" />@L["Advisor.Title"]</a>
-            </AuthorizeView>
+        <AuthorizeView Policy="@Permissions.AdvisorView">
+            <a href="advisor" class="btn btn-secondary"><Icon Name="chart" Class="h-4 w-4" />@L["Advisor.Title"]</a>
         </AuthorizeView>
     </div>
 </div>
@@ -60,5 +58,5 @@ else if (_summary is not null)
 {
     <DashboardKpiSection Summary="_summary" FormatMoney="Money" />
     <DashboardChartsSection Summary="_summary" Trend="_trend" Payments="_payments" />
-    <DashboardActivitySection Summary="_summary" />
+    <DashboardActivitySection Summary="_summary" IsDailyMode="_isDailyMode" />
 }

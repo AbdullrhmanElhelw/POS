@@ -1,12 +1,12 @@
 @page "/delivery/drivers"
-@attribute [Authorize(Policy = Permissions.SalesView)]
+@attribute [Authorize(Policy = Permissions.DeliveryDriversView)]
 @using POS.Web.Components.Pages.Delivery.Drivers
 @inherits ScopedComponentBase
 
 <PageTitle>@L["Delivery.DriversTitle"]</PageTitle>
 
 <PageHeader Title="@L["Delivery.DriversTitle"]" Subtitle="@L["Delivery.DriversSubtitle"]">
-    <AuthorizeView Policy="@Permissions.SettingsManage">
+    <AuthorizeView Policy="@Permissions.DeliveryDriversManage">
         <button type="button" class="btn btn-primary" @onclick="OpenAdd">+ @L["Delivery.AddDriver"]</button>
     </AuthorizeView>
 </PageHeader>
@@ -34,7 +34,7 @@ else if (_drivers.Count == 0)
 }
 else
 {
-    <AuthorizeView Policy="@Permissions.SettingsManage" Context="auth">
+    <AuthorizeView Policy="@Permissions.DeliveryDriversManage" Context="auth">
         <Authorized>
             <DriversTable Drivers="_drivers" CanManage="true" OnEdit="Edit" />
         </Authorized>

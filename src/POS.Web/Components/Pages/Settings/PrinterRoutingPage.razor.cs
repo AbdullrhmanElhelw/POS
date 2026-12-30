@@ -42,6 +42,8 @@ public partial class PrinterRoutingPage
     private KitchenPrinterDto? _deleteTarget;
     private KitchenDto? _deleteKitchenTarget;
     private bool _saving;
+    private bool _previewOpen;
+    private IReadOnlyList<KitchenTicketPreviewDto> _previewTickets = [];
 
     protected override async Task InitializeAsync()
     {
@@ -253,5 +255,12 @@ public partial class PrinterRoutingPage
         {
             _saving = false;
         }
+    }
+
+    private async Task OpenPreviewAsync()
+    {
+        var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+        _previewTickets = await Routing.PreviewSampleTicketsAsync(_routingLevel, _printBackup, arabic);
+        _previewOpen = true;
     }
 }

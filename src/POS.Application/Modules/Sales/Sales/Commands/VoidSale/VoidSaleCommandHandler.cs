@@ -22,6 +22,7 @@ public sealed class VoidSaleCommandHandler(
     ICashRepository cash,
     ICustomersRepository customers,
     StockLedger ledger,
+    ISalesSettings settings,
     IUnitOfWork unitOfWork,
     ICurrentUser currentUser) : IRequestHandler<VoidSaleCommand, Result>
 {
@@ -35,14 +36,28 @@ public sealed class VoidSaleCommandHandler(
 
         sale.Void(request.Reason, currentUser.UserName);
 
+        var products = (await sales.GetProductsAsync(sale.Items.Select(i => i.ProductId).Distinct().ToList(), cancellationToken))
+            .ToDictionary(p => p.Id);
+
         foreach (var item in sale.Items)
         {
-            await ledger.ApplyAsync(item.ProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity, sale.Number, null, cancellationToken);
+            if (products.TryGetValue(item.ProductId, out var product) && product.RecipeItems.Count > 0)
+            {
+                foreach (var ingredient in product.RecipeItems)
+                {
+                    await ledger.ApplyAsync(ingredient.IngredientProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity * ingredient.Quantity, sale.Number, null, cancellationToken);
+                }
+            }
+            else
+            {
+                await ledger.ApplyAsync(item.ProductId, sale.WarehouseId, StockMovementType.SalesReturn, item.Quantity, sale.Number, null, cancellationToken);
+            }
         }
 
         if (sale.CashAmount > 0)
         {
-            var shiftId = await cash.GetOpenShiftIdForUserAsync(userId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
+            var business = await settings.GetAsync(cancellationToken);
+            var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
             var shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
             shift.Record(CashMovementType.Refund, sale.CashAmount, sale.Number, null, userId);
         }

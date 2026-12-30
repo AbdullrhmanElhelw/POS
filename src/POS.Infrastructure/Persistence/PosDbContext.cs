@@ -21,6 +21,8 @@ public class PosDbContext(DbContextOptions<PosDbContext> options)
 {
     public DbSet<Product> Products => Set<Product>();
 
+    public DbSet<ProductRecipeItem> ProductRecipeItems => Set<ProductRecipeItem>();
+
     public DbSet<Category> Categories => Set<Category>();
 
     public DbSet<Brand> Brands => Set<Brand>();

@@ -3,6 +3,7 @@ using Microsoft.AspNetCore.Components.Web;
 using Microsoft.Extensions.Localization;
 using POS.Application.Modules.Customers;
 using POS.Application.Modules.Inventory.Warehouses;
+using POS.Domain.Settings;
 
 namespace POS.Web.Components.Pages.Sales.PosComponents;
 
@@ -30,6 +31,9 @@ public partial class PosTopBar
     [Parameter] public string RegisterName { get; set; } = string.Empty;
     [Parameter] public string CashierName { get; set; } = string.Empty;
     [Parameter] public string CashierInitial { get; set; } = "?";
+    [Parameter] public WorkMode WorkMode { get; set; } = WorkMode.Shifts;
+    [Parameter] public DateOnly BusinessDate { get; set; }
+    [Parameter] public EventCallback OnEndBusinessDay { get; set; }
 
     private Task OnTermInput(ChangeEventArgs e) => TermChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty);
 
