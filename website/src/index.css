@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+:root {
+  --color-navy: #202a44;
+  --color-coral: #f07863;
+  --color-coral-hover: #e2624c;
+  --color-sand: #f2e8d8;
+  --color-sky: #9cc7db;
+  --color-sky-deep: #4d8ca7;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+    font-family: "IBM Plex Sans Arabic", "Cairo", "Plus Jakarta Sans", system-ui, sans-serif;
+    font-feature-settings: "tnum";
+  }
+
+  html[dir='ltr'] {
+    font-family: "Plus Jakarta Sans", "IBM Plex Sans Arabic", system-ui, sans-serif;
+  }
+
+  body {
+    background-color: #faf9f6;
+    background-image:
+      radial-gradient(60rem 30rem at 100% -10%, rgb(240 120 99 / 0.08), transparent 60%),
+      radial-gradient(50rem 30rem at 0% 110%, rgb(156 199 219 / 0.14), transparent 60%);
+    background-attachment: fixed;
+  }
+}
+
+.brand-card {
+  background: #ffffff;
+  border: 1px solid #e8dac6;
+  box-shadow: 0 12px 32px -18px rgb(32 42 68 / 0.18);
+}
+
+.brand-input {
+  width: 100%;
+  border-radius: 0.875rem;
+  border: 1.5px solid #e8dac6;
+  background-color: #faf9f6;
+  padding: 0.7rem 1rem;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: #202a44;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+  outline: none;
+  appearance: none;
+}
+
+.brand-input:focus {
+  border-color: #202a44;
+  background-color: #ffffff;
+  box-shadow: 0 0 0 4px rgb(32 42 68 / 0.08);
+}
+
+.brand-input::placeholder {
+  color: #94a3b8;
+}
+
+.hero-backdrop {
+  background:
+    radial-gradient(55rem 26rem at 15% 15%, rgb(242 232 216 / 0.7), transparent 65%),
+    radial-gradient(45rem 26rem at 85% 20%, rgb(156 199 219 / 0.25), transparent 65%);
+}
