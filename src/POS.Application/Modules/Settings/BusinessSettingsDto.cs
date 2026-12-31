@@ -40,7 +40,20 @@ public sealed record BusinessSettingsDto(
     bool TaxEnabled = true,
     bool ServiceChargeEnabled = false,
     decimal ServiceChargePercent = 0m,
-    DateOnly? CurrentBusinessDate = null)
+    DateOnly? CurrentBusinessDate = null,
+    int DefaultKitchenPrepMinutes = 20,
+    string CustomerReceiptLang = "ar",
+    string KitchenReceiptLang = "ar",
+    bool ChooseOrderTypeFirst = false,
+    bool UseSalesByBarcode = true,
+    bool RequireVoidReason = true,
+    bool RequireReturnReason = false,
+    bool PricesIncludeTax = false,
+    bool CalcServiceAfterDiscount = true,
+    bool CalcTaxAfterDiscount = true,
+    bool PrintOrderAfterVoid = false,
+    bool PrintSummaryAfterClose = true,
+    bool DeliveryMandatoryCollection = false)
 {
     public decimal EffectiveTaxRatePercent => TaxEnabled ? TaxRatePercent : 0m;
 

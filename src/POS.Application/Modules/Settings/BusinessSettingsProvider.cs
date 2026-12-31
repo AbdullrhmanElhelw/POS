@@ -25,7 +25,11 @@ public sealed class BusinessSettingsProvider(IBusinessSettingsRepository reposit
             s.CurrencyCode, s.CurrencySymbolBefore, s.CurrencyDecimals,
             s.KitchenPrinterMode, s.KitchenPrinterTarget, s.WorkMode, s.KitchenRoutingLevel, s.PrintBackupReceipt,
             s.ActivePriceTier, s.NodeRole, s.HqUrl, s.BranchCode, s.BranchSyncKey, s.BranchDisplayName, s.LastHqSyncAtUtc,
-            s.TaxEnabled, s.ServiceChargeEnabled, s.ServiceChargePercent, s.CurrentBusinessDate);
+            s.TaxEnabled, s.ServiceChargeEnabled, s.ServiceChargePercent, s.CurrentBusinessDate,
+            s.DefaultKitchenPrepMinutes, s.CustomerReceiptLang, s.KitchenReceiptLang,
+            s.ChooseOrderTypeFirst, s.UseSalesByBarcode, s.RequireVoidReason, s.RequireReturnReason,
+            s.PricesIncludeTax, s.CalcServiceAfterDiscount, s.CalcTaxAfterDiscount,
+            s.PrintOrderAfterVoid, s.PrintSummaryAfterClose, s.DeliveryMandatoryCollection);
         cache.Set(CacheKey, dto, TimeSpan.FromMinutes(10));
         return dto;
     }

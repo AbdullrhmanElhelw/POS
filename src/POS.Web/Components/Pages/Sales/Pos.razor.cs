@@ -47,6 +47,10 @@ public partial class Pos : IAsyncDisposable
     private CashShiftDto? _shift;
     private IReadOnlyList<CashRegisterDto> _registers = [];
     private POS.Domain.Settings.WorkMode _workMode = POS.Domain.Settings.WorkMode.Shifts;
+    private bool _pricesIncludeTax;
+    private bool _calcTaxAfterDiscount = true;
+    private bool _calcServiceAfterDiscount = true;
+    private bool _useSalesByBarcode = true;
     private DateOnly _businessDate = DateOnly.FromDateTime(DateTime.Now);
     private int _selectedRegisterId;
     private decimal _dayOpeningAmount;
@@ -133,7 +137,10 @@ public partial class Pos : IAsyncDisposable
         _invoiceDiscount,
         _taxRatePercent,
         EffectiveServiceChargePercent,
-        _taxEnabled);
+        _taxEnabled,
+        _pricesIncludeTax,
+        _calcTaxAfterDiscount,
+        _calcServiceAfterDiscount);
 
     private decimal GrandTotal => Totals.Total + DeliveryFee;
 
@@ -190,6 +197,10 @@ public partial class Pos : IAsyncDisposable
         _taxRatePercent = business.EffectiveTaxRatePercent;
         _serviceChargeEnabled = business.ServiceChargeEnabled;
         _serviceChargePercent = business.ServiceChargePercent;
+        _pricesIncludeTax = business.PricesIncludeTax;
+        _calcTaxAfterDiscount = business.CalcTaxAfterDiscount;
+        _calcServiceAfterDiscount = business.CalcServiceAfterDiscount;
+        _useSalesByBarcode = business.UseSalesByBarcode;
         _workMode = business.WorkMode;
         _businessDate = business.EffectiveBusinessDate;
         _currency = business.CurrencySymbol;
@@ -299,9 +310,9 @@ public partial class Pos : IAsyncDisposable
             var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
             var overrideMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : (POS.Domain.Settings.PrinterMode?)null;
             var overrideTarget = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null;
-            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var arabic = settings.CustomerReceiptLang == "ar";
 
-            if (effectiveMode != POS.Domain.Settings.PrinterMode.Browser)
+            if (settings.PrintSummaryAfterClose && effectiveMode != POS.Domain.Settings.PrinterMode.Browser)
             {
                 var printResult = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintBusinessDaySummaryCommand(
                     closed.ShiftId, closed.ClosedBusinessDate, closed.NextBusinessDate, arabic, overrideMode, overrideTarget));
@@ -371,7 +382,7 @@ public partial class Pos : IAsyncDisposable
 
     private async Task OnSearchKeyDown(KeyboardEventArgs args)
     {
-        if (args.Key != "Enter" || _products.Count == 0)
+        if (!_useSalesByBarcode || args.Key != "Enter" || _products.Count == 0)
         {
             return;
         }
@@ -794,7 +805,8 @@ public partial class Pos : IAsyncDisposable
         var effectiveMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : settings.PrinterMode;
         var overrideMode = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterMode : (POS.Domain.Settings.PrinterMode?)null;
         var overrideTarget = terminal.UseLocalReceiptPrinter ? terminal.ReceiptPrinterTarget : null;
-        var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+        var arabic = settings.CustomerReceiptLang == "ar";
+        var kitchenArabic = settings.KitchenReceiptLang == "ar";
 
         var hasCategoryPrinters = (await KitchenRouting.GetPrintersAsync()).Any(p => p.IsActive);
 
@@ -803,7 +815,7 @@ public partial class Pos : IAsyncDisposable
             if (settings.KitchenPrinterMode != POS.Domain.Settings.PrinterMode.Browser || hasCategoryPrinters)
             {
                 var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintSaleReceiptCommand(
-                    saleId, arabic, overrideMode, overrideTarget, PrintReceipt: false, PrintKitchen: true));
+                    saleId, kitchenArabic, overrideMode, overrideTarget, PrintReceipt: false, PrintKitchen: true));
                 if (!print.IsSuccess)
                 {
                     Toasts.Error(string.Join(" ", print.Errors.Select(e => L[e].Value)));
@@ -844,7 +856,7 @@ public partial class Pos : IAsyncDisposable
 
         if (hasDirectPrinter)
         {
-            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var arabic = settings.KitchenReceiptLang == "ar";
             var print = await Sender.Send(new POS.Application.Modules.Printing.Commands.PrintKitchenTicketCommand(orderId, arabic));
             if (!print.IsSuccess)
             {

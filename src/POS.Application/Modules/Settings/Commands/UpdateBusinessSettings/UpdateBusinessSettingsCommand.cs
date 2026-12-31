@@ -22,7 +22,20 @@ public sealed record UpdateBusinessSettingsCommand(
     POS.Domain.Catalog.PriceTier ActivePriceTier = POS.Domain.Catalog.PriceTier.Tier1,
     bool TaxEnabled = true,
     bool ServiceChargeEnabled = false,
-    decimal ServiceChargePercent = 0m) : ICommand, IRequirePermission
+    decimal ServiceChargePercent = 0m,
+    int DefaultKitchenPrepMinutes = 20,
+    string CustomerReceiptLang = "ar",
+    string KitchenReceiptLang = "ar",
+    bool ChooseOrderTypeFirst = false,
+    bool UseSalesByBarcode = true,
+    bool RequireVoidReason = true,
+    bool RequireReturnReason = false,
+    bool PricesIncludeTax = false,
+    bool CalcServiceAfterDiscount = true,
+    bool CalcTaxAfterDiscount = true,
+    bool PrintOrderAfterVoid = false,
+    bool PrintSummaryAfterClose = true,
+    bool DeliveryMandatoryCollection = false) : ICommand, IRequirePermission
 {
     public string Permission => Permissions.SettingsManage;
 }

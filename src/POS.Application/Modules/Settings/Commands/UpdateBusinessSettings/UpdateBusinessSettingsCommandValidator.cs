@@ -17,5 +17,8 @@ public sealed class UpdateBusinessSettingsCommandValidator : AbstractValidator<U
         RuleFor(x => x.Address).MaximumLength(BusinessSettings.ContactMaxLength).WithMessage(SettingsErrors.ContactTooLong);
         RuleFor(x => x.TaxNumber).MaximumLength(BusinessSettings.ContactMaxLength).WithMessage(SettingsErrors.ContactTooLong);
         RuleFor(x => x.ReceiptFooter).MaximumLength(BusinessSettings.FooterMaxLength).WithMessage(SettingsErrors.FooterTooLong);
+        RuleFor(x => x.DefaultKitchenPrepMinutes).InclusiveBetween(1, 240);
+        RuleFor(x => x.CustomerReceiptLang).Must(l => l is "ar" or "en");
+        RuleFor(x => x.KitchenReceiptLang).Must(l => l is "ar" or "en");
     }
 }

@@ -1,0 +1,55 @@
+<section class="card space-y-5">
+    <h2 class="text-base font-bold text-slate-900">@L["Settings.OperationsTitle"]</h2>
+
+    <div class="grid gap-4 sm:grid-cols-3">
+        <FormField Label="@L["Settings.KitchenPrepMinutes"]" For="kitchen-prep-minutes">
+            <input id="kitchen-prep-minutes"
+                   type="number"
+                   min="1"
+                   max="240"
+                   class="input tabular-nums"
+                   value="@DefaultKitchenPrepMinutes"
+                   @onchange="OnPrepMinutesChanged" />
+        </FormField>
+
+        <FormField Label="@L["Settings.CustomerReceiptLang"]" For="customer-receipt-lang">
+            <select id="customer-receipt-lang"
+                    class="input"
+                    value="@CustomerReceiptLang"
+                    @onchange="e => CustomerReceiptLangChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)">
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+            </select>
+        </FormField>
+
+        <FormField Label="@L["Settings.KitchenReceiptLang"]" For="kitchen-receipt-lang">
+            <select id="kitchen-receipt-lang"
+                    class="input"
+                    value="@KitchenReceiptLang"
+                    @onchange="e => KitchenReceiptLangChanged.InvokeAsync(e.Value?.ToString() ?? string.Empty)">
+                <option value="ar">العربية</option>
+                <option value="en">English</option>
+            </select>
+        </FormField>
+    </div>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@PrintOrderAfterVoid" @onchange="e => PrintOrderAfterVoidChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.PrintOrderAfterVoid"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@PrintSummaryAfterClose" @onchange="e => PrintSummaryAfterCloseChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.PrintSummaryAfterClose"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@DeliveryMandatoryCollection" @onchange="e => DeliveryMandatoryCollectionChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.DeliveryMandatoryCollection"]
+        </label>
+    </div>
+</section>

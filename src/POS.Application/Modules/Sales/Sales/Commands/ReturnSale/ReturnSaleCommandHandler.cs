@@ -39,6 +39,11 @@ public sealed class ReturnSaleCommandHandler(
         var sale = await sales.GetSaleAsync(request.SaleId, cancellationToken) ?? throw new DomainException(SalesErrors.NotFound);
         var userId = currentUser.UserId ?? throw new DomainException(CashErrors.UserRequired);
         var business = await settings.GetAsync(cancellationToken);
+        if (business.RequireReturnReason && string.IsNullOrWhiteSpace(request.Reason))
+        {
+            throw new DomainException(SalesErrors.ReturnReasonRequired);
+        }
+
         var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
         var shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
 

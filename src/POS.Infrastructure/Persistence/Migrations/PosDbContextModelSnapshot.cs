@@ -2146,6 +2146,19 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(100)
                         .HasColumnType("nvarchar(100)");
 
+                    b.Property<bool>("CalcServiceAfterDiscount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("CalcTaxAfterDiscount")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
+
+                    b.Property<bool>("ChooseOrderTypeFirst")
+                        .HasColumnType("bit");
+
                     b.Property<DateTime>("CreatedAtUtc")
                         .HasColumnType("datetime2");
 
@@ -2176,6 +2189,21 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<DateOnly?>("CurrentBusinessDate")
                         .HasColumnType("date");
 
+                    b.Property<string>("CustomerReceiptLang")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)")
+                        .HasDefaultValue("ar");
+
+                    b.Property<int>("DefaultKitchenPrepMinutes")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int")
+                        .HasDefaultValue(20);
+
+                    b.Property<bool>("DeliveryMandatoryCollection")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("ExpensesNeedApproval")
                         .HasColumnType("bit");
 
@@ -2199,6 +2227,13 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<string>("KitchenPrinterTarget")
                         .HasMaxLength(120)
                         .HasColumnType("nvarchar(120)");
+
+                    b.Property<string>("KitchenReceiptLang")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(5)
+                        .HasColumnType("nvarchar(5)")
+                        .HasDefaultValue("ar");
 
                     b.Property<int>("KitchenRoutingLevel")
                         .HasColumnType("int");
@@ -2224,11 +2259,22 @@ namespace POS.Infrastructure.Persistence.Migrations
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
 
+                    b.Property<bool>("PricesIncludeTax")
+                        .HasColumnType("bit");
+
                     b.Property<bool>("PrintAfterSale")
                         .HasColumnType("bit");
 
                     b.Property<bool>("PrintBackupReceipt")
                         .HasColumnType("bit");
+
+                    b.Property<bool>("PrintOrderAfterVoid")
+                        .HasColumnType("bit");
+
+                    b.Property<bool>("PrintSummaryAfterClose")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("PrinterMode")
                         .HasColumnType("int");
@@ -2250,6 +2296,16 @@ namespace POS.Infrastructure.Persistence.Migrations
                     b.Property<string>("ReceiptFooter")
                         .HasMaxLength(200)
                         .HasColumnType("nvarchar(200)");
+
+                    b.Property<bool>("RequireReturnReason")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(false);
+
+                    b.Property<bool>("RequireVoidReason")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<bool>("ServiceChargeEnabled")
                         .ValueGeneratedOnAdd()
@@ -2282,6 +2338,11 @@ namespace POS.Infrastructure.Persistence.Migrations
 
                     b.Property<DateTime?>("UpdatedAtUtc")
                         .HasColumnType("datetime2");
+
+                    b.Property<bool>("UseSalesByBarcode")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bit")
+                        .HasDefaultValue(true);
 
                     b.Property<int>("WorkMode")
                         .HasColumnType("int");

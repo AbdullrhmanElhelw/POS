@@ -92,9 +92,9 @@ public static class ReceiptDocumentFactory
     }
 
     public static ReceiptDocument KitchenFromSale(SaleDto sale, BusinessSettingsDto settings, bool arabic, TimeZoneInfo? zone = null) =>
-        KitchenFromSaleItems(sale, sale.Items, arabic, zone);
+        KitchenFromSaleItems(sale, sale.Items, arabic, zone, prepMinutes: settings.DefaultKitchenPrepMinutes);
 
-    public static ReceiptDocument KitchenFromSaleItems(SaleDto sale, IReadOnlyList<SaleItemDto> sourceItems, bool arabic, TimeZoneInfo? zone = null, string? stationName = null)
+    public static ReceiptDocument KitchenFromSaleItems(SaleDto sale, IReadOnlyList<SaleItemDto> sourceItems, bool arabic, TimeZoneInfo? zone = null, string? stationName = null, int? prepMinutes = null)
     {
         var l = arabic ? Arabic : English;
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(sale.CreatedAtUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local);
@@ -114,6 +114,10 @@ public static class ReceiptDocumentFactory
             $"{l.Date}: {local:yyyy-MM-dd HH:mm}",
             $"{l.Cashier}: {sale.CashierName}",
         };
+        if (prepMinutes is > 0)
+        {
+            info.Add(arabic ? $"وقت التحضير المستهدف: {prepMinutes} دقيقة" : $"Target prep: {prepMinutes} min");
+        }
         var items = sourceItems.Select(i =>
         {
             var name = string.IsNullOrWhiteSpace(i.Note) ? i.ProductName : $"{i.ProductName} ({i.Note})";
@@ -137,7 +141,8 @@ public static class ReceiptDocumentFactory
         IReadOnlyList<POS.Application.Modules.Restaurant.TableOrderItemInput> source,
         bool arabic,
         TimeZoneInfo? zone = null,
-        string? stationName = null)
+        string? stationName = null,
+        int? prepMinutes = null)
     {
         var l = arabic ? Arabic : English;
         var local = TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(order.CreatedAtUtc, DateTimeKind.Utc), zone ?? TimeZoneInfo.Local);
@@ -152,6 +157,10 @@ public static class ReceiptDocumentFactory
             $"{l.Date}: {local:yyyy-MM-dd HH:mm}",
             $"{l.Cashier}: {order.CashierName}",
         };
+        if (prepMinutes is > 0)
+        {
+            info.Add(arabic ? $"وقت التحضير المستهدف: {prepMinutes} دقيقة" : $"Target prep: {prepMinutes} min");
+        }
         var items = source.Select(i =>
         {
             var name = string.IsNullOrWhiteSpace(i.Note) ? i.ProductName : $"{i.ProductName} ({i.Note})";

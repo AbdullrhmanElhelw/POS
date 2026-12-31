@@ -39,5 +39,14 @@ public sealed class BusinessSettingsConfiguration : IEntityTypeConfiguration<Bus
         builder.Property(s => s.BranchCode).HasMaxLength(POS.Domain.Branches.Branch.CodeMaxLength);
         builder.Property(s => s.BranchSyncKey).HasMaxLength(POS.Domain.Branches.Branch.SyncKeyMaxLength);
         builder.Property(s => s.BranchDisplayName).HasMaxLength(POS.Domain.Branches.Branch.NameMaxLength);
+        builder.Property(s => s.DefaultKitchenPrepMinutes).HasDefaultValue(20);
+        builder.Property(s => s.CustomerReceiptLang).HasMaxLength(5).IsRequired().HasDefaultValue("ar");
+        builder.Property(s => s.KitchenReceiptLang).HasMaxLength(5).IsRequired().HasDefaultValue("ar");
+        builder.Property(s => s.UseSalesByBarcode).HasDefaultValue(true);
+        builder.Property(s => s.RequireVoidReason).HasDefaultValue(true);
+        builder.Property(s => s.RequireReturnReason).HasDefaultValue(false);
+        builder.Property(s => s.CalcServiceAfterDiscount).HasDefaultValue(true);
+        builder.Property(s => s.CalcTaxAfterDiscount).HasDefaultValue(true);
+        builder.Property(s => s.PrintSummaryAfterClose).HasDefaultValue(true);
     }
 }

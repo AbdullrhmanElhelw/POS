@@ -33,8 +33,9 @@ public sealed class VoidSaleCommandHandler(
     {
         var sale = await sales.GetSaleAsync(request.SaleId, cancellationToken) ?? throw new DomainException(SalesErrors.NotFound);
         var userId = currentUser.UserId ?? throw new DomainException(CashErrors.UserRequired);
+        var business = await settings.GetAsync(cancellationToken);
 
-        sale.Void(request.Reason, currentUser.UserName);
+        sale.Void(request.Reason, currentUser.UserName, business.RequireVoidReason);
 
         var products = (await sales.GetProductsAsync(sale.Items.Select(i => i.ProductId).Distinct().ToList(), cancellationToken))
             .ToDictionary(p => p.Id);
@@ -56,7 +57,6 @@ public sealed class VoidSaleCommandHandler(
 
         if (sale.CashAmount > 0)
         {
-            var business = await settings.GetAsync(cancellationToken);
             var shiftId = await cash.ResolveActiveShiftIdAsync(userId, business.WorkMode, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
             var shift = await cash.GetShiftAsync(shiftId, cancellationToken) ?? throw new DomainException(CashErrors.NoOpenShift);
             shift.Record(CashMovementType.Refund, sale.CashAmount, sale.Number, null, userId);

@@ -23,6 +23,7 @@ public static class SalesErrors
     public const string ReturnQuantityExceeded = "Sales.Return.QuantityExceeded";
     public const string ReturnNeedsCustomer = "Sales.Return.NeedsCustomer";
     public const string ReturnReasonTooLong = "Sales.Return.ReasonTooLong";
+    public const string ReturnReasonRequired = "Sales.Return.ReasonRequired";
     public const string ProductDiscountNotAllowed = "Sales.Product.DiscountNotAllowed";
     public const string VoidAlreadyDone = "Sales.Void.AlreadyDone";
     public const string VoidHasReturns = "Sales.Void.HasReturns";

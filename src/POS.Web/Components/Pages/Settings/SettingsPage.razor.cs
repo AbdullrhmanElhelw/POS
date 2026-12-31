@@ -12,7 +12,29 @@ namespace POS.Web.Components.Pages.Settings;
 
 public partial class SettingsPage
 {
+    private enum SettingsTab
+    {
+        General,
+        SalesAndTax,
+        Operations,
+        Printers,
+    }
+
+    private SettingsTab _activeTab = SettingsTab.General;
     private IReadOnlyList<string> _errors = [];
+    private int _defaultKitchenPrepMinutes = 20;
+    private string _customerReceiptLang = "ar";
+    private string _kitchenReceiptLang = "ar";
+    private bool _chooseOrderTypeFirst;
+    private bool _useSalesByBarcode = true;
+    private bool _requireVoidReason = true;
+    private bool _requireReturnReason;
+    private bool _pricesIncludeTax;
+    private bool _calcServiceAfterDiscount = true;
+    private bool _calcTaxAfterDiscount = true;
+    private bool _printOrderAfterVoid;
+    private bool _printSummaryAfterClose = true;
+    private bool _deliveryMandatoryCollection;
     private string _name = string.Empty;
     private decimal _tax;
     private bool _taxEnabled = true;
@@ -93,6 +115,19 @@ public partial class SettingsPage
             _kitchenPrinterMode = settings.KitchenPrinterMode;
             _kitchenPrinterTarget = settings.KitchenPrinterTarget;
             _logo = settings.LogoFileName;
+            _defaultKitchenPrepMinutes = settings.DefaultKitchenPrepMinutes;
+            _customerReceiptLang = settings.CustomerReceiptLang;
+            _kitchenReceiptLang = settings.KitchenReceiptLang;
+            _chooseOrderTypeFirst = settings.ChooseOrderTypeFirst;
+            _useSalesByBarcode = settings.UseSalesByBarcode;
+            _requireVoidReason = settings.RequireVoidReason;
+            _requireReturnReason = settings.RequireReturnReason;
+            _pricesIncludeTax = settings.PricesIncludeTax;
+            _calcServiceAfterDiscount = settings.CalcServiceAfterDiscount;
+            _calcTaxAfterDiscount = settings.CalcTaxAfterDiscount;
+            _printOrderAfterVoid = settings.PrintOrderAfterVoid;
+            _printSummaryAfterClose = settings.PrintSummaryAfterClose;
+            _deliveryMandatoryCollection = settings.DeliveryMandatoryCollection;
         }
     }
 
@@ -144,7 +179,11 @@ public partial class SettingsPage
             var result = await Sender.Send(new UpdateBusinessSettingsCommand(
                 _name, _tax, _footer, _currency, _prefix, _maxDiscount, _allowNegative, _phone, _address, _taxNumber, _thermal,
                 _currencyCode, _symbolBefore, _decimals, _workMode, _activePriceTier,
-                _taxEnabled, _serviceChargeEnabled, _serviceChargePercent));
+                _taxEnabled, _serviceChargeEnabled, _serviceChargePercent,
+                _defaultKitchenPrepMinutes, _customerReceiptLang, _kitchenReceiptLang,
+                _chooseOrderTypeFirst, _useSalesByBarcode, _requireVoidReason, _requireReturnReason,
+                _pricesIncludeTax, _calcServiceAfterDiscount, _calcTaxAfterDiscount,
+                _printOrderAfterVoid, _printSummaryAfterClose, _deliveryMandatoryCollection));
             if (result.IsSuccess)
             {
                 result = await Sender.Send(new POS.Application.Modules.Settings.Commands.UpdateExpenseApproval.UpdateExpenseApprovalCommand(_expenseApproval));

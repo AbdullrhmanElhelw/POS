@@ -11,24 +11,22 @@ namespace POS.Infrastructure.Persistence.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "DemoRequests",
-                columns: table => new
-                {
-                    Id = table.Column<int>(type: "int", nullable: false)
-                        .Annotation("SqlServer:Identity", "1, 1"),
-                    ContactName = table.Column<string>(type: "nvarchar(120)", maxLength: 120, nullable: false),
-                    Phone = table.Column<string>(type: "nvarchar(30)", maxLength: 30, nullable: false),
-                    BusinessName = table.Column<string>(type: "nvarchar(150)", maxLength: 150, nullable: false),
-                    BranchCount = table.Column<int>(type: "int", nullable: false, defaultValue: 1),
-                    Notes = table.Column<string>(type: "nvarchar(500)", maxLength: 500, nullable: true),
-                    CreatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: false),
-                    UpdatedAtUtc = table.Column<DateTime>(type: "datetime2", nullable: true)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_DemoRequests", x => x.Id);
-                });
+            migrationBuilder.Sql("""
+                IF OBJECT_ID(N'[DemoRequests]', N'U') IS NULL
+                BEGIN
+                    CREATE TABLE [DemoRequests] (
+                        [Id] int NOT NULL IDENTITY,
+                        [ContactName] nvarchar(120) NOT NULL,
+                        [Phone] nvarchar(30) NOT NULL,
+                        [BusinessName] nvarchar(150) NOT NULL,
+                        [BranchCount] int NOT NULL DEFAULT 1,
+                        [Notes] nvarchar(500) NULL,
+                        [CreatedAtUtc] datetime2 NOT NULL,
+                        [UpdatedAtUtc] datetime2 NULL,
+                        CONSTRAINT [PK_DemoRequests] PRIMARY KEY ([Id])
+                    );
+                END
+                """);
         }
 
         /// <inheritdoc />

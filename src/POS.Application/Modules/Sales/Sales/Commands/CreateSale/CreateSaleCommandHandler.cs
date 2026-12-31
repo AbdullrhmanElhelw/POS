@@ -69,7 +69,8 @@ public sealed class CreateSaleCommandHandler(
         var sale = Sale.Create(
             shift.Id, userId, currentUser.UserName, customer?.Id, warehouse.Id, lines, request.InvoiceDiscount, business.TaxRatePercent,
             new SaleTender(request.CashTendered, request.CardAmount, request.CreditAmount), business.InvoicePrefix, business.MaxDiscountPercent, request.DeliveryFee,
-            serviceChargePercent, business.TaxEnabled);
+            serviceChargePercent, business.TaxEnabled,
+            business.PricesIncludeTax, business.CalcTaxAfterDiscount, business.CalcServiceAfterDiscount);
 
         sale.SetReceiptSequence(await sales.GetNextReceiptSequenceAsync(cancellationToken));
         sale.SetOrderContext(request.OrderType, request.TableId, request.TableName, request.DeliveryZoneId, request.DeliveryZoneName, request.DeliveryAddress);

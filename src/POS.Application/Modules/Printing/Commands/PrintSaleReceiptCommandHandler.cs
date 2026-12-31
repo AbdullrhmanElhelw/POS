@@ -67,8 +67,9 @@ public sealed class PrintSaleReceiptCommandHandler(
                 foreach (var group in groups)
                 {
                     var target = group.First().Target!;
+                    var kitchenArabic = business.KitchenReceiptLang == "ar";
                     var kitchenDoc = ReceiptDocumentFactory.KitchenFromSaleItems(
-                        sale, group.Select(x => x.Item).ToList(), request.Arabic, stationName: target.StationName);
+                        sale, group.Select(x => x.Item).ToList(), kitchenArabic, stationName: target.StationName, prepMinutes: business.DefaultKitchenPrepMinutes);
                     await transport.SendAsync(target.Config, PrintJobBuilder.Build(kitchenDoc, target.Config, renderer), cancellationToken);
                 }
 

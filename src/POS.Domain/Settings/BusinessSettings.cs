@@ -37,6 +37,32 @@ public sealed class BusinessSettings : Entity
     /// <summary>Dine-In service charge percent applied to the net subtotal after discounts.</summary>
     public decimal ServiceChargePercent { get; private set; }
 
+    public int DefaultKitchenPrepMinutes { get; private set; } = 20;
+
+    public string CustomerReceiptLang { get; private set; } = "ar";
+
+    public string KitchenReceiptLang { get; private set; } = "ar";
+
+    public bool ChooseOrderTypeFirst { get; private set; }
+
+    public bool UseSalesByBarcode { get; private set; } = true;
+
+    public bool RequireVoidReason { get; private set; } = true;
+
+    public bool RequireReturnReason { get; private set; }
+
+    public bool PricesIncludeTax { get; private set; }
+
+    public bool CalcServiceAfterDiscount { get; private set; } = true;
+
+    public bool CalcTaxAfterDiscount { get; private set; } = true;
+
+    public bool PrintOrderAfterVoid { get; private set; }
+
+    public bool PrintSummaryAfterClose { get; private set; } = true;
+
+    public bool DeliveryMandatoryCollection { get; private set; }
+
     public decimal EffectiveTaxRatePercent => TaxEnabled ? TaxRatePercent : 0m;
 
     public decimal EffectiveServiceChargePercent => ServiceChargeEnabled ? ServiceChargePercent : 0m;
@@ -309,6 +335,20 @@ public sealed class BusinessSettings : Entity
         {
             ActivePriceTier = values.ActivePriceTier;
         }
+
+        DefaultKitchenPrepMinutes = Math.Clamp(values.DefaultKitchenPrepMinutes, 1, 240);
+        CustomerReceiptLang = values.CustomerReceiptLang == "en" ? "en" : "ar";
+        KitchenReceiptLang = values.KitchenReceiptLang == "en" ? "en" : "ar";
+        ChooseOrderTypeFirst = values.ChooseOrderTypeFirst;
+        UseSalesByBarcode = values.UseSalesByBarcode;
+        RequireVoidReason = values.RequireVoidReason;
+        RequireReturnReason = values.RequireReturnReason;
+        PricesIncludeTax = values.PricesIncludeTax;
+        CalcServiceAfterDiscount = values.CalcServiceAfterDiscount;
+        CalcTaxAfterDiscount = values.CalcTaxAfterDiscount;
+        PrintOrderAfterVoid = values.PrintOrderAfterVoid;
+        PrintSummaryAfterClose = values.PrintSummaryAfterClose;
+        DeliveryMandatoryCollection = values.DeliveryMandatoryCollection;
 
         MarkUpdated();
     }

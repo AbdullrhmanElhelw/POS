@@ -15,7 +15,11 @@ public sealed class UpdateBusinessSettingsCommandHandler(IBusinessSettingsReposi
             request.BusinessName, request.TaxRatePercent, request.ReceiptFooter, request.CurrencySymbol, request.InvoicePrefix,
             request.MaxDiscountPercent, request.AllowNegativeStock, request.Phone, request.Address, request.TaxNumber, request.ThermalReceipt,
             request.CurrencyCode, request.CurrencySymbolBefore, request.CurrencyDecimals, request.WorkMode, request.ActivePriceTier,
-            request.TaxEnabled, request.ServiceChargeEnabled, request.ServiceChargePercent));
+            request.TaxEnabled, request.ServiceChargeEnabled, request.ServiceChargePercent,
+            request.DefaultKitchenPrepMinutes, request.CustomerReceiptLang, request.KitchenReceiptLang,
+            request.ChooseOrderTypeFirst, request.UseSalesByBarcode, request.RequireVoidReason, request.RequireReturnReason,
+            request.PricesIncludeTax, request.CalcServiceAfterDiscount, request.CalcTaxAfterDiscount,
+            request.PrintOrderAfterVoid, request.PrintSummaryAfterClose, request.DeliveryMandatoryCollection));
         await unitOfWork.SaveChangesAsync(cancellationToken);
         provider.Invalidate();
         return Result.Success();

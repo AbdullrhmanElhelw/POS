@@ -16,34 +16,73 @@
 
 <ErrorList Errors="_errors" />
 
-<div class="grid gap-6 lg:grid-cols-2 lg:items-start">
-    <SettingsBusinessCard @bind-Name="_name"
-                          @bind-Phone="_phone"
-                          @bind-TaxNumber="_taxNumber"
-                          @bind-Address="_address"
-                          @bind-Prefix="_prefix"
-                          @bind-Tax="_tax"
-                          @bind-TaxEnabled="_taxEnabled"
-                          @bind-ServiceChargeEnabled="_serviceChargeEnabled"
-                          @bind-ServiceChargePercent="_serviceChargePercent"
-                          @bind-Footer="_footer"
-                          Logo="_logo"
-                          LogoPreview="_logoPreview"
-                          OnUploadLogo="UploadLogoAsync"
-                          OnRemoveLogo="RemoveLogoAsync" />
+<div class="settings-tabs" role="tablist">
+    <button type="button" role="tab" class="settings-tab @(_activeTab == SettingsTab.General ? "settings-tab-active" : "")" @onclick="() => _activeTab = SettingsTab.General">
+        @L["Settings.Tab.General"]
+    </button>
+    <button type="button" role="tab" class="settings-tab @(_activeTab == SettingsTab.SalesAndTax ? "settings-tab-active" : "")" @onclick="() => _activeTab = SettingsTab.SalesAndTax">
+        @L["Settings.Tab.SalesAndTax"]
+    </button>
+    <button type="button" role="tab" class="settings-tab @(_activeTab == SettingsTab.Operations ? "settings-tab-active" : "")" @onclick="() => _activeTab = SettingsTab.Operations">
+        @L["Settings.Tab.Operations"]
+    </button>
+    <button type="button" role="tab" class="settings-tab @(_activeTab == SettingsTab.Printers ? "settings-tab-active" : "")" @onclick="() => _activeTab = SettingsTab.Printers">
+        @L["Settings.Tab.Printers"]
+    </button>
+</div>
 
-    <div class="flex flex-col gap-6">
-        <SettingsCurrencyRulesCard @bind-CurrencyCode="_currencyCode"
-                                   @bind-Currency="_currency"
-                                   @bind-SymbolBefore="_symbolBefore"
-                                   @bind-Decimals="_decimals"
-                                   PreviewMoney="@PreviewMoney"
-                                   @bind-MaxDiscount="_maxDiscount"
-                                   @bind-AllowNegative="_allowNegative"
-                                   @bind-ExpenseApproval="_expenseApproval"
-                                   @bind-WorkMode="_workMode"
-                                   @bind-ActivePriceTier="_activePriceTier" />
+<div class="space-y-6">
+    @if (_activeTab == SettingsTab.General)
+    {
+        <div class="grid gap-6 lg:grid-cols-2 lg:items-start">
+            <SettingsBusinessCard @bind-Name="_name"
+                                  @bind-Phone="_phone"
+                                  @bind-TaxNumber="_taxNumber"
+                                  @bind-Address="_address"
+                                  @bind-Prefix="_prefix"
+                                  @bind-Tax="_tax"
+                                  @bind-TaxEnabled="_taxEnabled"
+                                  @bind-ServiceChargeEnabled="_serviceChargeEnabled"
+                                  @bind-ServiceChargePercent="_serviceChargePercent"
+                                  @bind-Footer="_footer"
+                                  Logo="_logo"
+                                  LogoPreview="_logoPreview"
+                                  OnUploadLogo="UploadLogoAsync"
+                                  OnRemoveLogo="RemoveLogoAsync" />
 
+            <SettingsCurrencyRulesCard @bind-CurrencyCode="_currencyCode"
+                                       @bind-Currency="_currency"
+                                       @bind-SymbolBefore="_symbolBefore"
+                                       @bind-Decimals="_decimals"
+                                       PreviewMoney="@PreviewMoney"
+                                       @bind-MaxDiscount="_maxDiscount"
+                                       @bind-AllowNegative="_allowNegative"
+                                       @bind-ExpenseApproval="_expenseApproval"
+                                       @bind-WorkMode="_workMode"
+                                       @bind-ActivePriceTier="_activePriceTier" />
+        </div>
+    }
+    else if (_activeTab == SettingsTab.SalesAndTax)
+    {
+        <SettingsSalesTaxCard @bind-PricesIncludeTax="_pricesIncludeTax"
+                              @bind-CalcTaxAfterDiscount="_calcTaxAfterDiscount"
+                              @bind-CalcServiceAfterDiscount="_calcServiceAfterDiscount"
+                              @bind-ChooseOrderTypeFirst="_chooseOrderTypeFirst"
+                              @bind-UseSalesByBarcode="_useSalesByBarcode"
+                              @bind-RequireVoidReason="_requireVoidReason"
+                              @bind-RequireReturnReason="_requireReturnReason" />
+    }
+    else if (_activeTab == SettingsTab.Operations)
+    {
+        <SettingsOperationsCard @bind-DefaultKitchenPrepMinutes="_defaultKitchenPrepMinutes"
+                                @bind-CustomerReceiptLang="_customerReceiptLang"
+                                @bind-KitchenReceiptLang="_kitchenReceiptLang"
+                                @bind-PrintOrderAfterVoid="_printOrderAfterVoid"
+                                @bind-PrintSummaryAfterClose="_printSummaryAfterClose"
+                                @bind-DeliveryMandatoryCollection="_deliveryMandatoryCollection" />
+    }
+    else if (_activeTab == SettingsTab.Printers)
+    {
         <SettingsPrintersCard @bind-PrinterMode="_printerMode"
                               @bind-PrinterTarget="_printerTarget"
                               TargetHint="@TargetHint"
@@ -57,9 +96,9 @@
                               TestResult="@_testResult"
                               TestOk="_testOk"
                               OnTestPrint="TestPrintAsync" />
-    </div>
+    }
 
-    <div class="settings-savebar lg:col-span-2">
+    <div class="settings-savebar">
         <span class="text-sm text-slate-500">@L["Settings.SaveBarHint"]</span>
         <button type="button" id="save-settings" class="btn btn-primary min-w-32" disabled="@_saving" @onclick="SaveAsync">@L["Common.Save"]</button>
     </div>

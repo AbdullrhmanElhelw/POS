@@ -17,7 +17,10 @@ public sealed record SaleTotals(
         decimal invoiceDiscount,
         decimal taxRatePercent,
         decimal serviceChargePercent = 0m,
-        bool taxEnabled = true)
+        bool taxEnabled = true,
+        bool pricesIncludeTax = false,
+        bool calcTaxAfterDiscount = true,
+        bool calcServiceAfterDiscount = true)
     {
         var list = lines.ToList();
         var subtotal = Round(list.Sum(l => l.Quantity * l.UnitPrice));
@@ -30,17 +33,31 @@ public sealed record SaleTotals(
         {
             for (var i = 0; i < list.Count; i++)
             {
+                var rate = list[i].TaxRatePercent ?? taxRatePercent;
+                if (rate <= 0m)
+                {
+                    continue;
+                }
+
                 var share = netSum > 0 ? invoiceDiscount * lineNets[i] / netSum : 0m;
-                taxRaw += (lineNets[i] - share) * (list[i].TaxRatePercent ?? taxRatePercent) / 100m;
+                var taxableBase = calcTaxAfterDiscount
+                    ? Math.Max(0m, lineNets[i] - share)
+                    : list[i].Quantity * list[i].UnitPrice;
+
+                taxRaw += pricesIncludeTax
+                    ? taxableBase * rate / (100m + rate)
+                    : taxableBase * rate / 100m;
             }
         }
 
         var tax = Round(taxRaw);
-        var serviceCharge = serviceChargePercent > 0m && net > 0m
-            ? Round(net * serviceChargePercent / 100m)
+        var serviceBase = calcServiceAfterDiscount ? net : subtotal;
+        var serviceCharge = serviceChargePercent > 0m && serviceBase > 0m
+            ? Round(serviceBase * serviceChargePercent / 100m)
             : 0m;
 
-        return new SaleTotals(subtotal, lineDiscounts, invoiceDiscount, tax, net + tax + serviceCharge, serviceCharge);
+        var grandTotal = pricesIncludeTax ? net + serviceCharge : net + tax + serviceCharge;
+        return new SaleTotals(subtotal, lineDiscounts, invoiceDiscount, tax, grandTotal, serviceCharge);
     }
 
     private static decimal Round(decimal value) => decimal.Round(value, 2, MidpointRounding.AwayFromZero);

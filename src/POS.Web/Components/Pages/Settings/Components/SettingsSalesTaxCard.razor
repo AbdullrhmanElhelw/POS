@@ -1,0 +1,47 @@
+<section class="card space-y-5">
+    <h2 class="text-base font-bold text-slate-900">@L["Settings.SalesAndTaxTitle"]</h2>
+
+    <div class="grid gap-4 sm:grid-cols-2">
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@PricesIncludeTax" @onchange="e => PricesIncludeTaxChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.PricesIncludeTax"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@CalcTaxAfterDiscount" @onchange="e => CalcTaxAfterDiscountChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.CalcTaxAfterDiscount"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@CalcServiceAfterDiscount" @onchange="e => CalcServiceAfterDiscountChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.CalcServiceAfterDiscount"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@ChooseOrderTypeFirst" @onchange="e => ChooseOrderTypeFirstChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.ChooseOrderTypeFirst"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@UseSalesByBarcode" @onchange="e => UseSalesByBarcodeChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.UseSalesByBarcode"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@RequireVoidReason" @onchange="e => RequireVoidReasonChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.RequireVoidReason"]
+        </label>
+
+        <label class="toggle">
+            <input type="checkbox" class="sr-only peer" checked="@RequireReturnReason" @onchange="e => RequireReturnReasonChanged.InvokeAsync(e.Value is bool b && b)" />
+            <span class="toggle-track"></span>
+            @L["Settings.RequireReturnReason"]
+        </label>
+    </div>
+</section>

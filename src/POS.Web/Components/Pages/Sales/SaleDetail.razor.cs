@@ -134,6 +134,10 @@ public partial class SaleDetail
                 Toasts.Success(L["Sales.Void.Done"]);
                 _voidReason = null;
                 await LoadAsync();
+                if (_settings?.PrintOrderAfterVoid == true)
+                {
+                    await PrintAsync();
+                }
             }
         }
         finally
@@ -197,7 +201,7 @@ public partial class SaleDetail
         _printingKitchen = true;
         try
         {
-            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var arabic = (_settings?.KitchenReceiptLang ?? "ar") == "ar";
             var result = await Sender.Send(new PrintSaleReceiptCommand(Id, arabic, PrintReceipt: false, PrintKitchen: true));
             if (result.IsSuccess)
             {
@@ -224,7 +228,7 @@ public partial class SaleDetail
         _printing = true;
         try
         {
-            var arabic = System.Globalization.CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "ar";
+            var arabic = (_settings?.CustomerReceiptLang ?? "ar") == "ar";
             var result = await Sender.Send(new PrintSaleReceiptCommand(Id, arabic));
             if (result.IsSuccess)
             {

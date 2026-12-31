@@ -158,7 +158,10 @@ public sealed class Sale : Entity
         decimal maxDiscountPercent = 100m,
         decimal deliveryFee = 0m,
         decimal serviceChargePercent = 0m,
-        bool taxEnabled = true)
+        bool taxEnabled = true,
+        bool pricesIncludeTax = false,
+        bool calcTaxAfterDiscount = true,
+        bool calcServiceAfterDiscount = true)
     {
         if (lines.Count == 0)
         {
@@ -194,7 +197,10 @@ public sealed class Sale : Entity
             invoiceDiscount,
             taxRatePercent,
             serviceChargePercent,
-            taxEnabled);
+            taxEnabled,
+            pricesIncludeTax,
+            calcTaxAfterDiscount,
+            calcServiceAfterDiscount);
         if (invoiceDiscount < 0 || invoiceDiscount > totals.Subtotal - totals.LineDiscounts)
         {
             throw new DomainException(SalesErrors.InvoiceDiscountInvalid);
@@ -270,7 +276,7 @@ public sealed class Sale : Entity
     /// Cancels the whole invoice. Only an invoice with no returns can be cancelled, and only once.
     /// The caller puts the goods back and reverses the money.
     /// </summary>
-    public void Void(string? reason, string? userName)
+    public void Void(string? reason, string? userName, bool requireReason = true)
     {
         if (IsVoided)
         {
@@ -282,7 +288,9 @@ public sealed class Sale : Entity
             throw new DomainException(SalesErrors.VoidHasReturns);
         }
 
-        VoidReason = Text.Required(reason, 300, SalesErrors.VoidReasonRequired, SalesErrors.VoidReasonTooLong);
+        VoidReason = requireReason
+            ? Text.Required(reason, 300, SalesErrors.VoidReasonRequired, SalesErrors.VoidReasonTooLong)
+            : Text.Optional(reason, 300, SalesErrors.VoidReasonTooLong);
         VoidedBy = Text.Optional(userName, NameMaxLength, SalesErrors.PaymentInvalid);
         VoidedAtUtc = DateTime.UtcNow;
         MarkUpdated();
